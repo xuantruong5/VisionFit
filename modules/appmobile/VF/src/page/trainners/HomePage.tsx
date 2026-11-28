@@ -15,29 +15,32 @@ const STATS = [
   { icon: 'star-outline', value: '4.9', label: 'Đánh giá', bg: PASTEL.butter, ink: PASTEL.butterInk, route: 'Profile' },
   { icon: 'wallet-outline', value: '12.5tr', label: 'Thu nhập', bg: PASTEL.peach, ink: PASTEL.peachInk, route: 'Income' },
 ];
-
-const NEXT_SESSION = {
-  member: 'Trần Minh Anh',
-  avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=200&auto=format&fit=crop&q=80',
-  type: 'Cardio & Giảm mỡ',
-  start: '14:30',
-  place: 'Khu Cardio',
-};
-
-const TODAY_SESSIONS = [
-  { time: '09:00', member: 'Nguyễn Văn An', type: 'Tập thể lực & Tăng cơ', done: true },
-  { time: '14:30', member: 'Trần Minh Anh', type: 'Cardio & Giảm mỡ', next: true },
-  { time: '18:00', member: 'Lê Hoàng Nam', type: 'Full Body Kháng lực' },
-];
-
 const RECENT_MEMBERS = [
   { name: 'Nguyễn Văn An', goal: 'Giảm cân', sessions: 18, totalSessions: 24, avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&auto=format&fit=crop&q=80' },
   { name: 'Trần Minh Anh', goal: 'Tăng cơ', sessions: 12, totalSessions: 20, avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=200&auto=format&fit=crop&q=80' },
   { name: 'Phạm Thu Hà', goal: 'Giảm cân', sessions: 21, totalSessions: 24, avatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=200&auto=format&fit=crop&q=80' },
 ];
 
+
+
 const HomePage = ({ navigation }: any) => {
   const [unreadCount, setUnreadCount] = useState(0);
+  const [dashboard, setDashboard] = useState<any>(null);
+  const hocVienGanDay = dashboard?.hoc_vien_gan_day || [];
+  const fetchDashboard = async () => {
+    try {
+      const response = await apiFitlife.get('/trainer/dashboard');
+
+      if (response.data.success) {
+        setDashboard(response.data.data);
+      }
+    } catch (error: any) {
+      console.log(
+        'Lỗi lấy Dashboard:',
+        error.response?.data || error.message
+      );
+    }
+  };
   const fetchUnreadCount = async () => {
     try {
       const response = await apiFitlife.get('/trainer/thong-bao');
@@ -49,10 +52,16 @@ const HomePage = ({ navigation }: any) => {
       console.log('Lỗi lấy số thông báo:', error.response?.data || error.message);
     }
   };
+  // Dữ liệu trainer
+  const trainer = dashboard?.trainer;
+  const thongKe = dashboard?.thong_ke;
+  const todaySessions = dashboard?.lich_day_hom_nay || [];
+  const nextSession = dashboard?.ca_tiep_theo;
 
-  // Mỗi lần quay lại HomePage sẽ cập nhật số thông báo
+  // Mỗi lần quay lại HomePage sẽ cập nhật số thông bá
   useFocusEffect(
     useCallback(() => {
+      fetchDashboard();
       fetchUnreadCount();
     }, [])
   );
@@ -65,25 +74,20 @@ const HomePage = ({ navigation }: any) => {
         {/* 1. LỜI CHÀO */}
         <View style={styles.headerRow}>
           <TouchableOpacity activeOpacity={0.85} onPress={() => navigation?.navigate('Profile')}>
-            <Image source={{ uri: TRAINER_AVATAR }} style={styles.avatar} />
+            <Image source={{ uri: trainer?.hinh_anh?.startsWith('http') ? trainer.hinh_anh : TRAINER_AVATAR }} style={styles.avatar} />
           </TouchableOpacity>
           <View style={styles.flex}>
             <View style={styles.greetingRow}>
               <Ionicons name="sunny" size={13} color={PASTEL.butterInk} />
               <Text style={styles.greeting}>Chào buổi sáng</Text>
             </View>
-            <Text style={styles.name}>HLV Nguyễn Trainer</Text>
+            <Text style={styles.name}>{trainer?.ho_ten || 'Huấn luyện viên'}</Text>
           </View>
           <TouchableOpacity style={styles.roundBtn} activeOpacity={0.7} onPress={() => navigation?.navigate('TrainerChat')}>
             <Ionicons name="chatbubble-outline" size={19} color={PASTEL.ink} />
           </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.roundBtn}
-            activeOpacity={0.7}
-            onPress={() => navigation?.navigate('TrainerNotifications')}
-          >
+          <TouchableOpacity style={styles.roundBtn} activeOpacity={0.7} onPress={() => navigation?.navigate('TrainerNotifications')} >
             <Ionicons name="notifications-outline" size={19} color={PASTEL.ink} />
-
             {unreadCount > 0 && (
               <View style={styles.notiBadge}>
                 <Text style={styles.notiBadgeText}>
@@ -99,15 +103,21 @@ const HomePage = ({ navigation }: any) => {
           <View style={styles.flex}>
             <Text style={styles.todayLabel}>Hôm nay bạn có</Text>
             <Text style={styles.todayValue}>
-              8 <Text style={styles.todayUnit}>ca dạy</Text>
+              {thongKe?.tong_ca_day ?? 0}
+              <Text style={styles.todayUnit}> ca dạy</Text>
             </Text>
             <View style={styles.progressTrack}>
-              <View style={[styles.progressFill, { width: '37%' }]} />
+              <View style={[styles.progressFill, { width: `${thongKe?.tong_ca_day > 0 ? (thongKe.ca_hoan_thanh / thongKe.tong_ca_day) * 100 : 0}%` }]} />
             </View>
           </View>
+
           <View style={styles.todayCount}>
-            <Text style={styles.todayCountValue}>3</Text>
-            <Text style={styles.todayCountTotal}>/8 xong</Text>
+            <Text style={styles.todayCountValue}>
+              {thongKe?.ca_hoan_thanh ?? 0}
+            </Text>
+            <Text style={styles.todayCountTotal}>
+              /{thongKe?.tong_ca_day ?? 0} xong
+            </Text>
           </View>
         </View>
 
@@ -115,46 +125,58 @@ const HomePage = ({ navigation }: any) => {
         <Text style={styles.sectionTitle}>Tổng quan</Text>
         <View style={styles.grid}>
           {STATS.map((item) => (
-            <TouchableOpacity
-              key={item.label}
-              style={styles.statCard}
-              activeOpacity={0.85}
-              onPress={() => navigation?.navigate(item.route)}>
+            <TouchableOpacity key={item.label} style={styles.statCard} activeOpacity={0.85} onPress={() => navigation?.navigate(item.route)} >
               <View style={[styles.statIcon, { backgroundColor: item.bg }]}>
                 <Ionicons name={item.icon} size={18} color={item.ink} />
               </View>
               <View>
                 <Text style={styles.statLabel}>{item.label}</Text>
-                <Text style={styles.statValue}>{item.value}</Text>
+                <Text style={styles.statValue}>
+                  {item.label === 'Ca hôm nay'
+                    ? thongKe?.tong_ca_day ?? 0
+                    : item.label === 'Học viên'
+                      ? thongKe?.tong_hoc_vien ?? 0
+                      : item.value}
+                </Text>
               </View>
             </TouchableOpacity>
           ))}
         </View>
-
         {/* 4. CA DẠY TIẾP THEO - KHỐI TỐI */}
         <View style={styles.darkBlock}>
           <View style={styles.darkHeader}>
             <Text style={styles.darkTitle}>Ca dạy tiếp theo</Text>
-            <Text style={styles.darkTime}>{NEXT_SESSION.start}</Text>
+            <Text style={styles.darkTime}>
+              {nextSession?.gio_bat_dau?.slice(0, 5) || '--:--'}
+            </Text>
           </View>
-          <View style={styles.nextRow}>
-            <Image source={{ uri: NEXT_SESSION.avatar }} style={styles.nextAvatar} />
-            <View style={styles.flex}>
-              <Text style={styles.nextName}>{NEXT_SESSION.member}</Text>
-              <Text style={styles.nextSub}>
-                {NEXT_SESSION.type} · {NEXT_SESSION.place}
-              </Text>
+
+          {nextSession ? (
+            <View style={styles.nextRow}>
+              <Image source={{ uri: nextSession.anh_dai_dien || TRAINER_AVATAR }} style={styles.nextAvatar} />
+              <View style={styles.flex}>
+                <Text style={styles.nextName}>
+                  {nextSession.ho_ten}
+                </Text>
+                <Text style={styles.nextSub}>
+                  {nextSession.ten_ngay_tap}
+                  {' · '}
+                  {nextSession.gio_bat_dau?.slice(0, 5)}
+                </Text>
+              </View>
+              <TouchableOpacity style={styles.whiteCircle} activeOpacity={0.8}
+                onPress={() => navigation?.navigate('ChatRoom', { name: nextSession.ho_ten })} >
+                <Ionicons name="chatbubble-outline" size={17} color={PASTEL.dark} />
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.whiteCircle} activeOpacity={0.8}>
+                <Ionicons name="call-outline" size={17} color={PASTEL.dark} />
+              </TouchableOpacity>
             </View>
-            <TouchableOpacity
-              style={styles.whiteCircle}
-              activeOpacity={0.8}
-              onPress={() => navigation?.navigate('ChatRoom', { name: NEXT_SESSION.member })}>
-              <Ionicons name="chatbubble-outline" size={17} color={PASTEL.dark} />
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.whiteCircle} activeOpacity={0.8}>
-              <Ionicons name="call-outline" size={17} color={PASTEL.dark} />
-            </TouchableOpacity>
-          </View>
+          ) : (
+            <Text style={styles.nextSub}>
+              Ngày hôm nay bạn đã hết ca dạy. Hãy nghỉ ngơi và chuẩn bị cho ngày mai nhé!
+            </Text>
+          )}
         </View>
 
         {/* 5. LỊCH HÔM NAY */}
@@ -165,62 +187,95 @@ const HomePage = ({ navigation }: any) => {
           </TouchableOpacity>
         </View>
         <View style={styles.card}>
-          {TODAY_SESSIONS.map((item) => (
-            <View key={item.time} style={[styles.sessionRow, item.next && styles.sessionRowActive]}>
-              <Text style={[styles.sessionTime, item.done && styles.mutedText]}>{item.time}</Text>
-              <View style={styles.flex}>
-                <Text style={[styles.sessionName, item.done && styles.mutedText]}>{item.member}</Text>
-                <Text style={styles.sessionType}>{item.type}</Text>
+          {todaySessions.length > 0 ? (
+            todaySessions.map((item: any) => (
+              <View key={item.id} style={styles.sessionRow}>
+                <Text style={styles.sessionTime}>
+                  {item.gio_bat_dau?.slice(0, 5)}
+                </Text>
+                <View style={styles.flex}>
+                  <Text style={styles.sessionName}>
+                    {item.ho_ten}
+                  </Text>
+                  <Text style={styles.sessionType}>
+                    {item.gio_bat_dau?.slice(0, 5)}
+                    {' - '}
+                    {item.gio_ket_thuc?.slice(0, 5)}
+                  </Text>
+                </View>
+                {item.tinh_trang === 3 ? (
+                  <View style={[styles.statusPill, styles.statusDone]}>
+                    <Text style={[styles.statusText, styles.statusDoneText]}>
+                      Hoàn Thành
+                    </Text>
+                  </View>
+                ) : item.tinh_trang === 1 ? (
+                  <View style={[styles.statusPill, styles.statusNext]}>
+                    <Text style={[styles.statusText, styles.statusNextText]}>
+                      Chờ xác nhận
+                    </Text>
+                  </View>
+                ) : item.tinh_trang === 2 &&
+                  new Date().toTimeString().slice(0, 8) >= item.gio_bat_dau &&
+                  new Date().toTimeString().slice(0, 8) < item.gio_ket_thuc ? (
+                  <View style={[styles.statusPill, styles.statusActive]}>
+                    <Text style={[styles.statusText, styles.statusActiveText]}>
+                      Đang diễn ra
+                    </Text>
+                  </View>
+                ) : item.tinh_trang === 2 ? (
+                  <View style={[styles.statusPill, styles.statusNext]}>
+                    <Text style={[styles.statusText, styles.statusNextText]}>
+                      Sắp Tới
+                    </Text>
+                  </View>
+                ) : null}
               </View>
-              {item.done ? (
-                <View style={[styles.statusPill, styles.statusDone]}>
-                  <Text style={[styles.statusText, styles.statusDoneText]}>Xong</Text>
-                </View>
-              ) : item.next ? (
-                <View style={[styles.statusPill, styles.statusNext]}>
-                  <Text style={[styles.statusText, styles.statusNextText]}>Sắp tới</Text>
-                </View>
-              ) : null}
-            </View>
-          ))}
+            ))
+          ) : (
+            <Text style={styles.sessionType}>Hôm nay chưa có lịch dạy.</Text>
+          )}
         </View>
 
         {/* 6. HỌC VIÊN GẦN ĐÂY */}
         <View style={styles.sectionRow}>
           <Text style={styles.sectionTitle}>Học viên gần đây</Text>
-          <TouchableOpacity style={styles.linkPill} onPress={() => navigation?.navigate('Members')}>
+          <TouchableOpacity style={styles.linkPill} onPress={() => navigation?.navigate('Members')} >
             <Text style={styles.linkText}>Tất cả</Text>
           </TouchableOpacity>
         </View>
+
         <View style={styles.card}>
-          {RECENT_MEMBERS.map((item) => {
-            const progress = Math.round((item.sessions / item.totalSessions) * 100);
-            return (
-              <TouchableOpacity
-                key={item.name}
-                style={styles.memberRow}
-                activeOpacity={0.8}
-                onPress={() => navigation?.navigate('MemberDetail', { member: item })}>
-                <Image source={{ uri: item.avatar }} style={styles.memberAvatar} />
-                <View style={styles.flex}>
-                  <Text style={styles.memberName}>{item.name}</Text>
-                  <Text style={styles.memberGoal}>
-                    {item.goal} · {progress}% lộ trình
-                  </Text>
-                  <View style={styles.memberTrack}>
-                    <View style={[styles.memberFill, { width: `${progress}%` }]} />
+          {hocVienGanDay.length > 0 ? (
+            hocVienGanDay.map((item: any) => {
+              const progress = item.so_buoi_pt > 0 ? Math.round((item.so_buoi_hoan_thanh / item.so_buoi_pt) * 100) : 0;
+              return (
+                <TouchableOpacity key={item.id_chi_tiet_dang_ky_goi} style={styles.memberRow} activeOpacity={0.8} onPress={() => navigation?.navigate('MemberDetail', {  member: item })} >
+                  <Image source={{ uri: item.anh_dai_dien || TRAINER_AVATAR }}  style={styles.memberAvatar} />
+                  <View style={styles.flex}>
+                    <Text style={styles.memberName}>{item.ho_ten}</Text>
+                    <Text style={styles.memberGoal}>
+                      {item.so_buoi_hoan_thanh}/{item.so_buoi_pt} buổi PT đã hoàn thành
+                    </Text>
+                    <View style={styles.memberTrack}>
+                      <View style={[ styles.memberFill, { width: `${progress}%` }  ]} />
+                    </View>
                   </View>
-                </View>
-              </TouchableOpacity>
-            );
-          })}
+                </TouchableOpacity>
+              );
+            })
+          ) : (
+            <Text style={{ textAlign: 'center', color: '#888', padding: 16 }}>
+              Chưa có học viên gần đây.
+            </Text>
+          )}
         </View>
       </ScrollView>
     </SafeAreaView>
   );
 };
 
-export default HomePage;
+
 
 const styles = StyleSheet.create({
   container: {
@@ -316,8 +371,13 @@ const styles = StyleSheet.create({
     marginTop: 12,
     overflow: 'hidden',
   },
+  // progressFill: {
+  //   width: '37%',
+  //   height: 8,
+  //   borderRadius: RADIUS.pill,
+  //   backgroundColor: PASTEL.teal,
+  // },
   progressFill: {
-    width: '37%',
     height: 8,
     borderRadius: RADIUS.pill,
     backgroundColor: PASTEL.teal,
@@ -499,6 +559,13 @@ const styles = StyleSheet.create({
     fontSize: 11.5,
     fontWeight: '700',
   },
+  statusActive: {
+    backgroundColor: '#DCFCE7',
+  },
+  statusActiveText: {
+    color: '#16A34A',
+  },
+
   statusDone: {
     backgroundColor: PASTEL.mint,
   },
@@ -569,3 +636,4 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
 });
+export default HomePage;

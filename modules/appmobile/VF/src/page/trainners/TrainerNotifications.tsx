@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, StatusBar, ActivityIndicator, RefreshControl, } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, StatusBar, ActivityIndicator, RefreshControl, Modal, } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { TRAINER_COLORS as COLORS, SOFT_SHADOW } from '../../general/theme';
@@ -24,6 +24,12 @@ const TrainerNotifications = ({ navigation }: any) => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [detailModalVisible, setDetailModalVisible] = useState(false);
+  const [selectedNotification, setSelectedNotification] = useState<Noti | null>(null);
+
+  // lấy dữ liệu đổi lịch từ 
+  const [yeuCauDoiLich, setYeuCauDoiLich] = useState<any | null>(null);
+  const [loadingYeuCau, setLoadingYeuCau] = useState(false);
 
   // Định dạng thời gian
   const formatTime = (dateString: string) => {
@@ -56,6 +62,43 @@ const TrainerNotifications = ({ navigation }: any) => {
     return 'Hệ thống';
   };
 
+  const fetchYeuCauDoiLich = async (idBuoiTapPT: number) => {
+    try {
+      setLoadingYeuCau(true);
+      setYeuCauDoiLich(null);
+
+      const response = await apiFitlife.get(
+        `/trainer/yeu-cau-doi-lich-pt?id_buoi_tap_pt=${idBuoiTapPT}`
+      );
+
+      if (response.data?.success) {
+        setYeuCauDoiLich(response.data.data);
+      }
+    } catch (error: any) {
+      console.log('Lỗi lấy thông tin đổi lịch:', error.response?.data || error.message);
+      setYeuCauDoiLich(null);
+    } finally {
+      setLoadingYeuCau(false);
+    }
+  };
+
+  const openDetailNotification = (item: Noti) => {
+    setSelectedNotification(item);
+    setDetailModalVisible(true);
+    markAsRead(item.id);
+
+    if (item.loai === 'doi_lich_pt') {
+      const match = item.desc.match(/\[BUOI_TAP_PT:(\d+)\]/);
+
+      if (match) {
+        fetchYeuCauDoiLich(Number(match[1]));
+      } else {
+        setYeuCauDoiLich(null);
+      }
+    }
+  };
+
+
   // Gọi API thông báo
   const fetchNotifications = async () => {
     try {
@@ -70,6 +113,7 @@ const TrainerNotifications = ({ navigation }: any) => {
           time: formatTime(item.created_at),
           unread: Number(item.da_doc) === 0,
           loai: item.loai,
+          ...({ id_lien_quan: item.id_lien_quan } as any),
         }));
         setNotifications(mappedData);
         setUnreadCount(response.data.so_thong_bao_chua_doc || 0);
@@ -220,6 +264,8 @@ const TrainerNotifications = ({ navigation }: any) => {
     },
   ];
 
+
+
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <StatusBar barStyle="dark-content" />
@@ -236,7 +282,7 @@ const TrainerNotifications = ({ navigation }: any) => {
             </Text>
           )}
         </View>
-        <TouchableOpacity  style={styles.roundBtn} activeOpacity={0.7} onPress={markAllAsRead} >
+        <TouchableOpacity style={styles.roundBtn} activeOpacity={0.7} onPress={markAllAsRead} >
           <Ionicons name="checkmark-done" size={20} color={COLORS.primary} />
         </TouchableOpacity>
 
@@ -249,9 +295,9 @@ const TrainerNotifications = ({ navigation }: any) => {
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipScroll} contentContainerStyle={styles.chipRow}>
         {FILTERS.map(item => (
-          <TouchableOpacity  key={item}  activeOpacity={0.8} onPress={() => setFilter(item)}
+          <TouchableOpacity key={item} activeOpacity={0.8} onPress={() => setFilter(item)}
             style={[styles.chip, filter === item && styles.chipActive]}>
-            <Text style={[ styles.chipText, filter === item && styles.chipTextActive, ]}>
+            <Text style={[styles.chipText, filter === item && styles.chipTextActive,]}>
               {item}
             </Text>
           </TouchableOpacity>
@@ -285,9 +331,9 @@ const TrainerNotifications = ({ navigation }: any) => {
                     const isStudent = item.title?.trim().toLowerCase() === 'học viên mới';
 
                     return (
-                      <View key={item.id} style={[  styles.row, index < group.items.length - 1 && styles.rowBorder, deletingId === item.id && styles.rowDeleting, ]} >
-                        <TouchableOpacity style={styles.notificationContent}  activeOpacity={0.8} onPress={() => markAsRead(item.id)} onLongPress={() => setDeletingId(item.id)}  delayLongPress={400} >
-                          <View  style={[ styles.iconTile,  {   backgroundColor: isStudent ? '#EAF8F8' : '#EAF3FC', },  ]} >
+                      <View key={item.id} style={[styles.row, index < group.items.length - 1 && styles.rowBorder, deletingId === item.id && styles.rowDeleting,]} >
+                        <TouchableOpacity style={styles.notificationContent} activeOpacity={0.8} onPress={() => markAsRead(item.id)} onLongPress={() => setDeletingId(item.id)} delayLongPress={400} >
+                          <View style={[styles.iconTile, { backgroundColor: isStudent ? '#EAF8F8' : '#EAF3FC', },]} >
                             <Ionicons name={isStudent ? 'person-add-outline' : 'notifications-outline'} size={20} color={isStudent ? COLORS.primary : '#6E8CA8'} />
                           </View>
 
@@ -296,10 +342,20 @@ const TrainerNotifications = ({ navigation }: any) => {
                               {item.title}
                             </Text>
 
-                            <Text style={styles.desc} numberOfLines={2}>
-                              {item.desc}
+                            <Text style={styles.desc} numberOfLines={3}>
+                              {item.loai === 'doi_lich_pt'
+                                ? item.desc.replace(/\s*\[BUOI_TAP_PT:\d+\]/, '')
+                                : item.desc}
                             </Text>
-
+                            {item.title?.toLowerCase().includes('đổi lịch') && (
+                              <TouchableOpacity style={styles.detailButton} activeOpacity={0.8}
+                                onPress={() => openDetailNotification(item)} >
+                                <Ionicons name="eye-outline" size={12} color="#FFFFFF" />
+                                <Text style={styles.detailButtonText}>
+                                  Xem chi tiết
+                                </Text>
+                              </TouchableOpacity>
+                            )}
                             <Text style={styles.time}>
                               {item.time}
                             </Text>
@@ -315,22 +371,20 @@ const TrainerNotifications = ({ navigation }: any) => {
                           {/* Nhấn giữ sẽ hiện nút xóa */}
                           {deletingId === item.id && (
                             <TouchableOpacity style={styles.deleteButton} activeOpacity={0.7} onPress={() => deleteNotification(item.id)} >
-                              <Ionicons  name="trash" size={19} color="#E53935"  />
+                              <Ionicons name="trash" size={19} color="#E53935" />
                             </TouchableOpacity>
                           )}
 
                           {/* Nút đặt lịch */}
                           {isStudent && (
-                            <TouchableOpacity style={styles.bookingButton}  activeOpacity={0.8}
-                              onPress={() => {  navigation.navigate('selectcalendar', {  notificationId: item.id, });}} >
-                              <Ionicons name="calendar-outline" size={14} color="#FFFFFF"/>
+                            <TouchableOpacity style={styles.bookingButton} activeOpacity={0.8}
+                              onPress={() => { navigation.navigate('selectcalendar', { notificationId: item.id, }); }} >
+                              <Ionicons name="calendar-outline" size={14} color="#FFFFFF" />
                               <Text style={styles.bookingButtonText}>
                                 Đặt lịch
                               </Text>
                             </TouchableOpacity>
                           )}
-
-
                         </View>
                       </View>
                     );
@@ -341,11 +395,125 @@ const TrainerNotifications = ({ navigation }: any) => {
           })
         )}
       </ScrollView>
+      {/* MODAL CHI TIẾT THÔNG BÁO */}
+      <Modal visible={detailModalVisible} transparent animationType="fade" onRequestClose={() => setDetailModalVisible(false)}>
+        <View style={styles.detailOverlay}>
+          <View style={styles.detailModal}>
+            {/* Header */}
+            <View style={styles.detailHeader}>
+              <View style={styles.detailIcon}>
+                <Ionicons name="calendar-outline" size={25} color={COLORS.primary} />
+              </View>
+              <TouchableOpacity onPress={() => setDetailModalVisible(false)} >
+                <Ionicons name="close-circle" size={27} color="#91A9AD" />
+              </TouchableOpacity>
+            </View>
+
+            {/* Tiêu đề */}
+            <Text style={styles.detailTitle}>
+              {selectedNotification?.title}
+            </Text>
+
+            <Text style={styles.detailSubtitle}>
+              Chi tiết thông báo
+            </Text>
+
+            {selectedNotification?.loai === 'doi_lich_pt' ? (
+              <View style={styles.detailContent}>
+                <Text style={styles.detailLabel}>
+                  Thông tin yêu cầu đổi lịch PT
+                </Text>
+
+                {loadingYeuCau ? (
+                  <ActivityIndicator
+                    size="small"
+                    color={COLORS.primary}
+                    style={{ marginVertical: 20 }}
+                  />
+                ) : !yeuCauDoiLich ? (
+                  <Text style={styles.detailDescription}>
+                    Không tìm thấy thông tin đổi lịch.
+                  </Text>
+                ) : (
+                  <View
+                    style={{
+                      paddingBottom: 15,
+                      marginBottom: 5,
+                    }}
+                  >
+                    <View style={styles.detailInfoRow}>
+                      <Text style={styles.detailInfoLabel}>Hội viên:</Text>
+                      <Text style={styles.detailInfoValue}>
+                        {yeuCauDoiLich.ten_hoi_vien}
+                      </Text>
+                    </View>
+
+                    <View style={styles.detailInfoRow}>
+                      <Text style={styles.detailInfoLabel}>Ngày tập:</Text>
+                      <Text style={styles.detailInfoValue}>
+                        {yeuCauDoiLich.ten_ngay_tap || 'Chưa có tên ngày tập'}
+                      </Text>
+                    </View>
+
+                    <View style={styles.detailInfoRow}>
+                      <Text style={styles.detailInfoLabel}>Ngày đổi:</Text>
+                      <Text style={styles.detailInfoValue}>
+                        {yeuCauDoiLich.ngay_doi}
+                      </Text>
+                    </View>
+
+                    <View style={styles.detailInfoRow}>
+                      <Text style={styles.detailInfoLabel}>Giờ tập mới:</Text>
+                      <Text style={styles.detailInfoValue}>
+                        {yeuCauDoiLich.gio_bat_dau_moi?.slice(0, 5)}
+                        {' - '}
+                        {yeuCauDoiLich.gio_ket_thuc_moi?.slice(0, 5)}
+                      </Text>
+                    </View>
+
+                    <View style={styles.detailInfoRow}>
+                      <Text style={styles.detailInfoLabel}>Ghi chú:</Text>
+                      <Text style={styles.detailInfoValue}>
+                        {yeuCauDoiLich.ghi_chu || 'Không có ghi chú'}
+                      </Text>
+                    </View>
+                  </View>
+                )}
+              </View>
+            ) : (
+              <View style={styles.detailContent}>
+                <Text style={styles.detailLabel}>
+                  Nội dung thông báo
+                </Text>
+                <Text style={styles.detailDescription}>
+                  {selectedNotification?.loai === 'doi_lich_pt'
+                    ? selectedNotification.desc.replace(/\s*\[BUOI_TAP_PT:\d+\]/, '')
+                    : selectedNotification?.desc}
+                </Text>
+              </View>
+            )}
+            {/* Trạng thái */}
+            <View style={styles.detailStatus}>
+              <Ionicons name="checkmark-circle" size={17} color="#16A36A" />
+              <Text style={styles.detailStatusText}>
+                Đã đọc thông báo
+              </Text>
+            </View>
+            {/* Nút đóng */}
+            <TouchableOpacity style={styles.detailCloseButton} activeOpacity={0.8} onPress={() => setDetailModalVisible(false)} >
+              <Text style={styles.detailCloseText}>
+                Đóng
+              </Text>
+            </TouchableOpacity>
+
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 };
 
-export default TrainerNotifications;
+
 
 const styles = StyleSheet.create({
   container: {
@@ -521,4 +689,138 @@ const styles = StyleSheet.create({
     alignItems: 'center',
 
   },
+  detailButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    alignSelf: 'flex-start',
+    backgroundColor: COLORS.primary,
+    paddingHorizontal: 9,
+    paddingVertical: 6,
+    borderRadius: 16,
+    gap: 3,
+    marginTop: 7,
+  },
+
+  detailButtonText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#FFFFFF',
+  },
+  // Modal chi tiết thông báo
+  detailOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.45)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 25,
+  },
+
+  detailModal: {
+    width: '100%',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 25,
+    padding: 22,
+    ...SOFT_SHADOW,
+  },
+
+  detailHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 18,
+  },
+
+  detailIcon: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: '#EAF8F8',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  detailTitle: {
+    fontSize: 19,
+    fontWeight: '800',
+    color: COLORS.textPrimary,
+  },
+
+  detailSubtitle: {
+    fontSize: 12,
+    color: COLORS.textLight,
+    marginTop: 5,
+  },
+
+  detailContent: {
+    backgroundColor: '#F3F8F8',
+    borderRadius: 15,
+    padding: 15,
+    marginTop: 20,
+  },
+
+  detailLabel: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: COLORS.textPrimary,
+    marginBottom: 9,
+  },
+
+  detailDescription: {
+    fontSize: 14,
+    lineHeight: 22,
+    color: COLORS.textSecondary,
+    fontWeight: '500',
+  },
+
+
+
+  detailStatus: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    marginTop: 15,
+  },
+
+  detailStatusText: {
+    fontSize: 12,
+    color: '#16A36A',
+    fontWeight: '700',
+  },
+
+  detailCloseButton: {
+    height: 46,
+    backgroundColor: COLORS.primary,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 22,
+  },
+
+  detailCloseText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  detailInfoRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    marginTop: 14,
+  },
+
+  detailInfoLabel: {
+    width: 105,
+    fontSize: 13,
+    fontWeight: '800',
+    color: COLORS.textPrimary,
+  },
+
+  detailInfoValue: {
+    flex: 1,
+    fontSize: 14,
+    lineHeight: 22,
+    color: COLORS.textSecondary,
+    fontWeight: '500',
+  },
 });
+export default TrainerNotifications;
