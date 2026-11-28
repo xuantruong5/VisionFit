@@ -1142,6 +1142,73 @@ class MembersController extends Controller
             ],
         ]);
     }
+    public function getLichTapPT(Request $request)
+    {
+        // 1. Lấy hội viên đang đăng nhập
+        $hoiVien = Auth::guard('sanctum')->user();
+
+        if (!$hoiVien) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Vui lòng đăng nhập.'
+            ], 401);
+        }
+        // 2. Lấy danh sách lịch tập PT
+        $lichTap = DB::table('buoi_tap_pt as bt')
+            ->join('trainers as tr', 'bt.id_trainer', '=', 'tr.id')
+            ->leftJoin('lich_tap as lt', 'bt.id_lich_tap', '=', 'lt.id')
+            ->leftJoin('dang_ky_chuong_trinh as dkc', 'lt.id_dang_ky_chuong_trinh', '=', 'dkc.id')
+            ->leftJoin('dang_ky_chuong_trinh_bai_tap as dkbt', 'dkc.id', '=', 'dkbt.id_dang_ky_chuong_trinh')
+            ->leftJoin('chuong_trinh_bai_tap as ctb', 'dkbt.id_chuong_trinh_bai_tap', '=', 'ctb.id')
+            // 3. Điều kiện lọc
+            ->where('bt.id_hoi_vien', $hoiVien->id)
+            ->whereIn('bt.tinh_trang', [1, 2, 3, 4])
+            ->whereColumn('lt.ngay_thu', 'ctb.ngay_thu')
+            // 4. Lấy dữ liệu
+            ->select(
+                'bt.id',
+                'bt.id_chi_tiet_dang_ky_goi',
+                'bt.id_hoi_vien',
+                'bt.id_trainer',
+                'bt.id_lich_tap',
+                DB::raw("DATE_FORMAT(bt.ngay_tap, '%d/%m/%Y') as ngay_tap"),
+                'bt.gio_bat_dau',
+                'bt.gio_ket_thuc',
+                'bt.tinh_trang',
+                'bt.ghi_chu',
+                // Thông tin trainer
+                'tr.ho_ten',
+                'tr.ma_gioi_thieu',
+                'tr.so_dien_thoai',
+                'tr.hinh_anh',
+                'tr.chuc_danh',
+                'tr.chuyen_mon',
+                // Tên ngày tập
+                'ctb.ten_ngay_tap'
+            )
+
+            ->orderBy('bt.ngay_tap', 'asc')
+            ->orderBy('bt.gio_bat_dau', 'asc')
+            ->get();
+            foreach ($lichTap as $item) {
+                $thu = Carbon::createFromFormat('d/m/Y', $item->ngay_tap)->dayOfWeek;
+                $item->thu_tap  = [
+                    0 => 'Chủ Nhật',
+                    1 => 'Thứ Hai',
+                    2 => 'Thứ Ba',
+                    3 => 'Thứ Tư',
+                    4 => 'Thứ Năm',
+                    5 => 'Thứ Sáu',
+                    6 => 'Thứ Bảy'
+                ][$thu];
+            }
+        // 5. Trả kết quả
+        return response()->json([
+            'success' => true,
+            'message' => 'Lấy danh sách lịch tập PT thành công.',
+            'data' => $lichTap
+        ]);
+    }
 
 
 

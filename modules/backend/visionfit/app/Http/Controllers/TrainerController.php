@@ -13,6 +13,8 @@ use Illuminate\Support\Facades\Storage;
 use App\Models\Trainer;
 use App\Models\BuoiTapPT;
 use App\Models\BuoiTap;
+use Carbon\Carbon;
+use App\Models\ThongBao;
 class TrainerController extends Controller
 {
     public function checkMaPT(Request $request)
@@ -222,9 +224,7 @@ class TrainerController extends Controller
         ], 201);
     }
 
-    /**
-     * Lấy danh sách học viên của Huấn luyện viên
-     */
+    
     public function getMembers(Request $request)
     {
         // 1. Lấy HLV đang đăng nhập
@@ -241,7 +241,7 @@ class TrainerController extends Controller
         $latestDetails = DB::table('chi_tiet_dang_ky_goi as ct')
             ->join('dang_ky_goi as dk', 'ct.id_dang_ky_goi', '=', 'dk.id')
             ->where('ct.id_trainer', $trainer->id)
-            ->whereIn('ct.tinh_trang', [1, 3])
+            ->whereIn('ct.tinh_trang', [1, 2, 3])
             ->select(
                 'dk.id_hoi_vien',
                 DB::raw('MAX(ct.id) as max_id_chi_tiet')
@@ -275,25 +275,55 @@ class TrainerController extends Controller
                 'ct.ngay_bat_dau',
                 'ct.ngay_ket_thuc'
             )
+             // 4. Đếm số buổi PT đã hoàn thành của từng học viên
+            ->addSelect([
+                'so_buoi_da_hoan_thanh' => DB::table('buoi_tap_pt')
+                    ->selectRaw('COUNT(*)')
+                    ->whereColumn('buoi_tap_pt.id_hoi_vien', 'c.id')
+                    ->where('buoi_tap_pt.id_trainer', $trainer->id)
+                    ->where('buoi_tap_pt.id_chi_tiet_dang_ky_goi', DB::raw('ct.id'))
+                    ->where('buoi_tap_pt.tinh_trang', 3)
+            ])
+            ->addSelect(DB::raw("
+                CASE
+                    WHEN ct.so_buoi_pt > 0
+                    THEN ROUND((
+                        SELECT COUNT(*)
+                        FROM buoi_tap_pt
+                        WHERE buoi_tap_pt.id_hoi_vien = c.id
+                            AND buoi_tap_pt.id_trainer = {$trainer->id}
+                            AND buoi_tap_pt.id_chi_tiet_dang_ky_goi = ct.id
+                            AND buoi_tap_pt.tinh_trang = 3
+                    ) * 100.0 / ct.so_buoi_pt, 0)
+                    ELSE 0
+                END AS chuyen_can
+            "))
+
             ->orderByDesc('ct.id')
             ->get();
 
-        // 4. Format ảnh đại diện
+        // 5. Format ảnh đại diện
         $danhSach = $danhSach->map(function ($item) {
             $item->anh_dai_dien = self::formatAvatar($item->anh_dai_dien, 0);
             return $item;
         });
+        $tongHocVien = $danhSach->count();
+        $tongDangTap = $danhSach->where('tinh_trang', 1)->count();
+        $tongHoanThanh = $danhSach->where('tinh_trang', 2)->count();
 
         return response()->json([
             'success' => true,
             'message' => 'Lấy danh sách học viên thành công.',
             'data' => $danhSach,
+            'thong_ke' => [
+                'tong_hoc_vien' => $tongHocVien,
+                'tong_dang_tap' => $tongDangTap,
+                'tong_hoan_thanh' => $tongHoanThanh,
+            ],
         ]);
     }
 
-    /**
-     * Lấy chi tiết 1 học viên
-     */
+  
     public function getMemberDetail($id)
     {
         // 1. Lấy HLV đang đăng nhập
@@ -306,20 +336,15 @@ class TrainerController extends Controller
             ], 401);
         }
 
-        // 2. Lấy thông tin học viên từ chi_tiet_dang_ky_goi
+        // 2. Lấy thông tin học viên và gói tập mới nhất
         $chiTiet = DB::table('chi_tiet_dang_ky_goi as ct')
             ->join('dang_ky_goi as dk', 'ct.id_dang_ky_goi', '=', 'dk.id')
             ->join('clients as c', 'dk.id_hoi_vien', '=', 'c.id')
             ->leftJoin('goi_tap as gt', 'ct.id_goi_tap', '=', 'gt.id')
-            ->leftJoin('buoi_tap_pt as bt', function ($join) use ($trainer) {
-                $join->on('bt.id_chi_tiet_dang_ky_goi', '=', 'ct.id')
-                    ->where('bt.id_trainer', $trainer->id)
-                    ->where('bt.tinh_trang', 2);
-            })
             ->leftJoin('lich_su_chi_so_dinh_duong as ls', 'c.id', '=', 'ls.id_user')
             ->where('ct.id_trainer', $trainer->id)
             ->where('c.id', $id)
-            ->whereIn('ct.tinh_trang', [1, 3])
+            ->whereIn('ct.tinh_trang', [1, 2, 3])
             ->select(
                 // Thông tin học viên
                 'c.id as id_hoi_vien',
@@ -343,15 +368,6 @@ class TrainerController extends Controller
                 'ct.ngay_bat_dau',
                 'ct.ngay_ket_thuc',
 
-                // Thông tin buổi tập PT
-                'bt.id as id_buoi_tap_pt',
-                'bt.id_lich_tap',
-                'bt.ngay_tap',
-                'bt.gio_bat_dau',
-                'bt.gio_ket_thuc',
-                'bt.tinh_trang as tinh_trang_buoi_tap',
-                'bt.ghi_chu',
-
                 // Chỉ số dinh dưỡng
                 'ls.bmi',
                 'ls.bmr',
@@ -362,7 +378,6 @@ class TrainerController extends Controller
                 'ls.fat'
             )
             ->orderByDesc('ct.id')
-            ->orderByDesc('bt.id')
             ->first();
 
         // 3. Kiểm tra học viên
@@ -372,14 +387,65 @@ class TrainerController extends Controller
                 'message' => 'Không tìm thấy học viên.',
             ], 404);
         }
+        // 4. Lấy danh sách tất cả lịch tập PT của hội viên
+        $lichTap = DB::table('buoi_tap_pt')
+            ->where('id_hoi_vien', $id)
+            ->where('id_trainer', $trainer->id)
+            ->where('id_chi_tiet_dang_ky_goi', $chiTiet->id_chi_tiet)
+            ->select(
+                'id',
+                'id_hoi_vien',
+                'id_trainer',
+                'id_chi_tiet_dang_ky_goi',
+                'id_lich_tap',
+                DB::raw("DATE_FORMAT(ngay_tap, '%d/%m/%Y') as ngay_tap"),
+                'gio_bat_dau',
+                'gio_ket_thuc',
+                'ghi_chu',
+                'tinh_trang'
+            )
+            ->orderBy('ngay_tap', 'desc')
+            ->orderBy('gio_bat_dau', 'desc')
+            ->get();
 
-        // 4. Format ảnh đại diện
+        // 4. Lấy lịch sử buổi tập PT đã hoàn thành
+        $lichSu = DB::table('buoi_tap_pt')
+            ->join('clients', 'buoi_tap_pt.id_hoi_vien', '=', 'clients.id')
+            ->where('buoi_tap_pt.id_hoi_vien', $id)
+            ->where('buoi_tap_pt.id_trainer', $trainer->id)
+            ->where('buoi_tap_pt.id_chi_tiet_dang_ky_goi', $chiTiet->id_chi_tiet)
+            ->where('buoi_tap_pt.tinh_trang', 3)
+            ->select(
+                'buoi_tap_pt.id',
+                'buoi_tap_pt.id_hoi_vien',
+                'buoi_tap_pt.id_trainer',
+                'buoi_tap_pt.id_chi_tiet_dang_ky_goi',
+                'buoi_tap_pt.id_lich_tap',
+                DB::raw("DATE_FORMAT(buoi_tap_pt.ngay_tap, '%d/%m/%Y') as ngay_tap"),
+                'buoi_tap_pt.gio_bat_dau',
+                'buoi_tap_pt.gio_ket_thuc',
+                'buoi_tap_pt.ghi_chu',
+                'buoi_tap_pt.tinh_trang',
+                'clients.ho_ten',
+                'clients.anh_dai_dien'
+            )
+            ->orderByRaw('DATE(buoi_tap_pt.ngay_tap) DESC')
+            ->orderBy('buoi_tap_pt.gio_bat_dau', 'desc')
+            ->get();
+
+        // 5. Đếm số buổi hoàn thành
+        $chiTiet->so_buoi_da_hoan_thanh = $lichSu->count();
+
+        // 6. Gắn lịch sử vào dữ liệu học viên
+        $chiTiet->lich_tap = $lichTap;
+        $chiTiet->lich_su = $lichSu;
+
+        // 7. Format ảnh đại diện
         $chiTiet->anh_dai_dien = self::formatAvatar($chiTiet->anh_dai_dien, 0);
 
-        // 5. Trả kết quả
         return response()->json([
             'success' => true,
-            'message' => 'Lấy chi tiết học viên thành công.',
+            'message' => 'Lấy chi tiết học viên và lịch sử buổi tập thành công.',
             'data' => $chiTiet,
         ]);
     }
@@ -999,8 +1065,19 @@ class TrainerController extends Controller
             'created_at' => now(),
             'updated_at' => now(),
         ]);
+        // 9. Gửi thông báo cho hội viên
+        ThongBao::create([
+            'id_nguoi_nhan' => $goi->id_hoi_vien,
+            'vai_tro' => 'hoi_vien',
+            'loai' => 'info',
+            'tieu_de' => 'Lịch tập PT mới',
+            'noi_dung' => 'Trainer đã tạo lịch tập cho bạn vào ngày '
+                . Carbon::parse($request->ngay_tap)->format('d/m/Y')
+                . " từ {$request->gio_bat_dau} đến {$request->gio_ket_thuc}.",
+            'da_doc' => 0,
+        ]);
 
-        // 9. Trả kết quả
+        // 10. Trả kết quả
         return response()->json([
             'success' => true,
             'message' => 'Tạo lịch tập PT thành công.',
@@ -1077,7 +1154,6 @@ class TrainerController extends Controller
     {
         // 1. Lấy HLV đang đăng nhập
         $trainer = Auth::guard('sanctum')->user();
-
         if (!$trainer) {
             return response()->json([
                 'success' => false,
@@ -1085,31 +1161,25 @@ class TrainerController extends Controller
             ], 401);
         }
 
-        $request->validate([
-            'tinh_trang' => 'required|in:3,4'
-        ]);
+        $request->validate([ 'tinh_trang' => 'required|in:3,4']);
 
         // 2. Tìm buổi tập PT
         $buoiTapPT = BuoiTapPT::where('id', $id)
             ->where('id_trainer', $trainer->id)
             ->first();
-
         if (!$buoiTapPT) {
             return response()->json([
                 'success' => false,
                 'message' => 'Không tìm thấy buổi tập.'
             ], 404);
         }
-
         if ($buoiTapPT->tinh_trang != 2) {
             return response()->json([
                 'success' => false,
                 'message' => 'Chỉ có thể hoàn thành hoặc hủy buổi tập đã xác nhận.'
             ], 400);
         }
-
         $ngayTiepTheo = null;
-
         // 3. Nếu HLV xác nhận hoàn thành
         if ((int) $request->tinh_trang === 3) {
             // Lấy ngày tập và lần đăng ký chương trình
@@ -1131,7 +1201,6 @@ class TrainerController extends Controller
                     'message' => 'Không tìm thấy chương trình bài tập tương ứng với lịch tập.'
                 ], 404);
             }
-
             // 4. Tạo buổi tập hoàn thành 100%
             BuoiTap::create([
                 'id_hoi_vien' => $buoiTapPT->id_hoi_vien,
@@ -1167,6 +1236,26 @@ class TrainerController extends Controller
         // 7. Cập nhật trạng thái buổi tập PT
         $buoiTapPT->tinh_trang = $request->tinh_trang;
         $buoiTapPT->save();
+        // 8. Kiểm tra số buổi PT đã hoàn thành của gói
+        if ((int) $request->tinh_trang === 3) {
+            $chiTietGoi = DB::table('chi_tiet_dang_ky_goi')
+                ->where('id', $buoiTapPT->id_chi_tiet_dang_ky_goi)
+                ->first();
+            if ($chiTietGoi) {
+                $soBuoiHoanThanh = DB::table('buoi_tap_pt')
+                    ->where('id_chi_tiet_dang_ky_goi', $chiTietGoi->id)
+                    ->where('id_trainer', $trainer->id)
+                    ->where('tinh_trang', BuoiTapPT::TINH_TRANG_HOAN_THANH)
+                    ->count();
+                // Nếu hoàn thành đủ số buổi PT
+                if ($soBuoiHoanThanh >= $chiTietGoi->so_buoi_pt) {
+                    DB::table('chi_tiet_dang_ky_goi')
+                        ->where('id', $chiTietGoi->id)
+                        ->update([ 'tinh_trang' => 2]);
+                }
+            }
+        }
+
         return response()->json([
             'success' => true,
             'message' => $request->tinh_trang == 3
@@ -1284,6 +1373,203 @@ class TrainerController extends Controller
             ]
         ]);
     }
+
+    public function getDashboard()
+    {
+        // 1. Lấy trainer đang đăng nhập
+        $trainer = Auth::guard('sanctum')->user();
+        if (!$trainer) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Vui lòng đăng nhập.'
+            ], 401);
+        }
+        // 2. Lấy ngày hôm nay
+        $homNay = Carbon::today()->toDateString();
+        // 3. Tổng số ca dạy hôm nay
+        $tongCaDay = BuoiTapPT::where('id_trainer', $trainer->id)
+            ->whereDate('ngay_tap', $homNay)
+            ->whereIn('tinh_trang', [
+                BuoiTapPT::TINH_TRANG_DA_XAC_NHAN,
+                BuoiTapPT::TINH_TRANG_HOAN_THANH
+            ])
+            ->count();
+        // 4. Tổng số ca đã hoàn thành hôm nay
+        $caHoanThanh = BuoiTapPT::where('id_trainer', $trainer->id)
+            ->whereDate('ngay_tap', $homNay)
+            ->where('tinh_trang', BuoiTapPT::TINH_TRANG_HOAN_THANH)
+            ->count();
+        // 5. Tổng số học viên của trainer
+        $tongHocVien = BuoiTapPT::where('id_trainer', $trainer->id)
+            ->distinct('id_hoi_vien')
+            ->count('id_hoi_vien');
+        // 6. Lịch dạy hôm nay
+        $lichDayHomNay = BuoiTapPT::where('buoi_tap_pt.id_trainer', $trainer->id)
+            ->whereDate('buoi_tap_pt.ngay_tap', $homNay)
+            ->whereIn('buoi_tap_pt.tinh_trang', [
+                BuoiTapPT::TINH_TRANG_DA_XAC_NHAN,
+                BuoiTapPT::TINH_TRANG_HOAN_THANH
+            ])
+            ->join('clients', 'buoi_tap_pt.id_hoi_vien', '=', 'clients.id')
+            ->select(
+                'buoi_tap_pt.id',
+                'buoi_tap_pt.id_hoi_vien',
+                'buoi_tap_pt.ngay_tap',
+                'buoi_tap_pt.gio_bat_dau',
+                'buoi_tap_pt.gio_ket_thuc',
+                'buoi_tap_pt.tinh_trang',
+                'clients.ho_ten'
+            )
+            ->orderBy('buoi_tap_pt.gio_bat_dau', 'asc')
+            ->get();
+        // 7. Lấy ca dạy tiếp theo trong ngày
+        $gioHienTai = Carbon::now()->format('H:i:s');
+
+        $caTiepTheo = DB::table('buoi_tap_pt as bt')
+            ->join('clients as hv', 'bt.id_hoi_vien', '=', 'hv.id')
+            ->leftJoin('lich_tap as lt', 'bt.id_lich_tap', '=', 'lt.id')
+            ->leftJoin('dang_ky_chuong_trinh as dkc', 'lt.id_dang_ky_chuong_trinh', '=', 'dkc.id')
+            ->leftJoin('dang_ky_chuong_trinh_bai_tap as dkbt', 'dkc.id', '=', 'dkbt.id_dang_ky_chuong_trinh')
+            ->leftJoin('chuong_trinh_bai_tap as ctb', 'dkbt.id_chuong_trinh_bai_tap', '=', 'ctb.id')
+
+            ->where('bt.id_trainer', $trainer->id)
+            ->whereDate('bt.ngay_tap', $homNay)
+            ->where('bt.gio_bat_dau', '>=', $gioHienTai)
+            ->whereIn('bt.tinh_trang', [1, 2])
+            ->whereColumn('lt.ngay_thu', 'ctb.ngay_thu')
+
+            ->select(
+                'bt.id',
+                'bt.id_hoi_vien',
+                'hv.ho_ten',
+                'hv.anh_dai_dien',
+                'bt.ngay_tap',
+                'bt.gio_bat_dau',
+                'bt.gio_ket_thuc',
+                'bt.tinh_trang',
+                'ctb.ten_ngay_tap'
+            )
+            ->orderBy('bt.gio_bat_dau', 'asc')
+            ->first();
+        // 8. Lấy học viên gần đây
+       $hocVienGanDay = DB::table('chi_tiet_dang_ky_goi as ct')
+        ->join('dang_ky_goi as dkg', 'ct.id_dang_ky_goi', '=', 'dkg.id')
+        ->join('clients as hv', 'dkg.id_hoi_vien', '=', 'hv.id')
+        ->where('ct.id_trainer', $trainer->id)
+        ->where('ct.tinh_trang', 1)
+        ->where('ct.so_buoi_pt', '>', 0)
+        ->whereRaw('(
+            SELECT COUNT(*)
+            FROM buoi_tap_pt bt
+            WHERE bt.id_chi_tiet_dang_ky_goi = ct.id
+            AND bt.id_trainer = ct.id_trainer
+            AND bt.tinh_trang = ? ) < ct.so_buoi_pt', [
+            BuoiTapPT::TINH_TRANG_HOAN_THANH
+        ])
+        ->select(
+            'hv.id as id_hoi_vien',
+            'hv.ho_ten',
+            'hv.anh_dai_dien',
+            'ct.id as id_chi_tiet_dang_ky_goi',
+            'ct.so_buoi_pt'
+        )
+        ->selectRaw('(
+            SELECT COUNT(*)
+            FROM buoi_tap_pt bt
+            WHERE bt.id_chi_tiet_dang_ky_goi = ct.id
+            AND bt.id_trainer = ct.id_trainer
+            AND bt.tinh_trang = ? ) as so_buoi_hoan_thanh', [ 
+            BuoiTapPT::TINH_TRANG_HOAN_THANH
+        ])
+        ->orderByDesc('so_buoi_hoan_thanh')
+        ->limit(3)
+        ->get();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Lấy dữ liệu dashboard thành công.',
+            'data' => [
+                'trainer' => [
+                    'id' => $trainer->id,
+                    'ho_ten' => $trainer->ho_ten,
+                    'hinh_anh' => $trainer->hinh_anh,
+                ],
+                'thong_ke' => [
+                    'tong_ca_day' => $tongCaDay,
+                    'ca_hoan_thanh' => $caHoanThanh,
+                    'ca_chua_hoan_thanh' => $tongCaDay - $caHoanThanh,
+                    'tong_hoc_vien' => $tongHocVien,
+                ],
+                'lich_day_hom_nay' => $lichDayHomNay,
+                'ca_tiep_theo' => $caTiepTheo,
+                'hoc_vien_gan_day' => $hocVienGanDay
+            ]
+        ]);
+    }
+
+    
+    public function getYeuCauDoiLichPT(Request $request)
+{
+    $trainer = Auth::guard('sanctum')->user();
+
+    if (!$trainer) {
+        return response()->json([
+            'success' => false,
+            'message' => 'Vui lòng đăng nhập.'
+        ], 401);
+    }
+
+    $data = DB::table('buoi_tap_pt as bt')
+        ->join('clients as c', 'bt.id_hoi_vien', '=', 'c.id')
+        ->leftJoin('lich_tap as lt', 'bt.id_lich_tap', '=', 'lt.id')
+        ->leftJoin('dang_ky_chuong_trinh as dkc', 'lt.id_dang_ky_chuong_trinh', '=', 'dkc.id')
+        ->where('bt.id', $request->id_buoi_tap_pt)
+        ->where('bt.id_trainer', $trainer->id)
+        ->where('bt.tinh_trang', 2)
+        ->select(
+            'bt.id as id_buoi_tap_pt',
+            'bt.id_hoi_vien',
+            'c.ho_ten as ten_hoi_vien',
+            'c.anh_dai_dien',
+            DB::raw("DATE_FORMAT(bt.ngay_tap, '%d/%m/%Y') as ngay_doi"),
+            'bt.gio_bat_dau as gio_bat_dau_moi',
+            'bt.gio_ket_thuc as gio_ket_thuc_moi',
+            'bt.ghi_chu',
+            DB::raw("(
+                SELECT ctb.ten_ngay_tap
+                FROM dang_ky_chuong_trinh_bai_tap as dkbt
+                JOIN chuong_trinh_bai_tap as ctb
+                    ON dkbt.id_chuong_trinh_bai_tap = ctb.id
+                WHERE dkbt.id_dang_ky_chuong_trinh = dkc.id
+                    AND ctb.ngay_thu = lt.ngay_thu
+                LIMIT 1
+            ) as ten_ngay_tap")
+        )
+        ->first();
+
+    if (!$data) {
+        return response()->json([
+            'success' => false,
+            'message' => 'Không tìm thấy lịch tập PT.'
+        ], 404);
+    }
+
+    return response()->json([
+        'success' => true,
+        'message' => 'Lấy thông tin lịch PT đã thay đổi thành công.',
+        'data' => $data
+    ]);
+}
+
+
+
+
+
+
+
+
+  
+
 
 
 

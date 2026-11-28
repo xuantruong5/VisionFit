@@ -14,6 +14,7 @@ const Members = ({ navigation }: any) => {
   const [refreshing, setRefreshing] = useState(false);
   const [search, setSearch] = useState('');
   const [activeFilter, setActiveFilter] = useState('Tất cả');
+  const [thongKe, setThongKe] = useState<any>({});
 
   const fetchMembers = async (isRefresh = false) => {
     if (isRefresh) setRefreshing(true);
@@ -23,6 +24,7 @@ const Members = ({ navigation }: any) => {
       const res = await apiFitlife.get('/trainer/members');
       if (res.data?.success && res.data?.data) {
         setMembersList(res.data.data);
+        setThongKe(res.data.thong_ke || {});
       }
     } catch (error: any) {
       console.log('Lỗi lấy danh sách học viên:', error);
@@ -40,9 +42,7 @@ const Members = ({ navigation }: any) => {
     return unsubscribe;
   }, [navigation]);
 
-  const totalCount = membersList.length;
-  const activeCount = membersList.filter((m) => m.tinh_trang === 1).length;
-  const attendanceRate = totalCount > 0 ? `${Math.round((activeCount / totalCount) * 100)}%` : '0%';
+  
 
   const keyword = search.trim().toLowerCase();
   const members = membersList.filter((m) => {
@@ -64,15 +64,7 @@ const Members = ({ navigation }: any) => {
         style={styles.scroll}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.content}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={() => fetchMembers(true)}
-            colors={[COLORS.primary]}
-            tintColor={COLORS.primary}
-          />
-        }
-      >
+        refreshControl={ <RefreshControl refreshing={refreshing} onRefresh={() => fetchMembers(true)} colors={[COLORS.primary]} tintColor={COLORS.primary} /> } >
         {/* 1. HEADER GRADIENT */}
         <LinearGradient colors={[COLORS.primary, COLORS.primaryDark]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.header}>
           <View style={styles.circleLg} />
@@ -92,16 +84,16 @@ const Members = ({ navigation }: any) => {
 
           <View style={styles.statRow}>
             <View style={styles.statBox}>
-              <Text style={styles.statValue}>{totalCount}</Text>
+              <Text style={styles.statValue}>{thongKe.tong_hoc_vien || 0}</Text>
               <Text style={styles.statLabel}>Tổng học viên</Text>
             </View>
             <View style={styles.statBox}>
-              <Text style={styles.statValue}>{activeCount}</Text>
+              <Text style={styles.statValue}>{thongKe.tong_dang_tap || 0}</Text>
               <Text style={styles.statLabel}>Đang tập</Text>
             </View>
             <View style={styles.statBox}>
-              <Text style={styles.statValue}>{attendanceRate}</Text>
-              <Text style={styles.statLabel}>Chuyên cần</Text>
+              <Text style={styles.statValue}>{thongKe.tong_hoan_thanh || 0}</Text>
+              <Text style={styles.statLabel}>Hoàn Thành</Text>
             </View>
           </View>
         </LinearGradient>
@@ -109,25 +101,17 @@ const Members = ({ navigation }: any) => {
         {/* 2. TÌM KIẾM NỔI */}
         <View style={styles.searchBox}>
           <Ionicons name="search" size={19} color={COLORS.primary} />
-          <TextInput
-            value={search}
-            onChangeText={setSearch}
-            placeholder="Tìm theo tên, mục tiêu..."
-            placeholderTextColor={COLORS.textLight}
-            style={styles.searchInput}
-          />
+          <TextInput  value={search} onChangeText={setSearch} placeholder="Tìm theo tên, mục tiêu..." placeholderTextColor={COLORS.textLight} style={styles.searchInput}  />
           {search.length > 0 && (
             <TouchableOpacity onPress={() => setSearch('')}>
               <Ionicons name="close-circle" size={18} color={COLORS.textMuted} />
             </TouchableOpacity>
           )}
         </View>
-
         <View style={styles.body}>
           {/* 3. BỘ LỌC */}
           <View style={styles.chipRow}>
-            {FILTERS.map((filter) => {
-              const active = activeFilter === filter;
+            {FILTERS.map((filter) => { const active = activeFilter === filter;
               return (
                 <TouchableOpacity
                   key={filter}
@@ -152,13 +136,10 @@ const Members = ({ navigation }: any) => {
             <>
               {/* 4. DANH SÁCH */}
               {members.map((item, index) => {
-                const isPaused = item.tinh_trang === 3;
-                const totalSessions = Number(item.so_buoi_pt || 24);
-                const sessions = 0;
-                const progress = Math.min(100, Math.round((sessions / totalSessions) * 100));
-                const avatar = item.anh_dai_dien && (item.anh_dai_dien.startsWith('http') || item.anh_dai_dien.startsWith('file://'))
-                  ? item.anh_dai_dien
-                  : 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200&auto=format&fit=crop&q=80';
+              const isPaused = item.tinh_trang === 3;
+              
+              const progress = item.chuyen_can || 0;
+              const avatar = item.anh_dai_dien && (item.anh_dai_dien.startsWith('http') || item.anh_dai_dien.startsWith('file://')) ? item.anh_dai_dien : 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200&auto=format&fit=crop&q=80';
 
                 return (
                   <TouchableOpacity
@@ -201,7 +182,7 @@ const Members = ({ navigation }: any) => {
                       <View style={styles.metaRow}>
                         <Ionicons name="barbell-outline" size={13} color={COLORS.textMuted} />
                         <Text style={styles.metaText}>
-                          {item.ten_goi_tap || `Gói PT ${totalSessions} buổi`}
+                          {item.ten_goi_tap || 'Gói PT'}
                         </Text>
                       </View>
                       <View style={styles.metaRow}>
@@ -244,7 +225,7 @@ const Members = ({ navigation }: any) => {
   );
 };
 
-export default Members;
+
 
 const styles = StyleSheet.create({
   container: {
@@ -514,3 +495,4 @@ const styles = StyleSheet.create({
     color: COLORS.textPrimary,
   },
 });
+export default Members;

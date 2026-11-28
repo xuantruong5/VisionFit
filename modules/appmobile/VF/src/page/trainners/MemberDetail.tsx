@@ -12,10 +12,16 @@ const MemberDetail = ({ navigation, route }: any) => {
   const [showMenuModal, setShowMenuModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const memberId = member.id_hoi_vien || member.id;
+  const lichSu = member.lich_su || [];
+  const lichTap = member.lich_tap || [];
+  const sessions = Number(member.so_buoi_da_hoan_thanh || 0);
+  const [showScheduleModal, setShowScheduleModal] = useState(false);
+
 
   const loadMemberDetail = async () => {
     try {
       const response = await apiFitlife.get('/trainer/members/' + memberId);
+
       if (response.data?.success && response.data?.data) {
         setMember(response.data.data);
       }
@@ -49,11 +55,10 @@ const MemberDetail = ({ navigation, route }: any) => {
       age = new Date().getFullYear() - birthYear;
     }
   }
-
   const total = Number(member.so_buoi_pt || 24);
-  const sessions = 0;
   const progress = total > 0 ? Math.min(100, Math.round((sessions / total) * 100)) : 0;
-  const isPaused = member.tinh_trang === 3;
+  const isPaused = Number(member.tinh_trang) === 3;
+
 
   const bodyStats = [
     { icon: 'calendar-outline', value: age, unit: 'tuổi' },
@@ -188,21 +193,34 @@ const MemberDetail = ({ navigation, route }: any) => {
             </TouchableOpacity>
           </View>
 
+
           {/* 4. TIẾN ĐỘ GÓI TẬP */}
           <Text style={styles.sectionTitle}>Tiến độ gói tập</Text>
+
           <View style={styles.card}>
+            {/* Nút xem tất cả lịch */}
+            <TouchableOpacity style={styles.viewScheduleBtn} activeOpacity={0.7} onPress={() => {
+              console.log('Mở Modal lịch tập');
+              setShowScheduleModal(true);
+            }} >
+              <Ionicons name="calendar-outline" size={19} color={COLORS.primary} />
+            </TouchableOpacity>
+
             <View style={styles.progressHead}>
               <View style={styles.ring}>
                 <Text style={styles.ringValue}>{progress}%</Text>
               </View>
+
               <View style={styles.flex}>
                 <Text style={styles.cardTitle}>
                   {sessions}/{total} buổi đã tập
                 </Text>
+
                 <Text style={styles.subText}>
                   {total > sessions ? `Còn ${total - sessions} buổi` : 'Đã hoàn thành'}
                   {member.ngay_ket_thuc ? ` • Hết hạn ${member.ngay_ket_thuc}` : ''}
                 </Text>
+
                 <View style={styles.progressTrack}>
                   <LinearGradient
                     colors={['#22B8C8', COLORS.primary]}
@@ -330,13 +348,67 @@ const MemberDetail = ({ navigation, route }: any) => {
           {/* 6. BUỔI TẬP GẦN ĐÂY */}
           <View style={styles.sectionRow}>
             <Text style={styles.sectionTitle}>Buổi tập gần đây</Text>
-          </View>
-          <View style={[styles.card, { alignItems: 'center', paddingVertical: 24 }]}>
-            <Ionicons name="fitness-outline" size={32} color={COLORS.textLight} />
-            <Text style={{ marginTop: 8, color: COLORS.textMuted, fontSize: 13, fontWeight: '500' }}>
-              Chưa có lịch sử buổi tập nào
+            <Text style={{ fontSize: 12, color: COLORS.textMuted }}>
+              {lichSu.length} buổi hoàn thành
             </Text>
           </View>
+
+          {lichSu.length > 0 ? (
+            lichSu.map((item) => (
+              <View key={item.id} style={[styles.card, { marginBottom: 10 }]}>
+                {/* Ngày tập và trạng thái */}
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14, }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                    <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: '#E6F8F7', alignItems: 'center', justifyContent: 'center', }}>
+                      <Ionicons name="calendar-outline" size={19} color={COLORS.primary} />
+                    </View>
+
+                    <View style={{ marginLeft: 10 }}>
+                      <Text style={styles.cardTitle}>Buổi tập PT</Text>
+                      <Text style={styles.subText}>{item.ngay_tap}</Text>
+                    </View>
+                  </View>
+
+                  <View style={{ backgroundColor: '#DCFCE7', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 20, }}>
+                    <Text style={{ color: '#15803D', fontSize: 11, fontWeight: '700', }}>
+                      Đã hoàn thành
+                    </Text>
+                  </View>
+                </View>
+
+                {/* Thời gian tập */}
+                <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.background, padding: 12, borderRadius: 12, }}>
+                  <Ionicons name="time-outline" size={19} color={COLORS.primary} />
+
+                  <Text style={{ marginLeft: 8, fontSize: 13, color: COLORS.textPrimary, fontWeight: '600', }}>
+                    {item.gio_bat_dau?.slice(0, 5)} - {item.gio_ket_thuc?.slice(0, 5)}
+                  </Text>
+
+                  <View style={{ flex: 1 }} />
+                  <Ionicons name="checkmark-circle" size={17} color="#16A34A" />
+                </View>
+
+                {/* Ghi chú */}
+                {item.ghi_chu ? (
+                  <View style={{
+                    flexDirection: 'row', marginTop: 12, alignItems: 'flex-start',
+                  }}>
+                    <Ionicons name="document-text-outline" size={16} color={COLORS.textMuted} />
+                    <Text style={{ marginLeft: 7, flex: 1, fontSize: 12, color: COLORS.textMuted, }}>
+                      {item.ghi_chu}
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
+            ))
+          ) : (
+            <View style={[styles.card, { alignItems: 'center', paddingVertical: 24 }]}>
+              <Ionicons name="fitness-outline" size={32} color={COLORS.textLight} />
+              <Text style={{ marginTop: 8, color: COLORS.textMuted, fontSize: 13, fontWeight: '500', }}>
+                Chưa có lịch sử buổi tập nào
+              </Text>
+            </View>
+          )}
         </View>
       </ScrollView>
 
@@ -432,11 +504,92 @@ const MemberDetail = ({ navigation, route }: any) => {
           </View>
         </View>
       </Modal>
+      {/* MODAL TẤT CẢ LỊCH TẬP */}
+      <Modal visible={showScheduleModal} transparent animationType="fade" statusBarTranslucent hardwareAccelerated onRequestClose={() => setShowScheduleModal(false)} onShow={() => console.log('Modal lịch tập đã hiển thị')} >
+        <View style={styles.scheduleOverlay}>
+
+          {/* Nền tối */}
+          <TouchableOpacity style={styles.scheduleBackdrop} activeOpacity={1} onPress={() => setShowScheduleModal(false)} />
+
+          {/* Nội dung */}
+          <View style={styles.scheduleModal}>
+            <View style={styles.scheduleHeader}>
+              <View>
+                <Text style={styles.scheduleTitle}>
+                  Lịch tập của học viên
+                </Text>
+                <Text style={styles.scheduleSubtitle}>
+                  {lichTap.length} lịch tập
+                </Text>
+              </View>
+              <TouchableOpacity style={styles.scheduleClose} onPress={() => setShowScheduleModal(false)} >
+                <Ionicons name="close" size={22} color={COLORS.textPrimary} />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false}>
+              {lichTap.length > 0 ? (
+                lichTap.map((item: any) => {
+                  const status = Number(item.tinh_trang);
+                  const statusInfo =
+                    status === 1
+                      ? { label: 'Chờ xác nhận', color: '#D97706', bg: '#FEF3C7' }
+                      : status === 2
+                        ? { label: 'Đã xác nhận', color: '#2563EB', bg: '#DBEAFE' }
+                        : status === 3
+                          ? { label: 'Đã hoàn thành', color: '#15803D', bg: '#DCFCE7' }
+                          : { label: 'Đã hủy', color: '#DC2626', bg: '#FEE2E2' };
+                  return (
+                    <View key={item.id} style={styles.scheduleItem}>
+                      <View style={styles.scheduleItemTop}>
+                        <View style={styles.scheduleDateIcon}>
+                          <Ionicons name="calendar-outline" size={19} color={COLORS.primary} />
+                        </View>
+
+                        <View style={{ flex: 1, marginLeft: 10 }}>
+                          <Text style={styles.cardTitle}>Buổi tập PT</Text>
+                          <Text style={styles.subText}>{item.ngay_tap}</Text>
+                        </View>
+                        <View
+                          style={[styles.scheduleStatus, { backgroundColor: statusInfo.bg },]} >
+                          <Text style={[styles.scheduleStatusText, { color: statusInfo.color },]} >
+                            {statusInfo.label}
+                          </Text>
+                        </View>
+                      </View>
+
+                      <View style={styles.scheduleTime}>
+                        <Ionicons name="time-outline" size={17} color={COLORS.primary} />
+                        <Text style={styles.scheduleTimeText}>
+                          {item.gio_bat_dau?.slice(0, 5)} - {item.gio_ket_thuc?.slice(0, 5)}
+                        </Text>
+                      </View>
+
+                      {item.ghi_chu ? (
+                        <Text style={styles.scheduleNote}>
+                          Ghi chú: {item.ghi_chu}
+                        </Text>
+                      ) : null}
+                    </View>
+                  );
+                })
+              ) : (
+                <View style={styles.scheduleEmpty}>
+                  <Ionicons name="calendar-clear-outline" size={38} color={COLORS.textLight} />
+                  <Text style={styles.subText}>
+                    Hội viên chưa có lịch tập nào
+                  </Text>
+                </View>
+              )}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 };
 
-export default MemberDetail;
+
 
 const styles = StyleSheet.create({
   container: {
@@ -1077,4 +1230,133 @@ const styles = StyleSheet.create({
     height: '100%',
     borderRadius: 5,
   },
+  viewScheduleBtn: {
+    position: 'absolute',
+    top: 12,
+    right: 12,
+    zIndex: 2,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#E6F8F7',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  scheduleOverlay: {
+    flex: 1,
+    justifyContent: 'flex-end',
+    backgroundColor: 'rgba(0,0,0,0.45)',
+  },
+
+  scheduleBackdrop: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+  },
+
+  scheduleModal: {
+    backgroundColor: COLORS.white,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    padding: 20,
+    height: '75%',
+    zIndex: 2,
+    elevation: 10,
+  },
+
+  scheduleHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 18,
+  },
+
+  scheduleTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: COLORS.textPrimary,
+  },
+
+  scheduleSubtitle: {
+    fontSize: 12,
+    color: COLORS.textMuted,
+    marginTop: 4,
+  },
+
+  scheduleClose: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: COLORS.background,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  scheduleItem: {
+    backgroundColor: COLORS.white,
+    borderWidth: 1,
+    borderColor: '#E5EEEE',
+    borderRadius: 14,
+    padding: 14,
+    marginBottom: 12,
+  },
+
+  scheduleItemTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+
+  scheduleDateIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: '#E6F8F7',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  scheduleStatus: {
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderRadius: 20,
+  },
+
+  scheduleStatusText: {
+    fontSize: 10,
+    fontWeight: '700',
+  },
+
+  scheduleTime: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.background,
+    padding: 11,
+    borderRadius: 10,
+    marginTop: 12,
+  },
+
+  scheduleTimeText: {
+    marginLeft: 8,
+    fontSize: 13,
+    fontWeight: '600',
+    color: COLORS.textPrimary,
+  },
+
+  scheduleNote: {
+    marginTop: 10,
+    fontSize: 12,
+    color: COLORS.textMuted,
+  },
+
+  scheduleEmpty: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 45,
+    gap: 10,
+  },
+
 });
+export default MemberDetail;

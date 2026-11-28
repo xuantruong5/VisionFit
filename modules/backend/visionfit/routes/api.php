@@ -19,6 +19,7 @@ use App\Http\Controllers\ThanhToanController;
 use App\Http\Controllers\TrainersController;
 use App\Http\Controllers\TanSuatThuongController;
 use App\Http\Controllers\ThongBaoController;
+use App\Http\Controllers\LichTapController;
 
 
 
@@ -217,6 +218,11 @@ Route::group(['prefix' => 'client','middleware' => 'ClientMiddleware'], function
     Route::get('/check-cap-nhat-chi-so', [MembersController::class, 'checkCapNhatChiSo']);
 
 
+    Route::get('/lich-pt', [MembersController::class, 'getLichTapPT']);
+    Route::get('/lich-ban-trainer', [ LichTapController::class, 'getLichBanTrainer']);
+    Route::post('/doi-lich-pt', [LichTapController::class, 'doiLichPT']);
+
+
 
 
 
@@ -306,6 +312,10 @@ Route::group(['prefix' => '/trainer','middleware' => 'TrainerMiddleware'], funct
     Route::get('/lich-pt', [TrainerController::class, 'getLichTapPT']);
     Route::put('/lich-pt/{id}/trang-thai', [TrainerController::class, 'capNhatTrangThai']);
     Route::get('/lich-pt/{id}/bai-tap',[TrainerController::class, 'getBaiTapBuoiPT']);
+
+
+    Route::get('/dashboard', [TrainerController::class, 'getDashboard']);
+    Route::get('/yeu-cau-doi-lich-pt', [TrainerController::class, 'getYeuCauDoiLichPT']);
 
     
     
