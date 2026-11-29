@@ -1,4 +1,4 @@
-import { getAIResponse } from '../src/components/mascot/mascotChatService';
+import { getAIResponse, formatChatConnectionError } from '../src/components/mascot/mascotChatService';
 import {
   mascotEmitter,
   MASCOT_EVENTS,
@@ -7,19 +7,23 @@ import {
 } from '../src/components/mascot/mascotEvents';
 import apiFitlife from '../src/general/api';
 
-jest.mock('../src/general/api', () => {
-  const actualConfig = jest.requireActual('../src/general/apiConfig');
-  return {
-    __esModule: true,
-    default: {
-      post: jest.fn(),
-    },
-    API_CONFIG: actualConfig.resolveApiConfig({
-      platformOS: 'android',
-      envTarget: 'emulator',
-    }),
-    formatConnectionErrorMessage: actualConfig.formatConnectionErrorMessage,
-  };
+jest.mock('../src/general/api', () => ({
+  __esModule: true,
+  default: {
+    post: jest.fn(),
+  },
+  BASE_URL: 'http://192.168.1.99:8000',
+}));
+
+describe('formatChatConnectionError', () => {
+  test('báo lỗi kết nối kèm đúng địa chỉ BASE_URL đang dùng', () => {
+    expect(formatChatConnectionError({ code: 'ECONNABORTED' })).toContain('quá thời gian chờ');
+    expect(formatChatConnectionError({ code: 'ERR_NETWORK', message: 'Network Error' })).toContain(
+      'http://192.168.1.99:8000'
+    );
+    expect(formatChatConnectionError({ code: 'ERR_NETWORK' })).toContain('BASE_URL trong src/general/api.tsx');
+    expect(formatChatConnectionError(null)).toContain('http://192.168.1.99:8000');
+  });
 });
 
 const mockedPost = apiFitlife.post as jest.Mock;
