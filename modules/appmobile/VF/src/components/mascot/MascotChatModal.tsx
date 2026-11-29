@@ -123,6 +123,40 @@ export const MascotChatModal: React.FC<MascotChatModalProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoNav, visible]);
 
+  // ── Mở khung chat là thấy ngay tin nhắn MỚI NHẤT (không phải lướt từ trên xuống) ──
+  // Mỗi lần mở, danh sách tin nhắn được dựng lại từ đầu -> nhảy thẳng xuống cuối, không hiệu ứng.
+  // Sau đó chỉ tự bám đáy khi người dùng đang ở cuối (tin mới / ảnh, GIF tải xong làm nội dung dài thêm);
+  // nếu người dùng đã kéo lên đọc tin cũ thì không giật xuống.
+  const isNearBottomRef = useRef(true);
+  const jumpToBottomOnOpenRef = useRef(false);
+
+  useEffect(() => {
+    if (visible) {
+      jumpToBottomOnOpenRef.current = true;
+      isNearBottomRef.current = true;
+      // Ảnh / bảng trong tin nhắn cũ có thể tải chậm: tiếp tục bám đáy thêm một chút sau khi mở
+      const t = setTimeout(() => {
+        jumpToBottomOnOpenRef.current = false;
+      }, 1200);
+      return () => clearTimeout(t);
+    }
+  }, [visible]);
+
+  const handleMessagesScroll = (e: any) => {
+    const { contentOffset, contentSize, layoutMeasurement } = e?.nativeEvent || {};
+    if (!contentOffset || !contentSize || !layoutMeasurement) return;
+    const distanceFromBottom = contentSize.height - (contentOffset.y + layoutMeasurement.height);
+    isNearBottomRef.current = distanceFromBottom < 80;
+  };
+
+  const handleMessagesContentSizeChange = () => {
+    if (jumpToBottomOnOpenRef.current) {
+      scrollViewRef.current?.scrollToEnd({ animated: false });
+    } else if (isNearBottomRef.current) {
+      scrollViewRef.current?.scrollToEnd({ animated: true });
+    }
+  };
+
   // Lắng nghe độ cao bàn phím ảo và luôn đặt lại về 0 khi ẩn bàn phím / đóng modal (tránh co chiều cao trên Android)
   useEffect(() => {
     if (!visible) {
@@ -800,6 +834,9 @@ export const MascotChatModal: React.FC<MascotChatModalProps> = ({
           contentContainerStyle={styles.messagesContent}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
+          onScroll={handleMessagesScroll}
+          scrollEventThrottle={100}
+          onContentSizeChange={handleMessagesContentSizeChange}
         >
           {messages.map((msg) => {
             const isUser = msg.sender === 'user';

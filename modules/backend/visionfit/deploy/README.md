@@ -22,7 +22,8 @@ người thứ 5 phải chờ 4 người trước (đo thực tế: ~14 giây). 
 2. Kiểm tra cấu hình: `C:\xampp\apache\bin\httpd.exe -t` → phải ra `Syntax OK`.
 3. Bật **Apache** và **MySQL** trong XAMPP Control Panel (không chạy `php artisan serve` nữa).
 4. Thử: mở `http://127.0.0.1:8000` → thấy trang Laravel là được.
-   Điện thoại thật: đặt `VISIONFIT_API_BASE_URL=http://<IP-LAN-của-máy>:8000` cho app.
+   App (emulator hoặc điện thoại thật): đổi dòng `export const BASE_URL = "http://<IP-LAN-của-máy>:8000";`
+   trong `modules/appmobile/VF/src/general/api.tsx` cho đúng IP máy chạy Apache.
 
 Gỡ bỏ: xóa 2 dòng ở bước 1 rồi khởi động lại Apache.
 

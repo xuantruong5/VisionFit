@@ -234,9 +234,9 @@ npm run android                 # terminal khác · hoặc: npm run ios
 ```
 
 > [!TIP]
-> Địa chỉ backend được cấu hình trong [`apiConfig.ts`](modules/appmobile/VF/src/general/apiConfig.ts) qua biến môi trường, **không ghi cứng IP** trong code:
-> `VISIONFIT_API_BASE_URL` (ưu tiên cao nhất), hoặc `VISIONFIT_API_HOST` + `VISIONFIT_API_PORT` (mặc định `8000`).
-> Android Emulator tự dùng `10.0.2.2`. Thiết bị thật thì cần đặt IP LAN của máy chạy backend.
+> Địa chỉ backend nằm ở **một dòng duy nhất** trong [`api.tsx`](modules/appmobile/VF/src/general/api.tsx): `export const BASE_URL = "http://<IP-máy-chạy-backend>:8000";`
+> Đổi IP ở dòng này cho đúng máy của bạn, chạy backend bằng `php artisan serve --host=<IP-đó> --port=8000` (hoặc XAMPP Apache cổng 8000).
+> Các IP cũ của từng thành viên được giữ lại dạng comment ngay bên dưới để tra cứu.
 
 </details>
 
