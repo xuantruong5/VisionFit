@@ -18,7 +18,7 @@
       "total": 5,
       "good": 5,
       "bad": 0,
-      "feedback": "Form chuẩn (Gối 84.2°, Thân 35.8°)"
+      "feedback": "Form chuẩn (Gối 68.0°, Thân 35.1°)"
     },
     "match": true
   },
@@ -39,9 +39,9 @@
     },
     "posenet_reps": {
       "total": 3,
-      "good": 3,
-      "bad": 0,
-      "feedback": "Form chuẩn (Gối 74.4°, Thân 32.0°)"
+      "good": 0,
+      "bad": 3,
+      "feedback": "Lỗi chụm đầu gối (Knee Valgus: 25% < 88%)"
     },
     "match": true
   },
@@ -84,12 +84,12 @@
       "feedback": "Form chuẩn (Gối 34.7°, Thân 22.2°)"
     },
     "posenet_reps": {
-      "total": 1,
-      "good": 0,
-      "bad": 1,
-      "feedback": "Chưa đứng thẳng hết biên độ / Video kết thúc sớm (Gối đang ở 69.8°)"
+      "total": 3,
+      "good": 3,
+      "bad": 0,
+      "feedback": "Form chuẩn (Gối 56.2°, Thân 24.7°)"
     },
-    "match": false
+    "match": true
   },
   {
     "subject": "suqtanam (Held-out Test)",
@@ -107,12 +107,12 @@
       "feedback": "Form chuẩn (Độ sâu 46%, Trục gối chuẩn)"
     },
     "posenet_reps": {
-      "total": 0,
+      "total": 2,
       "good": 0,
-      "bad": 0,
-      "feedback": "Chưa phát hiện chu kỳ rep"
+      "bad": 2,
+      "feedback": "Lỗi chụm đầu gối (Knee Valgus: 76% < 88%)"
     },
-    "match": false
+    "match": true
   },
   {
     "subject": "squatsai",
@@ -130,12 +130,12 @@
       "feedback": "Lỗi chụm đầu gối (Knee Valgus: 58% < 88%)"
     },
     "posenet_reps": {
-      "total": 0,
+      "total": 3,
       "good": 0,
-      "bad": 0,
-      "feedback": "Chưa phát hiện chu kỳ rep"
+      "bad": 3,
+      "feedback": "Lỗi chụm đầu gối (Knee Valgus: 70% < 88%)"
     },
-    "match": false
+    "match": true
   },
   {
     "subject": "person_13",
@@ -153,12 +153,12 @@
       "feedback": "Lỗi chụm đầu gối (Knee Valgus: 80% < 88%)"
     },
     "posenet_reps": {
-      "total": 2,
+      "total": 0,
       "good": 0,
-      "bad": 2,
-      "feedback": "Lỗi chụm đầu gối (Knee Valgus: 33% < 88%)"
+      "bad": 0,
+      "feedback": "Chưa phát hiện chu kỳ rep"
     },
-    "match": true
+    "match": false
   },
   {
     "subject": "person_14",

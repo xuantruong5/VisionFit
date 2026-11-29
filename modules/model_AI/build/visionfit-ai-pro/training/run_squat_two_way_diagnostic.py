@@ -407,7 +407,9 @@ def run_diagnostic():
     print("Ground-Truth Proxy (MediaPipe) vs Self-Trained PoseNet on all 8 Dataset Videos")
     print("=" * 95)
 
-    posenet_ckpt = ROOT / "models" / "pose_squat_v1.pt"
+    posenet_ckpt = ROOT / "models" / "pose_unified_v1.pt"
+    if not posenet_ckpt.exists():
+        posenet_ckpt = ROOT / "models" / "pose_squat_v1.pt"
     if not posenet_ckpt.exists():
         posenet_ckpt = ROOT / "models" / "pose_custom.pt"
     

@@ -827,7 +827,9 @@ def analyze_squat_video(video_path, out_video_path=None, report_path=None, engin
         if model_asset_path is not None and Path(model_asset_path).is_file():
             custom_model_path = Path(model_asset_path)
         else:
-            custom_model_path = ROOT_DIR / "models" / "pose_squat_v1.pt"
+            custom_model_path = ROOT_DIR / "models" / "pose_unified_v1.pt"
+            if not custom_model_path.is_file():
+                custom_model_path = ROOT_DIR / "models" / "pose_squat_v1.pt"
             if not custom_model_path.is_file():
                 custom_model_path = ROOT_DIR / "models" / "pose_custom.pt"
         if not custom_model_path.is_file():
@@ -1098,7 +1100,9 @@ def analyze_incline_press_video(video_path, out_video_path=None, report_path=Non
         if model_asset_path is not None and Path(model_asset_path).is_file():
             custom_model_path = Path(model_asset_path)
         else:
-            custom_model_path = ROOT_DIR / "models" / "pose_squat_v1.pt"
+            custom_model_path = ROOT_DIR / "models" / "pose_unified_v1.pt"
+            if not custom_model_path.is_file():
+                custom_model_path = ROOT_DIR / "models" / "pose_squat_v1.pt"
             if not custom_model_path.is_file():
                 custom_model_path = ROOT_DIR / "models" / "pose_custom.pt"
         if not custom_model_path.is_file():

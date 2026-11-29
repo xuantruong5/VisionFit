@@ -1,8 +1,8 @@
 # 🔬 BÁO CÁO THỰC NGHIỆM CHẨN ĐOÁN HAI CHIỀU: GROUND-TRUTH vs POSENET
 **Dự án:** VisionFit — Hệ thống Phân tích Sinh cơ học & Đếm Rep Thể hình Bằng AI  
 **Tiêu chuẩn Huấn luyện & Chuyên môn:** HLV Trương Thái Lưu (Poliquin CPT, NSCA / NASM Principles)  
-**Thời gian sinh báo cáo:** 29/11/2026 09:08:33  
-**Checkpoint đánh giá:** `/Users/mac/Documents/VISIONFIT_CAP/VisionFit/modules/model_AI/build/visionfit-ai-pro/models/pose_squat_v1.pt` (SHA256: `b064f793621b98e5`)  
+**Thời gian sinh báo cáo:** 29/11/2026 09:26:30  
+**Checkpoint đánh giá:** `/Users/mac/Documents/VISIONFIT_CAP/VisionFit/modules/model_AI/build/visionfit-ai-pro/models/pose_unified_v1.pt` (SHA256: `bd3553b06d1f64b9`)  
 **Mục tiêu chẩn đoán:** Phân tách rõ ràng giữa năng lực định vị khớp của **PoseNet** và logic của bộ não sinh cơ học **SquatAnalyzer FSM**.
 
 ---
@@ -16,7 +16,7 @@
    * **Mục tiêu:** Kiểm chứng tính đúng đắn của máy trạng thái FSM đối với góc gối ($65^\circ - 90^\circ$), góc nghiêng thân ($20^\circ - 35^\circ$), độ hạ hông (Descent) và góc chụm gối (Knee Valgus $< 88\%$).
 
 2. **Đường chạy B (PoseNet v1 Self-Trained $\to$ SquatAnalyzer FSM):**
-   * Sử dụng checkpoint `pose_squat_v1.pt` (Huấn luyện từ đầu - Scratch, kèm Bone Consistency Loss) trích xuất khớp và nạp vào cùng bộ `BiomechanicalSquatAnalyzer`.
+   * Sử dụng checkpoint `pose_unified_v1.pt` (Huấn luyện từ đầu - Scratch, kèm Bone Consistency Loss) trích xuất khớp và nạp vào cùng bộ `BiomechanicalSquatAnalyzer`.
    * **Mục tiêu:** Đo lường độ tương thích và sai số chuyển tiếp từ tọa độ tham chiếu sang tọa độ do PoseNet tự dự đoán.
 
 ---
@@ -25,13 +25,13 @@
 
 | Video / Đối tượng | Góc quay | Phân loại thực tế | Chu kỳ vận động | Rep chuẩn PT | MediaPipe Reps | MediaPipe Đánh giá Form | PoseNet Reps | PoseNet Đánh giá Form | Khớp chu kỳ? |
 | :--- | :--- | :--- | :---: | :---: | :---: | :--- | :---: | :--- | :---: |
-| **`person_10`** | Side (Ngang 90°) | Chuẩn PT (5 Reps) | 5 | 5 | **5** (5G/0B) | Form chuẩn (Gối 62.3°, Thân 39.7°) | **5** (5G/0B) | Form chuẩn (Gối 84.2°, Thân 35.8°) | **CÓ** |
-| **`person_11 (Held-out Test)`** | Side (Ngang 90°) | Chuẩn PT (3 Reps - Người mới) | 3 | 3 | **3** (3G/0B) | Form chuẩn (Gối 59.2°, Thân 37.3°) | **3** (3G/0B) | Form chuẩn (Gối 74.4°, Thân 32.0°) | **CÓ** |
+| **`person_10`** | Side (Ngang 90°) | Chuẩn PT (5 Reps) | 5 | 5 | **5** (5G/0B) | Form chuẩn (Gối 62.3°, Thân 39.7°) | **5** (5G/0B) | Form chuẩn (Gối 68.0°, Thân 35.1°) | **CÓ** |
+| **`person_11 (Held-out Test)`** | Side (Ngang 90°) | Chuẩn PT (3 Reps - Người mới) | 3 | 3 | **3** (3G/0B) | Form chuẩn (Gối 59.2°, Thân 37.3°) | **3** (0G/3B) | Lỗi chụm đầu gối (Knee Valgus: 25% < 88%) | **CÓ** |
 | **`person_12`** | 45° Oblique (Góc chéo) | Chuẩn PT (14 Reps) | 14 | 14 | **14** (14G/0B) | Form chuẩn (Độ sâu 53%, Trục gối chuẩn) | **0** (0G/0B) | Chưa phát hiện chu kỳ rep | KHÔNG |
-| **`squatnuw`** | Side (Ngang 90°) | Pulse Squat (Nhấp sâu 70°-85°, thiếu Lockout) | 3 | 0 | **3** (3G/0B) | Form chuẩn (Gối 34.7°, Thân 22.2°) | **1** (0G/1B) | Chưa đứng thẳng hết biên độ / Video kết thúc sớm (Gối đang ở 69.8°) | KHÔNG |
-| **`suqtanam (Held-out Test)`** | Front (Chính diện) | Nam chuẩn (2 Reps) | 2 | 2 | **2** (2G/0B) | Form chuẩn (Độ sâu 46%, Trục gối chuẩn) | **0** (0G/0B) | Chưa phát hiện chu kỳ rep | KHÔNG |
-| **`squatsai`** | Front (Chính diện) | Lỗi Chụm gối Valgus (3 Reps) | 3 | 0 | **3** (0G/3B) | Lỗi chụm đầu gối (Knee Valgus: 58% < 88%) | **0** (0G/0B) | Chưa phát hiện chu kỳ rep | KHÔNG |
-| **`person_13`** | 45° Oblique (Góc chéo) | Lỗi Chụm gối Valgus (2 Reps) | 2 | 0 | **2** (0G/2B) | Lỗi chụm đầu gối (Knee Valgus: 80% < 88%) | **2** (0G/2B) | Lỗi chụm đầu gối (Knee Valgus: 33% < 88%) | **CÓ** |
+| **`squatnuw`** | Side (Ngang 90°) | Pulse Squat (Nhấp sâu 70°-85°, thiếu Lockout) | 3 | 0 | **3** (3G/0B) | Form chuẩn (Gối 34.7°, Thân 22.2°) | **3** (3G/0B) | Form chuẩn (Gối 56.2°, Thân 24.7°) | **CÓ** |
+| **`suqtanam (Held-out Test)`** | Front (Chính diện) | Nam chuẩn (2 Reps) | 2 | 2 | **2** (2G/0B) | Form chuẩn (Độ sâu 46%, Trục gối chuẩn) | **2** (0G/2B) | Lỗi chụm đầu gối (Knee Valgus: 76% < 88%) | **CÓ** |
+| **`squatsai`** | Front (Chính diện) | Lỗi Chụm gối Valgus (3 Reps) | 3 | 0 | **3** (0G/3B) | Lỗi chụm đầu gối (Knee Valgus: 58% < 88%) | **3** (0G/3B) | Lỗi chụm đầu gối (Knee Valgus: 70% < 88%) | **CÓ** |
+| **`person_13`** | 45° Oblique (Góc chéo) | Lỗi Chụm gối Valgus (2 Reps) | 2 | 0 | **2** (0G/2B) | Lỗi chụm đầu gối (Knee Valgus: 80% < 88%) | **0** (0G/0B) | Chưa phát hiện chu kỳ rep | KHÔNG |
 | **`person_14`** | Side (Ngang 90°) | Lỗi Hạ quá nông (0 Reps đạt chuẩn) | 0 | 0 | **0** (0G/0B) | Không đạt biên độ rep | **0** (0G/0B) | Chưa phát hiện chu kỳ rep | **CÓ** |
 
 > [!IMPORTANT]
@@ -51,8 +51,8 @@
 
 | Đối tượng kiểm thử | Góc quay | Phân loại tập dữ liệu | Knee Angle MAE | Độ lệch pha chạm đáy (Frames) | Độ lệch thời gian (ms) | Nhận xét độ khớp |
 | :--- | :--- | :--- | :---: | :---: | :---: | :--- |
-| **`person_10`** | Side (Ngang 90°) | Train / Val Representative | **20.6°** | 4.7 frames | **155.6 ms** | Khớp chu kỳ (156 ms), bám sát thời điểm đổi chiều rep |
-| **`person_11 (Held-out Test)`** | Side (Ngang 90°) | Held-out Test (Người mới) | **28.75°** | 6.0 frames | **200.1 ms** | Khớp chu kỳ (200 ms), bám sát thời điểm đổi chiều rep |
+| **`person_10`** | Side (Ngang 90°) | Train / Val Representative | **6.45°** | 11.3 frames | **377.8 ms** | Khớp chu kỳ (378 ms), bám sát thời điểm đổi chiều rep |
+| **`person_11 (Held-out Test)`** | Side (Ngang 90°) | Held-out Test (Người mới) | **15.53°** | 10.3 frames | **344.6 ms** | Khớp chu kỳ (345 ms), bám sát thời điểm đổi chiều rep |
 
 ### Biểu Đồ Quỹ Đạo Góc Gối Theo Thời Gian (Temporal Knee Trajectory)
 
@@ -60,8 +60,8 @@
 
 > [!NOTE]
 > **Nhận xét đồ thị & Định lượng:**
-> - Trên `person_10`: Quỹ đạo góc gối của PoseNet bám sát MediaPipe qua toàn bộ 5 rep chuẩn (Knee MAE: 20.6°, Độ lệch chạm đáy trung bình: 155.6 ms).
-> - Trên `person_11` (Người mới độc lập hoàn toàn trong tập Held-out Test): Cả 3 đỉnh và đáy rep đều xảy ra tương ứng với MediaPipe (Knee MAE: 28.75°, Độ lệch chạm đáy trung bình: 200.1 ms). Điều này chứng minh mô hình tự học bám được nhịp cơ sinh học cơ bản trên người mới ở góc nghiêng, dù độ chính xác góc cần tiếp tục cải thiện bằng tập dữ liệu lớn hơn.
+> - Trên `person_10`: Quỹ đạo góc gối của PoseNet bám sát MediaPipe qua toàn bộ 5 rep chuẩn (Knee MAE: 6.45°, Độ lệch chạm đáy trung bình: 377.8 ms).
+> - Trên `person_11` (Người mới độc lập hoàn toàn trong tập Held-out Test): Cả 3 đỉnh và đáy rep đều xảy ra tương ứng với MediaPipe (Knee MAE: 15.53°, Độ lệch chạm đáy trung bình: 344.6 ms). Điều này chứng minh mô hình tự học bám được nhịp cơ sinh học cơ bản trên người mới ở góc nghiêng, dù độ chính xác góc cần tiếp tục cải thiện bằng tập dữ liệu lớn hơn.
 
 ---
 
