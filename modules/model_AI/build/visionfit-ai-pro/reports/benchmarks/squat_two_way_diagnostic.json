@@ -1,8 +1,9 @@
 [
   {
     "subject": "person_10",
-    "view_angle": "Side (Ngang)",
-    "true_form": "Chuẩn PT (5 Reps)",
+    "view_angle": "Side (Ngang 90°)",
+    "true_form": "Chuẩn PT (5 Reps chuẩn)",
+    "is_side_view": true,
     "mediapipe_reps": {
       "total": 5,
       "good": 5,
@@ -15,12 +16,13 @@
       "bad": 0,
       "feedback": "Form chuẩn (Gối 84.2°, Thân 35.8°)"
     },
-    "side_view_match": true
+    "match": true
   },
   {
     "subject": "person_11 (Held-out Test)",
-    "view_angle": "Side (Ngang)",
-    "true_form": "Chuẩn PT (3 Reps)",
+    "view_angle": "Side (Ngang 90°)",
+    "true_form": "Chuẩn PT (3 Reps chuẩn - Người mới)",
+    "is_side_view": true,
     "mediapipe_reps": {
       "total": 3,
       "good": 3,
@@ -33,12 +35,13 @@
       "bad": 0,
       "feedback": "Form chuẩn (Gối 74.4°, Thân 32.0°)"
     },
-    "side_view_match": true
+    "match": true
   },
   {
     "subject": "person_12",
-    "view_angle": "45° Oblique",
+    "view_angle": "45° Oblique (Góc chéo)",
     "true_form": "Chuẩn PT (14 Reps)",
+    "is_side_view": false,
     "mediapipe_reps": {
       "total": 14,
       "good": 14,
@@ -51,12 +54,13 @@
       "bad": 0,
       "feedback": "Chưa phát hiện chu kỳ rep"
     },
-    "side_view_match": null
+    "match": false
   },
   {
     "subject": "squatnuw",
-    "view_angle": "Side (Ngang)",
-    "true_form": "Nữ pulse squat (1-3 Reps)",
+    "view_angle": "Side (Ngang 90°)",
+    "true_form": "Pulse Squat (Nhấp sâu 70°-85°, không đứng thẳng)",
+    "is_side_view": true,
     "mediapipe_reps": {
       "total": 3,
       "good": 3,
@@ -69,12 +73,13 @@
       "bad": 1,
       "feedback": "Chưa đứng thẳng hết biên độ / Video kết thúc sớm (Gối đang ở 69.8°)"
     },
-    "side_view_match": false
+    "match": false
   },
   {
     "subject": "suqtanam (Held-out Test)",
     "view_angle": "Front (Chính diện)",
     "true_form": "Nam chuẩn (2 Reps)",
+    "is_side_view": false,
     "mediapipe_reps": {
       "total": 2,
       "good": 2,
@@ -87,12 +92,13 @@
       "bad": 0,
       "feedback": "Chưa phát hiện chu kỳ rep"
     },
-    "side_view_match": null
+    "match": false
   },
   {
     "subject": "squatsai",
     "view_angle": "Front (Chính diện)",
     "true_form": "Lỗi Chụm gối Valgus (3 Reps)",
+    "is_side_view": false,
     "mediapipe_reps": {
       "total": 3,
       "good": 0,
@@ -105,12 +111,13 @@
       "bad": 0,
       "feedback": "Chưa phát hiện chu kỳ rep"
     },
-    "side_view_match": null
+    "match": false
   },
   {
     "subject": "person_13",
-    "view_angle": "45° Oblique",
+    "view_angle": "45° Oblique (Góc chéo)",
     "true_form": "Lỗi Chụm gối Valgus (2 Reps)",
+    "is_side_view": false,
     "mediapipe_reps": {
       "total": 2,
       "good": 0,
@@ -123,12 +130,13 @@
       "bad": 2,
       "feedback": "Lỗi chụm đầu gối (Knee Valgus: 33% < 88%)"
     },
-    "side_view_match": null
+    "match": true
   },
   {
     "subject": "person_14",
-    "view_angle": "Side (Ngang)",
-    "true_form": "Lỗi Hạ nông (0 Reps)",
+    "view_angle": "Side (Ngang 90°)",
+    "true_form": "Lỗi Hạ quá nông (0 Reps đạt chuẩn)",
+    "is_side_view": true,
     "mediapipe_reps": {
       "total": 0,
       "good": 0,
@@ -141,6 +149,6 @@
       "bad": 0,
       "feedback": "Chưa phát hiện chu kỳ rep"
     },
-    "side_view_match": true
+    "match": true
   }
 ]

@@ -1,8 +1,15 @@
 {
-  "image_size": 128,
+  "model_name": "VisionFit PoseNet Squat v1",
   "architecture": "BodyPoseNet",
   "type": "ResBlock_CNN_DualHead_BoneLoss",
   "num_joints": 33,
+  "hyperparameters": {
+    "epochs": 20,
+    "batch_size": 32,
+    "learning_rate": 0.0007,
+    "seed": 42,
+    "bone_loss_enabled": true
+  },
   "training_lineage": {
     "mode": "scratch",
     "parent_checkpoint": null,
@@ -56,7 +63,5 @@
       "pck_020_pct": 8.0,
       "bone_length_error_px": 7.66
     }
-  },
-  "timestamp": "2026-11-29 08:03:04",
-  "note": "VisionFit Dedicated Squat PoseNet v1 with 3-way subject-level split"
+  }
 }

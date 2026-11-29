@@ -374,11 +374,19 @@ def train_squat_posenet(mode="scratch", weights_path=None, use_bone_loss=True,
 
     # Save dedicated Squat Checkpoint
     checkpoint_payload = {
+        "model_name": "VisionFit PoseNet Squat v1",
         "state": best_state,
         "image_size": IMAGE_SIZE,
         "architecture": "BodyPoseNet",
         "type": "ResBlock_CNN_DualHead_BoneLoss" if use_bone_loss else "ResBlock_CNN_DualHead_Baseline",
         "num_joints": 33,
+        "hyperparameters": {
+            "epochs": epochs,
+            "batch_size": batch_size,
+            "learning_rate": lr,
+            "seed": seed,
+            "bone_loss_enabled": use_bone_loss,
+        },
         "training_lineage": {
             "mode": mode,
             "parent_checkpoint": str(weights_path) if mode == "finetune" else None,
@@ -417,11 +425,12 @@ def train_squat_posenet(mode="scratch", weights_path=None, use_bone_loss=True,
     # Save Benchmark JSON (Metrics, splits and lineage ONLY - NEVER dump raw weight tensors into JSON)
     clean_report = {
         "model_name": checkpoint_payload["model_name"],
+        "architecture": checkpoint_payload["architecture"],
         "training_lineage": checkpoint_payload["training_lineage"],
         "dataset_splits": checkpoint_payload["dataset_splits"],
         "hyperparameters": checkpoint_payload["hyperparameters"],
-        "validation_metrics": best_val_stats,
-        "test_metrics": test_res,
+        "validation_metrics_best_epoch": best_val_stats,
+        "held_out_unseen_test_metrics": checkpoint_payload["held_out_unseen_test_metrics"],
     }
     OUT_REPORT.parent.mkdir(parents=True, exist_ok=True)
     with open(OUT_REPORT, "w", encoding="utf-8") as f:

@@ -2178,17 +2178,27 @@ function setupEventListeners() {
       const hudRepQualitySub = document.getElementById('hudRepQualitySub');
       if (hudRepQualitySub) hudRepQualitySub.innerHTML = '<span style="color: #10b981; font-weight: 700;">0 Chuẩn</span> · <span style="color: #ef4444; font-weight: 700;">0 Lỗi</span>';
 
-      // In Auto mode, do NOT lock exerciseTargetSelect; keep it automatic!
+      // If the selected video clearly belongs to a specific exercise, reconcile any conflicting manual locks
       const exSelect = document.getElementById('exerciseTargetSelect');
+      const isSquatVideo = videoUrl.includes('squat') || videoUrl.includes('suqta');
+      const isPushupVideo = videoUrl.includes('push_up') || videoUrl.includes('hit') || videoUrl.includes('pushup');
+      
+      if (exSelect) {
+        if ((isSquatVideo && exSelect.value === 'push_up') || (isPushupVideo && exSelect.value === 'squat')) {
+          exSelect.value = 'auto';
+          state.targetExercise = 'auto';
+        }
+      }
+
       const isAuto = !exSelect || exSelect.value === 'auto';
       if (isAuto) {
         state.targetExercise = 'auto';
-        if (videoUrl.includes('push_up') || videoUrl.includes('hit') || videoUrl.includes('pushup')) {
+        if (isPushupVideo) {
           state.lastActiveWorkout = 'push_up';
           state.activeWorkoutAction = 'push_up';
           const hudAction = document.getElementById('hudActionName');
           if (hudAction) hudAction.innerText = '⚡ AI NHẬN DIỆN: 💪 PUSH-UP';
-        } else if (videoUrl.includes('squat') || videoUrl.includes('suqta')) {
+        } else if (isSquatVideo) {
           state.lastActiveWorkout = 'squat';
           state.activeWorkoutAction = 'squat';
           const hudAction = document.getElementById('hudActionName');
@@ -2315,6 +2325,16 @@ function setupEventListeners() {
       // Auto-detect exercise from uploaded filename or user selection
       const fname = file.name.toLowerCase();
       const exSelect = document.getElementById('exerciseTargetSelect');
+      const isSquatFile = fname.includes('squat') || fname.includes('suqta') || fname.includes('ganh');
+      const isPushupFile = fname.includes('push') || fname.includes('hit') || fname.includes('dat') || fname.includes('chong');
+
+      if (exSelect) {
+        if ((isSquatFile && exSelect.value === 'push_up') || (isPushupFile && exSelect.value === 'squat')) {
+          exSelect.value = 'auto';
+          state.targetExercise = 'auto';
+        }
+      }
+
       const selectedExercise = exSelect ? exSelect.value : 'auto';
 
       if (selectedExercise !== 'auto') {
@@ -2323,12 +2343,12 @@ function setupEventListeners() {
         state.activeWorkoutAction = selectedExercise;
       } else {
         state.targetExercise = 'auto';
-        if (fname.includes('push') || fname.includes('hit') || fname.includes('dat') || fname.includes('chong')) {
+        if (isPushupFile) {
           state.lastActiveWorkout = 'push_up';
           state.activeWorkoutAction = 'push_up';
           const hudAction = document.getElementById('hudActionName');
           if (hudAction) hudAction.innerText = '⚡ AI NHẬN DIỆN: 💪 PUSH-UP';
-        } else if (fname.includes('squat') || fname.includes('suqta') || fname.includes('ganh')) {
+        } else if (isSquatFile) {
           state.lastActiveWorkout = 'squat';
           state.activeWorkoutAction = 'squat';
           const hudAction = document.getElementById('hudActionName');
@@ -2627,6 +2647,7 @@ function displayAIAnalysisReport(data, displayName) {
     const exSelect = document.getElementById('exerciseTargetSelect');
     if (exSelect && exSelect.value !== 'auto') {
       exSelect.value = data.detected_exercise;
+      state.targetExercise = data.detected_exercise;
     }
     const hudAction = document.getElementById('hudActionName');
     if (hudAction) {
