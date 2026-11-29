@@ -26,7 +26,18 @@ class MasterMail extends Mailable
 
     public function build()
     {
-        return $this->subject($this->tieu_de)
-                    ->view($this->view, ['data' => $this->data]);
+         $mail = $this->subject($this->tieu_de)
+                     ->view($this->view, ['data' => $this->data]);
+
+        // Nếu có CV thì đính kèm
+        if (!empty($this->data['cv'])) {
+            $path = storage_path('app/public/' . $this->data['cv']);
+
+            if (file_exists($path)) {
+                $mail->attach($path);
+            }
+        }
+
+        return $mail;
     }
 }

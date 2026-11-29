@@ -44,6 +44,7 @@ class DatabaseSeeder extends Seeder
             // DangKyGoiSeeder::class,
             KhuyenMaiSeeder::class,
             MocPhanThuongChuoiTapSeeder::class,
+            ChucVuSeeder::class,
        ]);
     }
 }

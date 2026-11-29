@@ -308,7 +308,7 @@ class GoiTapController extends Controller
         $idGioiThieu = null;
 
         $gioiThieu = GioiThieu::where('id_nguoi_gioi_thieu', $hoiVien->id)
-            ->where('tinh_trang', 1)
+            ->where('tinh_trang', 0)
             ->where('da_su_dung', 0)
             ->where('thuong_nguoi_gioi_thieu', '>', 0)
             ->orderBy('id', 'asc')

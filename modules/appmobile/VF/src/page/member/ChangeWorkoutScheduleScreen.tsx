@@ -27,9 +27,11 @@ LocaleConfig.locales['vi'] = {
   today: 'Hôm nay',
 };
 LocaleConfig.defaultLocale = 'vi';
-const ChangeWorkoutScheduleScreen = ({ navigation }: any) => {
+const ChangeWorkoutScheduleScreen = ({ navigation,route }: any) => {
   // Main Tab: 'auto_trainer' | 'custom'
-  const [activeTab, setActiveTab] = useState<'auto_trainer' | 'custom'>('auto_trainer');
+  const [activeTab, setActiveTab] = useState<'auto_trainer' | 'custom'>(
+  route.params?.id_buoi_tap_pt ? 'custom' : 'auto_trainer'
+);
   // State cho chế độ chu kỳ (Ngày tập liên tiếp & Ngày nghỉ liên tiếp)
   const [startDayOffset, setStartDayOffset] = useState(0); // 0 = Hôm nay, 1 = Ngày mai
   const [consecutiveWorkoutDays, setConsecutiveWorkoutDays] = useState(3);
@@ -39,10 +41,20 @@ const ChangeWorkoutScheduleScreen = ({ navigation }: any) => {
   const [lichBanTrainer, setLichBanTrainer] = useState<any[]>([]);
 
   const [selectedDate, setSelectedDate] = useState(() => {
-    const today = new Date();
-    return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`; });
+  if (route.params?.ngay_tap) {
+    return String(route.params.ngay_tap).slice(0, 10);
+  }
+
+  const today = new Date();
+
+  return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+});
   const [selectedSlot, setSelectedSlot] = useState<any>(null);
-  const [idLichCanDoi, setIdLichCanDoi] = useState<number | null>(null);
+  const [idLichCanDoi, setIdLichCanDoi] = useState<number | null>(
+  route.params?.id_buoi_tap_pt
+    ? Number(route.params.id_buoi_tap_pt)
+    : null
+);
   const [gioBatDau, setGioBatDau] = useState(new Date(2000, 0, 1, 7, 30));
   const [gioKetThuc, setGioKetThuc] = useState(new Date(2000, 0, 1, 8, 30));
   const [showStartPicker, setShowStartPicker] = useState(false);

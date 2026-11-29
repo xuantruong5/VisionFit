@@ -552,15 +552,32 @@ class DangKyChuongTrinhController extends Controller
             ->orderBy('ngay_tap')
             ->get()
             ->values();
+       $lichPT = DB::table('buoi_tap_pt')
+        ->where('id_hoi_vien', $user->id)
+        ->whereIn('id_lich_tap', $lichTap->pluck('id'))
+        ->whereIn('tinh_trang', [1, 2, 3])
+        ->select('id', 'id_lich_tap', 'ngay_tap', 'tinh_trang')
+        ->get()
+        ->keyBy('id_lich_tap');
+        
 
         // 4. Bổ sung thông tin lịch tập
         foreach ($data as $index => $buoi) {
             $lich = $lichTap->get($index);
             $buoi->buoi_thuc_te = $lich ? $index + 1 : null;
             $buoi->id_lich_tap = $lich->id ?? null;
-            $buoi->ngay_tap = $lich->ngay_tap ?? null;
-            if ($lich && $lich->ngay_tap) {
-                $ngayTap = \Carbon\Carbon::parse($lich->ngay_tap);
+            $pt = $lich ? $lichPT->get($lich->id) : null;
+            $buoi->co_pt = $pt !== null;
+            $buoi->id_buoi_tap_pt = $pt->id ?? null;
+            $buoi->tinh_trang_pt = $pt->tinh_trang ?? null;
+            // Có PT thì lấy ngày PT, không có PT thì giữ ngày lịch tập
+            if ($pt) {
+                $buoi->ngay_tap = $pt->ngay_tap;
+            } else {
+                $buoi->ngay_tap = $lich->ngay_tap ?? null;
+            }
+            if ($buoi->ngay_tap) {
+                $ngayTap = \Carbon\Carbon::parse($buoi->ngay_tap);
                 $buoi->ngay_tap_hien_thi = $ngayTap->format('d/m/Y');
                 $buoi->thu_tap = match ($ngayTap->dayOfWeekIso) {
                     1 => 'Thứ 2',

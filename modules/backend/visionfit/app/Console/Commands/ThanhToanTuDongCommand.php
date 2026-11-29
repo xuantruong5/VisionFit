@@ -11,6 +11,8 @@ use GuzzleHttp\Client as HttpClient;
 use App\Jobs\SendMailJob;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use App\Models\Admin;
+use App\Models\ThongBao;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
@@ -140,6 +142,32 @@ class ThanhToanTuDongCommand extends Command
                             ];
                             SendMailJob::dispatch( $xxx, 'thanh_toan_goi_tap', 'Thông báo thanh toán thành công', $hoiVien->email );
                         }
+
+                        // 9. Tạo thông báo cho Admin tổng khi Client thanh toán thành công
+                        $admins = Admin::where('is_master', 1)
+                            ->where('tinh_trang', 1)
+                            ->whereNotNull('email')
+                            ->where('email', '!=', '')
+                            ->get();
+                        foreach ($admins as $admin) {
+                            ThongBao::create([
+                                'id_nguoi_nhan' => $admin->id,
+                                'vai_tro' => 'admin',
+                                'loai' => 'thanh_toan',
+                                'tieu_de' => 'Thanh toán gói tập thành công',
+                                'noi_dung' => ($hoiVien ? $hoiVien->ho_ten : 'Hội viên')
+                                    . ' vừa thanh toán thành công gói '
+                                    . $goiTap->ten_goi_tap
+                                    . ' với số tiền '
+                                    . number_format($dangKy->tong_tien, 0, ',', '.')
+                                    . ' VNĐ. Mã đơn: VF' . $dangKy->id,
+                                'da_doc' => 0,
+                            ]);
+                        }
+
+                        Log::info("Đã tạo thông báo thanh toán cho Admin đơn VF{$dangKy->id}");
+
+
 
                         $this->info( "Đã thanh toán thành công đơn VF{$dangKy->id}" );
 

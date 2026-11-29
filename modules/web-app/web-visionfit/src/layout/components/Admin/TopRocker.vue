@@ -14,12 +14,63 @@
             </div>
 
             <div class="divider"></div>
+            <div class="notification-wrapper">
+                <button class="notification-button" @click="toggleNotifications">
+                    <span class="notification-icon">🔔</span>
+
+                    <span v-if="unreadCount > 0" class="notification-badge">
+                        {{ unreadCount > 99 ? '99+' : unreadCount }}
+                    </span>
+                </button>
+
+                <div v-if="showNotifications" class="notification-menu">
+                    <div class="notification-header">
+                        <strong>Thông báo</strong>
+
+                        <div class="notification-actions">
+                            <button v-if="unreadCount > 0" @click.stop="markAllAsRead">
+                                Đọc tất cả
+                            </button>
+
+                            <button v-if="notifications.length > 0" class="delete-all-button"
+                                @click.stop="deleteAllNotifications">
+                                Xóa tất cả
+                            </button>
+                        </div>
+                    </div>
+
+                    <div v-if="notifications.length === 0" class="empty-notification">
+                        Chưa có thông báo
+                    </div>
+
+                    <div v-for="item in notifications" :key="item.id" class="notification-item"
+                        :class="{ unread: !item.read_at }" @click="markAsRead(item)">
+                        <div class="notification-content">
+                            <strong>
+                                {{ item.title || (item.data && item.data.title) }}
+                            </strong>
+
+                            <p>
+                                {{ item.message || (item.data && item.data.message) }}
+                            </p>
+
+                            <small>{{ item.created_at }}</small>
+                        </div>
+
+                        <div class="notification-item-actions">
+                            <span v-if="!item.read_at" class="unread-dot"></span>
+
+                            <button class="delete-notification-button" title="Xóa thông báo"
+                                @click.stop="deleteNotification(item)">
+                                ×
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
 
             <div class="admin-wrapper">
-                <button
-                    class="admin-button"
-                    @click="showMenu = !showMenu"
-                >
+                <button class="admin-button" @click="showMenu = !showMenu">
                     <div class="admin-avatar">
                         {{ avatarInitial }}
                     </div>
@@ -29,18 +80,12 @@
                         <span>Gym Admin</span>
                     </div>
 
-                    <span
-                        class="arrow"
-                        :class="{ active: showMenu }"
-                    >
+                    <span class="arrow" :class="{ active: showMenu }">
                         ▾
                     </span>
                 </button>
 
-                <div
-                    v-if="showMenu"
-                    class="profile-menu"
-                >
+                <div v-if="showMenu" class="profile-menu">
                     <div class="menu-profile">
                         <div class="admin-avatar large">
                             {{ avatarInitial }}
@@ -54,10 +99,7 @@
 
                     <div class="menu-divider"></div>
 
-                    <button
-                        class="menu-item"
-                        @click="goAccount"
-                    >
+                    <button class="menu-item" @click="goAccount">
                         <span class="menu-icon">A</span>
 
                         <div>
@@ -66,10 +108,7 @@
                         </div>
                     </button>
 
-                    <button
-                        class="menu-item logout"
-                        @click="logout"
-                    >
+                    <button class="menu-item logout" @click="logout">
                         <span class="menu-icon">↪</span>
 
                         <div>
@@ -86,6 +125,7 @@
 <script>
 import api from '../../../core/baseRequestAdmin';
 import { createToaster } from '@meforma/vue-toaster'
+import { notificationService } from '../../../core/notification';
 
 const toaster = createToaster({ position: 'top-right' })
 
@@ -95,8 +135,12 @@ export default {
     data() {
         return {
             showMenu: false,
+            showNotifications: false,
             adminName: localStorage.getItem('ho_ten_admin') || 'VisionFit Admin',
             adminEmail: localStorage.getItem('email_admin') || 'admin@visionfit.vn',
+
+            notifications: [],
+            unreadCount: 0,
         }
     },
 
@@ -109,6 +153,157 @@ export default {
     },
 
     methods: {
+        // LẤY DANH SÁCH THÔNG BÁO
+        async getNotifications() {
+            try {
+                const res = await notificationService.getAll();
+
+                if (res.success) {
+                    this.notifications = res.data || [];
+                }
+            } catch (error) {
+                console.error("Lỗi lấy thông báo:", error);
+            }
+        },
+        // ==============================
+        // ĐẾM THÔNG BÁO CHƯA ĐỌC
+        // ==============================
+        async getUnreadCount() {
+            try {
+                const res = await notificationService.getUnreadCount();
+
+                if (res.success) {
+                    this.unreadCount = res.count || 0;
+                }
+            } catch (error) {
+                console.error("Lỗi đếm thông báo:", error);
+            }
+        },
+
+        // ==============================
+        // MỞ / ĐÓNG DANH SÁCH THÔNG BÁO
+        // ==============================
+        async toggleNotifications() {
+            this.showNotifications = !this.showNotifications;
+
+            // Đóng menu tài khoản nếu đang mở
+            this.showMenu = false;
+
+            if (this.showNotifications) {
+                await Promise.all([
+                    this.getNotifications(),
+                    this.getUnreadCount()
+                ]);
+            }
+        },
+
+        // ==============================
+        // ĐÁNH DẤU MỘT THÔNG BÁO ĐÃ ĐỌC
+        // ==============================
+        async markAsRead(item) {
+            if (item.read_at) return;
+
+            try {
+                await notificationService.markAsRead(item.id);
+
+                item.read_at = new Date().toISOString();
+
+                this.unreadCount = Math.max(
+                    0,
+                    this.unreadCount - 1
+                );
+
+            } catch (error) {
+                console.error("Lỗi đánh dấu đã đọc:", error);
+            }
+        },
+
+        // ==============================
+        // ĐÁNH DẤU TẤT CẢ ĐÃ ĐỌC
+        // ==============================
+        async markAllAsRead() {
+            try {
+                await notificationService.markAllAsRead();
+
+                const now = new Date().toISOString();
+
+                this.notifications.forEach(item => {
+                    if (!item.read_at) {
+                        item.read_at = now;
+                    }
+                });
+
+                this.unreadCount = 0;
+
+                toaster.success("Đã đánh dấu tất cả thông báo đã đọc");
+
+            } catch (error) {
+                console.error("Lỗi đánh dấu tất cả đã đọc:", error);
+                toaster.error("Không thể cập nhật thông báo");
+            }
+        },
+        // XÓA MỘT THÔNG BÁO
+        async deleteNotification(item) {
+            const confirmed = window.confirm(
+                "Bạn có chắc chắn muốn xóa thông báo này không?"
+            );
+
+            if (!confirmed) return;
+
+            try {
+                const res = await notificationService.deleteOne(item.id);
+
+                if (res.success) {
+                    // Xóa khỏi giao diện
+                    this.notifications = this.notifications.filter(
+                        notification => notification.id !== item.id
+                    );
+
+                    // Nếu thông báo chưa đọc thì giảm số lượng
+                    if (!item.read_at) {
+                        this.unreadCount = Math.max(
+                            0,
+                            this.unreadCount - 1
+                        );
+                    }
+
+                    toaster.success("Đã xóa thông báo");
+                } else {
+                    toaster.error(res.message || "Không thể xóa thông báo");
+                }
+
+            } catch (error) {
+                console.error("Lỗi xóa thông báo:", error);
+                toaster.error("Không thể xóa thông báo");
+            }
+        },
+
+        // XÓA TẤT CẢ THÔNG BÁO
+        async deleteAllNotifications() {
+            const confirmed = window.confirm(
+                "Bạn có chắc chắn muốn xóa tất cả thông báo không?"
+            );
+
+            if (!confirmed) return;
+
+            try {
+                const res = await notificationService.deleteAll();
+
+                if (res.success) {
+                    this.notifications = [];
+                    this.unreadCount = 0;
+
+                    toaster.success("Đã xóa tất cả thông báo");
+                } else {
+                    toaster.error(res.message || "Không thể xóa thông báo");
+                }
+
+            } catch (error) {
+                console.error("Lỗi xóa tất cả thông báo:", error);
+                toaster.error("Không thể xóa tất cả thông báo");
+            }
+        },
+
         goAccount() {
             this.showMenu = false;
             this.$router.push('/admin/phan-quyen');
@@ -118,7 +313,7 @@ export default {
             this.showMenu = false;
             const token = localStorage.getItem('token_admin');
             if (token) {
-                api.post('/admin/logout').catch(() => {});
+                api.post('/admin/logout').catch(() => { });
             }
             localStorage.removeItem('token_admin');
             localStorage.removeItem('ho_ten_admin');
@@ -126,6 +321,13 @@ export default {
             toaster.success('Đã đăng xuất khỏi hệ thống quản trị');
             this.$router.push('/admin/login');
         }
+    },
+    // ==============================
+    // KHỞI TẠO COMPONENT
+    // ==============================
+    mounted() {
+        this.getNotifications();
+        this.getUnreadCount();
     }
 }
 </script>
@@ -151,7 +353,7 @@ export default {
     align-items: center;
 }
 
-.page-info > span {
+.page-info>span {
     display: block;
     color: #0d7f8d;
     font-size: 11px;
@@ -159,7 +361,7 @@ export default {
     letter-spacing: 1.4px;
 }
 
-.page-info > strong {
+.page-info>strong {
     display: block;
     margin-top: 2px;
     color: #11343a;
@@ -358,5 +560,178 @@ export default {
 
 .menu-item.logout strong {
     color: #b94f4f;
+}
+
+.notification-wrapper {
+    position: relative;
+}
+
+.notification-button {
+    position: relative;
+    width: 40px;
+    height: 40px;
+    border: none;
+    border-radius: 11px;
+    background: #edf8f9;
+    color: #0d7f8d;
+    font-size: 23px;
+    cursor: pointer;
+}
+
+.notification-button:hover {
+    background: #dff6f8;
+}
+
+.notification-icon {
+    display: block;
+    font-size: 21px;
+}
+
+.notification-badge {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    min-width: 19px;
+    height: 19px;
+    padding: 0 4px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border: 2px solid white;
+    border-radius: 20px;
+    background: #e74c3c;
+    color: white;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.notification-menu {
+    position: absolute;
+    top: calc(100% + 15px);
+    right: -80px;
+    width: 350px;
+    max-height: 420px;
+    overflow-y: auto;
+    border: 1px solid #d8eef1;
+    border-radius: 14px;
+    background: white;
+    box-shadow: 0 15px 38px rgba(13, 127, 141, 0.14);
+    z-index: 100;
+}
+
+.notification-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 15px;
+    border-bottom: 1px solid #e7f2f3;
+}
+
+.notification-header strong {
+    color: #11343a;
+    font-size: 15px;
+}
+
+.notification-header button {
+    border: none;
+    background: none;
+    color: #0d7f8d;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.notification-item {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 13px 15px;
+    border-bottom: 1px solid #edf4f5;
+    cursor: pointer;
+}
+
+.notification-item:hover {
+    background: #f4fafb;
+}
+
+.notification-item.unread {
+    background: #edf8f9;
+}
+
+.notification-content {
+    min-width: 0;
+}
+
+.notification-content strong {
+    color: #11343a;
+    font-size: 13px;
+}
+
+.notification-content p {
+    margin: 5px 0;
+    color: #66858a;
+    font-size: 12px;
+}
+
+.notification-content small {
+    color: #9aafb2;
+    font-size: 10px;
+}
+
+.unread-dot {
+    width: 8px;
+    height: 8px;
+    flex-shrink: 0;
+    margin-top: 5px;
+    border-radius: 50%;
+    background: #0d7f8d;
+}
+
+.empty-notification {
+    padding: 30px 15px;
+    color: #8aa7ab;
+    font-size: 13px;
+    text-align: center;
+}
+
+.notification-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.notification-actions button {
+    border: none;
+    background: none;
+    color: #0d7f8d;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.notification-actions .delete-all-button {
+    color: #dc5555;
+}
+
+.notification-item-actions {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+.delete-notification-button {
+    width: 24px;
+    height: 24px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: #a0aeb0;
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.delete-notification-button:hover {
+    background: #feecec;
+    color: #dc5555;
 }
 </style>
