@@ -12,70 +12,80 @@ use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use App\Http\Requests\Client\HoSo\StoreHoSoRequest;
+use App\Http\Requests\Client\HoSo\RegisterClientRequestv;
 use App\Services\NutritionService;
 use App\Models\LichSuKhuyenCao;
 use App\Services\RecommendationService;
+use App\Jobs\SendMailJob;
+use App\Models\ThongBao;
+use App\Models\Admin;
 
 class MembersController extends Controller
 {
-    // Đăng ký tài khoản hội viên
-    public function register(Request $request)
+   
+    public function register(RegisterClientRequestv $request)
     {
-        $request->validate([
-            'email' => 'required|email|unique:clients,email',
-            'password' => 'required|string|min:6',
-            'ho_ten' => 'required|string|max:255',
-            'so_dien_thoai' => 'nullable|string|max:20',
-        ], [
-            'email.required' => 'Vui lòng nhập địa chỉ email.',
-            'email.email' => 'Địa chỉ email không đúng định dạng.',
-            'email.unique' => 'Địa chỉ email này đã được sử dụng. Vui lòng đăng nhập hoặc dùng email khác.',
-            'password.required' => 'Vui lòng nhập mật khẩu.',
-            'password.min' => 'Mật khẩu phải có ít nhất 6 ký tự.',
-            'ho_ten.required' => 'Vui lòng nhập họ và tên của bạn.',
-        ]);
-
+        $data = $request->validated();
+        // 1. Tạo mã giới thiệu tự động
         $maGioiThieu = 'VF' . strtoupper(substr(md5(uniqid()), 0, 6));
-
-        $client = \App\Models\Client::create([
-            'id_phong_tap' => $request->id_phong_tap ?? 1,
-            'email' => trim($request->email),
-            'password' => Hash::make($request->password),
-            'ho_ten' => trim($request->ho_ten),
-            'so_dien_thoai' => $request->so_dien_thoai ?? null,
+        // 2. Tạo tài khoản hội viên
+        $client = Client::create([
+            'ho_ten' => $data['ho_ten'],
+            'email' => $data['email'],
+            'password' => Hash::make($data['password']),
             'ma_gioi_thieu' => $maGioiThieu,
-            'anh_dai_dien' => $request->anh_dai_dien ?? null,
             'tinh_trang' => 1,
             'is_active' => 1,
             'is_block' => 0,
         ]);
+        // 3. Tạo token Sanctum
+        $token = $client->createToken('client-token')->plainTextToken;
+        // Gửi thông báo cho tất cả Admin đang hoạt động
+        $admins = Admin::where('tinh_trang', 1)->get();
 
-        // Tạo token đăng nhập ngay
-        $token = $client->createToken('Token_client')->plainTextToken;
-
-        // Gửi email chào mừng từ Gmail hệ thống VisionFit
-        try {
-            $dataMail = [
+        foreach ($admins as $admin) {
+            ThongBao::create([
+                'id_nguoi_nhan' => $admin->id,
+                'vai_tro' => 'admin',
+                'loai' => 'success',
+                'tieu_de' => 'Hội viên mới đăng ký',
+                'noi_dung' => 'Hội viên ' . $client->ho_ten .
+                            ' vừa đăng ký tài khoản VisionFit bằng email ' .
+                            $client->email,
+                'da_doc' => 0,
+            ]);
+        }
+        // 4. Gửi email chào mừng
+        SendMailJob::dispatch(
+            [
                 'ho_ten' => $client->ho_ten,
                 'email' => $client->email,
                 'ma_gioi_thieu' => $client->ma_gioi_thieu,
-            ];
-            \Illuminate\Support\Facades\Mail::send('dang_ky_thanh_cong', ['data' => $dataMail], function ($message) use ($client) {
-                $message->to($client->email)
-                        ->subject('[VisionFit] Chào mừng bạn gia nhập Hệ Thống Thể Hình VisionFit!');
-            });
-        } catch (\Exception $e) {
-            \Illuminate\Support\Facades\Log::error('Lỗi gửi mail chào mừng đăng ký: ' . $e->getMessage());
-        }
+            ],
+            'dang_ky_thanh_cong', 'Chào mừng bạn đến với VisionFit!', $client->email
+        );
 
+        // 5. Trả kết quả
         return response()->json([
             'status' => true,
-            'success' => true,
-            'message' => 'Đăng ký tài khoản thành công! Chào mừng bạn đến với VisionFit.',
-            'token' => $token,
-            'client' => $client,
-        ]);
+            'message' => 'Đăng ký tài khoản thành công!',
+            'data' => [
+                'id' => $client->id,
+                'ho_ten' => $client->ho_ten,
+                'email' => $client->email,
+                'ma_gioi_thieu' => $client->ma_gioi_thieu,
+                'token' => $token,
+            ],
+        ], 201);
     }
+
+
+
+
+
+
+
+
 
     public function login(Request $request)
     {

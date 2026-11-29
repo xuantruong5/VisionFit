@@ -154,6 +154,15 @@ class AdminController extends Controller
                 'message' => 'Không tìm thấy ứng viên PT.'
             ], 404);
         }
+        // Chuyển đổi thời gian phỏng vấn
+        $ngayPhongVan = Carbon::createFromFormat( 'Y-m-d\TH:i', $validated['thoi_gian'] );
+        if ($ngayPhongVan->lessThanOrEqualTo(now())) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Thời gian phỏng vấn phải lớn hơn thời điểm hiện tại. Vui lòng chọn lại!'
+            ], 422);
+        }
+
         $ngayPhongVan = Carbon::createFromFormat('Y-m-d\TH:i', $validated['thoi_gian']);
 
 

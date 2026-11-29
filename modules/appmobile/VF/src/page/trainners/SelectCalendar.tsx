@@ -68,15 +68,39 @@ const SelectCalendar = ({ navigation, route }: any) => {
     };
 
     // Nhận ID gói đăng ký từ màn hình trước
+    // const idChiTiet = route?.params?.id_chi_tiet_dang_ky_goi;
+
+    // Nhận thông tin từ màn hình trước
     const idChiTiet = route?.params?.id_chi_tiet_dang_ky_goi;
+    const memberId = route?.params?.memberId;
+    const memberName = route?.params?.memberName;
+    const notificationId = route?.params?.notificationId;
+
 
     // Lấy danh sách lịch tập
     const fetchCalendar = async () => {
         try {
-            // Thay endpoint bên dưới bằng đúng route API của bạn nếu khác
-            const response = await apiFitlife.get(`/trainer/lich-members-moi`);
+            setLoading(true);
+
+            const response = await apiFitlife.get('/trainer/lich-members-moi');
+
             if (response.data.success) {
-                setLichTap(response.data.data || []);
+                const danhSach = response.data.data || [];
+
+                console.log('MEMBER ID:', memberId);
+                console.log('DANH SÁCH LỊCH:', danhSach);
+
+                if (memberId) {
+                    const lichCuaHoiVien = danhSach.filter(
+                        (item: any) =>
+                            String(item.id_hoi_vien) === String(memberId)
+                    );
+
+                    setLichTap(lichCuaHoiVien);
+                } else {
+                    // Giữ nguyên luồng đặt lịch từ thông báo
+                    setLichTap(danhSach);
+                }
             } else {
                 setLichTap([]);
             }
@@ -93,7 +117,7 @@ const SelectCalendar = ({ navigation, route }: any) => {
     };
     useEffect(() => {
         fetchCalendar();
-    }, []);
+    }, [memberId, notificationId]);
 
 
     // Định dạng ngày tháng

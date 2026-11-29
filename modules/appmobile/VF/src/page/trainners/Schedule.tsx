@@ -4,6 +4,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import LinearGradient from 'react-native-linear-gradient';
 import { TRAINER_COLORS as COLORS, TRAINER_SHADOWS as SHADOWS } from '../../general/theme';
+import { Calendar, LocaleConfig } from 'react-native-calendars';
+import DateTimePicker from '@react-native-community/datetimepicker';
 import apiFitlife from '../../general/api';
 
 const STATUS = {
@@ -13,84 +15,167 @@ const STATUS = {
   cho_duyet: { label: 'Đang chờ duyệt đổi lịch', color: '#D97706', bg: '#FEF3C7', },
   cancelled: { label: 'Đã hủy', color: '#DC2626', bg: '#FEE2E2', },
 };
+LocaleConfig.locales['vi'] = {
+  monthNames: [
+    'Tháng 1', 'Tháng 2', 'Tháng 3', 'Tháng 4',
+    'Tháng 5', 'Tháng 6', 'Tháng 7', 'Tháng 8',
+    'Tháng 9', 'Tháng 10', 'Tháng 11', 'Tháng 12'
+  ],
+  monthNamesShort: [
+    'Th1', 'Th2', 'Th3', 'Th4', 'Th5', 'Th6',
+    'Th7', 'Th8', 'Th9', 'Th10', 'Th11', 'Th12'
+  ],
+  dayNames: [
+    'Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư',
+    'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'
+  ],
+  dayNamesShort: ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'],
+  today: 'Hôm nay'
+};
+
+LocaleConfig.defaultLocale = 'vi';
 
 const Schedule = ({ navigation, route }: any) => {
   const [schedules, setSchedules] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [selectedDate, setSelectedDate] = useState(new Date().toLocaleDateString('en-CA'));
-
   const [selectedSession, setSelectedSession] = useState<any>(null);
   const [showChangeModal, setShowChangeModal] = useState(false);
-  const [newDate, setNewDate] = useState('02/12/2026');
-  const [newTime, setNewTime] = useState('15:00 - 16:00');
   const [reason, setReason] = useState('');
-
   const [showExerciseModal, setShowExerciseModal] = useState(false);
   const [exerciseLoading, setExerciseLoading] = useState(false);
   const [exerciseData, setExerciseData] = useState<any>(null);
+  const [lichBanTrainer, setLichBanTrainer] = useState<any[]>([]);
+  const [loadingLichBan, setLoadingLichBan] = useState(false);
+  const [newDate, setNewDate] = useState(new Date().toLocaleDateString('en-CA'));
+  const [newStartTime, setNewStartTime] = useState(() => { const d = new Date(); d.setHours(8, 0, 0, 0); return d; });
+  const [newEndTime, setNewEndTime] = useState(() => { const d = new Date(); d.setHours(9, 0, 0, 0); return d; });
 
-  const handlePressSession = (session: any) => {
-    if (session.status === 'cho_duyet') {
+  const [showNewStartPicker, setShowNewStartPicker] = useState(false);
+  const [showNewEndPicker, setShowNewEndPicker] = useState(false);
+  const [showCalendar, setShowCalendar] = useState(false);
+
+  const [submitting, setSubmitting] = useState(false);
+
+
+
+  const handleSubmitChange = async () => {
+    if (!selectedSession) {
+      Alert.alert('Thông báo', 'Không tìm thấy buổi tập cần dời lịch.');
+      return;
+    }
+
+    if (!reason.trim()) {
+      Alert.alert('Thiếu thông tin', 'Vui lòng nhập lý do dời lịch.');
+      return;
+    }
+
+    if (newEndTime <= newStartTime) {
+      Alert.alert('Thông báo', 'Giờ kết thúc phải sau giờ bắt đầu.');
+      return;
+    }
+
+    // Kiểm tra thời lượng từ 60 đến 90 phút
+    const thoiLuong = (newEndTime.getTime() - newStartTime.getTime()) / 60000;
+
+    if (thoiLuong < 60 || thoiLuong > 90) {
       Alert.alert(
-        'Đang chờ duyệt đổi lịch',
-        `Ca tập này đã được gửi yêu cầu dời lịch sang ${session.proposedTime || 'ngày mới'}.\nLý do: "${session.changeReason || 'Học viên bận đột xuất'}"\nVui lòng chờ Admin xét duyệt.`
+        'Thông báo',
+        'Thời lượng mỗi buổi tập PT phải từ 60 đến tối đa 90 phút.'
       );
       return;
     }
-    if (session.status === 'done') {
-      Alert.alert('Buổi tập hoàn thành', `Ca dạy với học viên ${session.member} đã hoàn thành tốt đẹp.`);
-      return;
+
+    const gioBatDauMoi = newStartTime.toTimeString().slice(0, 5);
+    const gioKetThucMoi = newEndTime.toTimeString().slice(0, 5);
+
+    try {
+      setSubmitting(true);
+
+      const res = await apiFitlife.post('/trainer/doi-lich', {
+        id_buoi_tap_pt: Number(selectedSession.id),
+        ngay_tap: newDate,
+        gio_bat_dau: gioBatDauMoi,
+        gio_ket_thuc: gioKetThucMoi,
+        ghi_chu: reason.trim(),
+      });
+
+      if (res.data.success) {
+        // Cập nhật lịch mới trên giao diện
+        setSchedules(prev =>
+          prev.map(s =>
+            s.id === selectedSession.id
+              ? {
+                ...s,
+                date: newDate,
+                time: gioBatDauMoi,
+                end: gioKetThucMoi,
+                status: 'upcoming',
+                changeReason: reason.trim(),
+                proposedTime: `${newDate} lúc ${gioBatDauMoi} - ${gioKetThucMoi}`,
+              }
+              : s
+          )
+        );
+
+        setSelectedDate(newDate);
+        setShowChangeModal(false);
+        setReason('');
+
+        // Tải lại lịch bận sau khi dời lịch
+        getLichBanTrainer();
+
+        Alert.alert(
+          'Thành công',
+          res.data.message || 'Dời lịch PT thành công. Hội viên đã được thông báo.'
+        );
+      } else {
+        Alert.alert('Thông báo', res.data.message || 'Dời lịch thất bại.');
+      }
+    } catch (error: any) {
+      console.log(
+        'Lỗi dời lịch PT:',
+        error.response?.data || error.message
+      );
+
+      Alert.alert(
+        'Không thể dời lịch',
+        error.response?.data?.message || 'Đã xảy ra lỗi khi dời lịch PT.'
+      );
+    } finally {
+      setSubmitting(false);
     }
-    setSelectedSession(session);
-    setReason('');
-    setShowChangeModal(true);
   };
 
-  const handleSubmitChange = () => {
-    if (!reason.trim()) {
-      Alert.alert('Thiếu thông tin', 'Vui lòng nhập lý do thay đổi lịch tập.');
-      return;
-    }
-    setSchedules((prev) =>
-      prev.map((s) =>
-        s.id === selectedSession.id
-          ? {
-            ...s,
-            status: 'cho_duyet',
-            changeReason: reason,
-            proposedTime: `${newDate} lúc ${newTime}`,
-          }
-          : s
-      )
-    );
-    setShowChangeModal(false);
-    Alert.alert(
-      'Đã gửi yêu cầu đổi lịch!',
-      `Yêu cầu dời ca tập của học viên ${selectedSession.member} sang ${newDate} (${newTime}) đã được gửi đến Ban quản trị.\n\nCa tập được gắn huy hiệu màu vàng cam: "Đang chờ duyệt đổi lịch".`
-    );
-  };
   // Mở modal dời ca
   const handleOpenChange = (session: any) => {
     setSelectedSession(session);
     setReason('');
+    setNewDate(today);
+    const start = new Date();
+    start.setHours(8, 0, 0, 0);
+    const end = new Date();
+    end.setHours(9, 0, 0, 0);
+    setNewStartTime(start);
+    setNewEndTime(end);
     setShowChangeModal(true);
   };
-
   // Xác nhận hoàn thành
   // ID của ca đang cập nhật
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+
   // Cập nhật trạng thái buổi tập PT
   const updateSessionStatus = async (id: string, tinhTrang: 3 | 4) => {
     try {
       setUpdatingId(id);
-      const res = await apiFitlife.put( `/trainer/lich-pt/${id}/trang-thai`,
+      const res = await apiFitlife.put(`/trainer/lich-pt/${id}/trang-thai`,
         {
           tinh_trang: tinhTrang,
         }
       );
 
       if (res.data.success) {
-        setSchedules(prev => prev.map(s => s.id === id ? { ...s,  status: tinhTrang === 3 ? 'done' : 'cancelled', } : s )
+        setSchedules(prev => prev.map(s => s.id === id ? { ...s, status: tinhTrang === 3 ? 'done' : 'cancelled', } : s)
         );
         Alert.alert(
           'Thành công',
@@ -103,7 +188,7 @@ const Schedule = ({ navigation, route }: any) => {
       }
     } catch (error: any) {
       console.log('Lỗi cập nhật trạng thái:', error.response?.data || error.message);
-      Alert.alert( 'Thông báo', error.response?.data?.message || 'Không thể cập nhật trạng thái buổi tập.' );
+      Alert.alert('Thông báo', error.response?.data?.message || 'Không thể cập nhật trạng thái buổi tập.');
     } finally {
       setUpdatingId(null);
     }
@@ -113,7 +198,7 @@ const Schedule = ({ navigation, route }: any) => {
       setExerciseLoading(true);
       setShowExerciseModal(true);
       setExerciseData(null);
-      const res = await apiFitlife.get( `/trainer/lich-pt/${id}/bai-tap` );
+      const res = await apiFitlife.get(`/trainer/lich-pt/${id}/bai-tap`);
       if (res.data.success) {
         setExerciseData(res.data.data);
       } else {
@@ -121,7 +206,7 @@ const Schedule = ({ navigation, route }: any) => {
         setShowExerciseModal(false);
       }
     } catch (error: any) {
-      Alert.alert(  'Thông báo', error.response?.data?.message || 'Không thể tải danh sách bài tập.' );
+      Alert.alert('Thông báo', error.response?.data?.message || 'Không thể tải danh sách bài tập.');
       setShowExerciseModal(false);
     } finally {
       setExerciseLoading(false);
@@ -129,7 +214,7 @@ const Schedule = ({ navigation, route }: any) => {
   };
 
   // Xác nhận hoàn thành
-  const handleComplete = (id: string) => { updateSessionStatus(id, 3);};
+  const handleComplete = (id: string) => { updateSessionStatus(id, 3); };
   // Hủy ca tập
   const handleCancel = (id: string) => {
     Alert.alert('Xác nhận', 'Bạn có chắc muốn hủy ca tập này?', [
@@ -212,9 +297,57 @@ const Schedule = ({ navigation, route }: any) => {
       setLoading(false);
     }
   };
+  const getLichBanTrainer = async () => {
+    try {
+      setLoadingLichBan(true);
+      const res = await apiFitlife.get('/trainer/lich-ban');
+      if (res.data.success) { setLichBanTrainer(res.data.data.lich_ban || []); }
+    } catch (error: any) {
+      console.log(
+        'Lỗi lấy lịch bận Trainer:',
+        error.response?.data || error.message
+      );
+
+      Alert.alert(
+        'Thông báo',
+        'Không thể tải lịch bận của Trainer.'
+      );
+    } finally {
+      setLoadingLichBan(false);
+    }
+  };
+
+
   useEffect(() => {
     getSchedules();
+    getLichBanTrainer();
   }, []);
+
+  const markedDates = React.useMemo(() => {
+    const marks: any = {};
+
+    lichBanTrainer.forEach(item => {
+      const ngayBan = item.ngay_tap?.slice(0, 10);
+
+      if (!ngayBan) return;
+
+      marks[ngayBan] = {
+        marked: true,
+        dotColor: '#EF4444',
+      };
+    });
+
+    marks[newDate] = {
+      ...marks[newDate],
+      selected: true,
+      selectedColor: COLORS.primary,
+      selectedTextColor: '#FFFFFF',
+      marked: !!marks[newDate]?.marked,
+      dotColor: '#EF4444',
+    };
+
+    return marks;
+  }, [lichBanTrainer, newDate]);
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -250,7 +383,7 @@ const Schedule = ({ navigation, route }: any) => {
                 )}
               </Text>
             </View>
-            <TouchableOpacity style={styles.glassBtn} activeOpacity={0.7}>
+            <TouchableOpacity style={styles.glassBtn} activeOpacity={0.7} onPress={() => setShowCalendar(!showCalendar)}>
               <Ionicons name="calendar-outline" size={20} color={COLORS.white} />
             </TouchableOpacity>
             <TouchableOpacity style={[styles.glassBtn, styles.addBtn]} activeOpacity={0.8} onPress={() => navigation?.navigate('CreateSchedule')}>
@@ -294,6 +427,8 @@ const Schedule = ({ navigation, route }: any) => {
                       </Text>
                       {hasSchedule && <View style={styles.innerDot} />}
                     </LinearGradient>
+
+
                   ) : (
                     <View style={[styles.dayCircle, hasSchedule && styles.dayCircleWithDot,]}  >
                       <Text style={styles.dayDate}>{item.number}</Text>
@@ -351,7 +486,7 @@ const Schedule = ({ navigation, route }: any) => {
 
                   <View style={styles.cardTop}>
                     <Image source={{ uri: item.avatar }} style={styles.avatar} />
-                  
+
                     <View style={styles.flex}>
                       <Text style={styles.memberName}>{item.member}</Text>
                       <Text style={styles.subText}>{item.type}</Text>
@@ -433,80 +568,112 @@ const Schedule = ({ navigation, route }: any) => {
       </ScrollView>
 
       {/* MODAL YÊU CẦU ĐỔI LỊCH / DỜI CA */}
-      {showChangeModal && (
+
+      <Modal visible={showChangeModal} transparent animationType="slide" statusBarTranslucent onRequestClose={() => setShowChangeModal(false)}>
         <View style={styles.modalOverlay}>
           <View style={styles.modalCard}>
+            {/* HEADER CỐ ĐỊNH */}
             <View style={styles.modalHeader}>
               <View style={styles.modalTitleGroup}>
                 <Ionicons name="calendar" size={20} color={COLORS.primary} />
                 <Text style={styles.modalTitle}>Yêu Cầu Dời Ca Huấn Luyện</Text>
               </View>
-              <TouchableOpacity onPress={() => setShowChangeModal(false)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+              <TouchableOpacity onPress={() => setShowChangeModal(false)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} >
                 <Ionicons name="close-circle" size={24} color={COLORS.textLight} />
               </TouchableOpacity>
             </View>
-
-            {selectedSession && (
-              <View style={styles.sessionBrief}>
-                <Text style={styles.sessionBriefMember}>Học viên: <Text style={{ fontWeight: '800' }}>{selectedSession.member}</Text></Text>
-                <Text style={styles.sessionBriefCurrent}>Ca hiện tại: Ngày {selectedSession.date}/10 lúc {selectedSession.time}</Text>
+            {/* NỘI DUNG CÓ THỂ CUỘN */}
+            <ScrollView style={styles.modalScroll} showsVerticalScrollIndicator={true} keyboardShouldPersistTaps="handled" nestedScrollEnabled contentContainerStyle={{ paddingBottom: 15 }} >
+              {selectedSession && (
+                <View style={styles.sessionBrief}>
+                  <Text style={styles.sessionBriefMember}>
+                    Học viên: <Text style={{ fontWeight: '800' }}>{selectedSession.member}</Text>
+                  </Text>
+                  <Text style={styles.sessionBriefCurrent}>
+                    Ca hiện tại: {new Date(`${selectedSession.date}T00:00:00`).toLocaleDateString('vi-VN')}
+                    {' '}lúc {selectedSession.time} - {selectedSession.end}
+                  </Text>
+                </View>
+              )}
+              <Text style={styles.fieldLabel}>Chọn ngày tập mới</Text>
+              <Calendar current={newDate} minDate={today} onDayPress={day => setNewDate(day.dateString)} markedDates={markedDates} enableSwipeMonths firstDay={1} />
+              {/* CHÚ THÍCH LỊCH */}
+              <View style={styles.busyLegend}>
+                <View style={styles.legendItem}>
+                  <View style={styles.busyDot} />
+                  <Text style={styles.legendText}>Có lịch bận</Text>
+                </View>
+                <View style={styles.legendItem}>
+                  <View style={styles.selectedDot} />
+                  <Text style={styles.legendText}>Ngày đang chọn</Text>
+                </View>
               </View>
-            )}
-
-            <Text style={styles.fieldLabel}>Chọn ngày tập mới</Text>
-            <View style={styles.dateOptionRow}>
-              {['01/11', '02/11', '03/11', '04/11'].map((d) => (
-                <TouchableOpacity
-                  key={d}
-                  style={[styles.dateOptionPill, newDate.startsWith(d) && styles.dateOptionPillActive]}
-                  onPress={() => setNewDate(`${d}/2026`)}>
-                  <Text style={[styles.dateOptionText, newDate.startsWith(d) && styles.dateOptionTextActive]}>{d}</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-
-            <Text style={styles.fieldLabel}>Khung giờ mới</Text>
-            <View style={styles.dateOptionRow}>
-              {['08:00 - 09:00', '15:00 - 16:00', '18:00 - 19:00'].map((t) => (
-                <TouchableOpacity
-                  key={t}
-                  style={[styles.dateOptionPill, newTime === t && styles.dateOptionPillActive]}
-                  onPress={() => setNewTime(t)}>
-                  <Text style={[styles.dateOptionText, newTime === t && styles.dateOptionTextActive]}>{t}</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-
-            <Text style={styles.fieldLabel}>Lý do dời ca (Bắt buộc để Admin duyệt)</Text>
-            <TextInput
-              style={styles.reasonInput}
-              placeholder="VD: Học viên bận việc đột xuất xin dời, HLV có ca training..."
-              placeholderTextColor={COLORS.textLight}
-              value={reason}
-              onChangeText={setReason}
-              multiline={true}
-              numberOfLines={3}
-            />
-
-            <View style={styles.adminReviewNotice}>
-              <Ionicons name="information-circle-outline" size={16} color="#D97706" />
-              <Text style={styles.adminReviewNoticeText}>
-                Yêu cầu này sẽ chuyển sang trạng thái "Chờ duyệt" và gửi đến Ban quản trị. Sau khi Admin duyệt, lịch sẽ được cập nhật chính thức.
+              <View style={styles.busyDivider} />
+              {/* LỊCH BẬN CỦA TRAINER */}
+              <Text style={styles.busyTitle}>Giờ bận</Text>
+              {lichBanTrainer.filter(item => item.ngay_tap?.slice(0, 10) === newDate
+              ).length > 0 ? (
+                lichBanTrainer
+                  .filter(item => item.ngay_tap?.slice(0, 10) === newDate)
+                  .map((item, index) => (
+                    <View key={item.id || index} style={styles.busyCard}>
+                      <View style={styles.busyTime}>
+                        <Ionicons name="time-outline" size={22} color="#EF4444" />
+                        <Text style={styles.busyTimeText}>
+                          {item.gio_bat_dau?.slice(0, 5)} - {item.gio_ket_thuc?.slice(0, 5)}
+                        </Text>
+                      </View>
+                    </View>
+                  ))
+              ) : (
+                <Text style={styles.noBusyText}>
+                  Không có lịch bận trong ngày này.
+                </Text>
+              )}
+              <Text style={styles.fieldLabel}>Giờ bắt đầu mới</Text>
+              <TouchableOpacity style={styles.timePickerButton} onPress={() => setShowNewStartPicker(true)} >
+                <Ionicons name="time-outline" size={19} color={COLORS.primary} />
+                <Text style={styles.timePickerText}>
+                  {newStartTime.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', hour12: false, })}
+                </Text>
+              </TouchableOpacity>
+              {showNewStartPicker && (
+                <DateTimePicker value={newStartTime} mode="time" is24Hour onChange={(event, time) => { setShowNewStartPicker(false); if (time) setNewStartTime(time); }} />)}
+              <Text style={styles.fieldLabel}>Giờ kết thúc mới</Text>
+              <TouchableOpacity style={styles.timePickerButton} onPress={() => setShowNewEndPicker(true)}>
+                <Ionicons name="time-outline" size={19} color={COLORS.primary} />
+                <Text style={styles.timePickerText}>
+                  {newEndTime.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', hour12: false, })}
+                </Text>
+              </TouchableOpacity>
+              {showNewEndPicker && (
+                <DateTimePicker value={newEndTime} mode="time" is24Hour onChange={(event, time) => { setShowNewEndPicker(false); if (time) setNewEndTime(time); }} />
+              )}
+              <Text style={styles.fieldLabel}>
+                Lý do dời ca
               </Text>
-            </View>
-
+              <TextInput style={styles.reasonInput} placeholder="VD: Học viên bận việc đột xuất xin dời, HLV có ca training..." placeholderTextColor={COLORS.textLight} value={reason} onChangeText={setReason} multiline numberOfLines={3} />
+              <View style={styles.adminReviewNotice}>
+                <Ionicons name="information-circle-outline" size={16} color="#D97706" />
+                <Text style={styles.adminReviewNoticeText}>
+                  Yêu cầu này sẽ chuyển sang trạng thái "Đã Xác Nhận" và sẽ gửi đến hội viên của bạn. Sau đó lịch sẽ được cập nhật chính thức.
+                </Text>
+              </View>
+            </ScrollView>
+            {/* HAI NÚT CỐ ĐỊNH BÊN DƯỚI */}
             <View style={styles.modalActionRow}>
-              <TouchableOpacity style={styles.cancelBtn} onPress={() => setShowChangeModal(false)}>
+              <TouchableOpacity style={styles.cancelBtn} onPress={() => setShowChangeModal(false)} >
                 <Text style={styles.cancelBtnText}>Hủy</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.submitBtn} onPress={handleSubmitChange} activeOpacity={0.85}>
-                <Text style={styles.submitBtnText}>GỬI YÊU CẦU</Text>
+              <TouchableOpacity style={[styles.submitBtn, submitting && { opacity: 0.5 }]} onPress={handleSubmitChange} activeOpacity={0.85} disabled={submitting} >
+                <Text style={styles.submitBtnText}>{submitting ? 'ĐANG XỬ LÝ...' : 'XÁC NHẬN DỜI LỊCH'}</Text>
               </TouchableOpacity>
             </View>
           </View>
         </View>
-      )}
-      <Modal visible={showExerciseModal}  transparent animationType="slide" onRequestClose={() => setShowExerciseModal(false)} >
+      </Modal>
+
+      <Modal visible={showExerciseModal} transparent animationType="slide" onRequestClose={() => setShowExerciseModal(false)} >
         <View style={styles.exerciseOverlay}>
           <View style={styles.exerciseModal}>
             {/* Header */}
@@ -539,7 +706,7 @@ const Schedule = ({ navigation, route }: any) => {
                         {exercise.anh_dai_dien ? (
                           <Image source={{ uri: exercise.anh_dai_dien }} style={styles.exerciseImage} resizeMode="cover" />
                         ) : (
-                          <Ionicons name="barbell-outline" size={30} color={COLORS.primary}/>
+                          <Ionicons name="barbell-outline" size={30} color={COLORS.primary} />
                         )}
                       </View>
 
@@ -797,10 +964,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     ...SHADOWS.card,
   },
-  scheduleCardActive: {
-    borderColor: COLORS.borderFocus,
-    borderWidth: 1.5,
-  },
+
   scheduleCardDone: {
     opacity: 0.75,
   },
@@ -946,6 +1110,9 @@ const styles = StyleSheet.create({
     padding: 22,
     maxHeight: '90%',
   },
+  modalScroll: {
+    flexShrink: 1,
+  },
   modalHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -985,32 +1152,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
     marginTop: 6,
   },
-  dateOptionRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginBottom: 14,
-  },
-  dateOptionPill: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 999,
-    backgroundColor: '#F1F5F9',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  dateOptionPillActive: {
-    backgroundColor: COLORS.primary,
-    borderColor: COLORS.primary,
-  },
-  dateOptionText: {
-    fontSize: 12.5,
-    fontWeight: '700',
-    color: COLORS.textSecondary,
-  },
-  dateOptionTextActive: {
-    color: '#FFFFFF',
-  },
+
   reasonInput: {
     backgroundColor: '#F8FAFC',
     borderWidth: 1,
@@ -1227,6 +1369,88 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
     marginLeft: 5,
+  },
+  timePickerButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 13,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
+    borderRadius: 12,
+    marginBottom: 12,
+    backgroundColor: '#FFFFFF',
+    gap: 10,
+  },
+  timePickerText: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: COLORS.textPrimary,
+  },
+  legendText: {
+    fontSize: 12,
+    color: COLORS.textMuted,
+  },
+  busyLegend: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 24,
+    marginTop: 12,
+    marginBottom: 18,
+  },
+  legendItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  busyDot: {
+    width: 11,
+    height: 11,
+    borderRadius: 6,
+    backgroundColor: '#EF4444',
+  },
+  selectedDot: {
+    width: 11,
+    height: 11,
+    borderRadius: 6,
+    backgroundColor: COLORS.primary,
+  },
+  busyDivider: {
+    height: 1,
+    backgroundColor: '#E5E7EB',
+    marginBottom: 18,
+  },
+  busyTitle: {
+    fontSize: 17,
+    fontWeight: '800',
+    color: COLORS.text,
+    marginBottom: 15,
+  },
+  busyCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#FEE2E2',
+    borderWidth: 1,
+    borderColor: '#FECACA',
+    borderRadius: 18,
+    paddingVertical: 8,
+    paddingHorizontal: 18,
+    marginBottom: 10,
+  },
+  busyTime: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 25,
+  },
+  busyTimeText: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: '#DC2626',
+  },
+  noBusyText: {
+    fontSize: 13,
+    color: COLORS.textMuted,
+    paddingVertical: 10,
   },
 });
 export default Schedule;

@@ -20,6 +20,10 @@ use App\Http\Controllers\TrainersController;
 use App\Http\Controllers\TanSuatThuongController;
 use App\Http\Controllers\ThongBaoController;
 use App\Http\Controllers\LichTapController;
+use App\Http\Controllers\BangLuongController;
+
+
+
 
 
 
@@ -98,7 +102,6 @@ Route::get('/phong-gym', [PhongGymController::class,'danhSach']);
 
 Route::post('client/login', [MembersController::class, 'login']);
 Route::post('client/register', [MembersController::class, 'register']);
-Route::post('client/dang-ky', [MembersController::class, 'register']);
 Route::post('client/quen-mat-khau', [MembersController::class, 'forgotPassword']);
 Route::post('client/dat-lai-mat-khau', [MembersController::class, 'resetPassword']);
 Route::group(['prefix' => 'client','middleware' => 'ClientMiddleware'], function () {
@@ -315,7 +318,10 @@ Route::group(['prefix' => '/trainer','middleware' => 'TrainerMiddleware'], funct
 
 
     Route::get('/dashboard', [TrainerController::class, 'getDashboard']);
-    Route::get('/yeu-cau-doi-lich-pt', [TrainerController::class, 'getYeuCauDoiLichPT']);
+    Route::get('/yeu-cau-doi-lich-pt', [TrainerController::class, 'getDoiLichMember']);
+    Route::get('/lich-ban', [LichTapController::class, 'getLichBan']);
+    Route::post('/doi-lich', [LichTapController::class, 'doiLich']);
+    
 
     
     
@@ -363,6 +369,18 @@ Route::group(['prefix' => 'admin', 'middleware' => 'AdminMiddleware'], function 
     Route::match(['put', 'post'], '/goi-tap/{id}', [GoiTapController::class, 'capNhatGoiTapAdmin']);
     Route::delete('/goi-tap/{id}', [GoiTapController::class, 'xoaGoiTapAdmin']);
     Route::post('/goi-tap/{id}/trang-thai', [GoiTapController::class, 'doiTrangThaiGoiTapAdmin']);
+
+
+
+    Route::get('/notifications', [ ThongBaoController::class, 'AdminGetAll']);
+    Route::get('/notifications/unread-count', [ ThongBaoController::class,'AdminUnreadCount']);
+    Route::post('/notifications/{id}/read', [ ThongBaoController::class, 'AdminDaDoc']);
+    Route::post('/notifications/read-all', [ ThongBaoController::class, 'AdminTatCaDaDoc']);
+    Route::delete('/thong-bao/{id}', [ThongBaoController::class, 'AdminXoa']);
+    Route::delete('/thong-bao', [ThongBaoController::class, 'AdminXoaTatCa']);
+
+
+    Route::post('/bang-luong', [BangLuongController::class, 'tinhBangLuong']);
 });
 
 

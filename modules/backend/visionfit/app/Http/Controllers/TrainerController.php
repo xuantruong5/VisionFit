@@ -15,6 +15,9 @@ use App\Models\BuoiTapPT;
 use App\Models\BuoiTap;
 use Carbon\Carbon;
 use App\Models\ThongBao;
+use App\Jobs\SendMailJob;
+use App\Models\Admin;
+use App\Models\Client;
 class TrainerController extends Controller
 {
     public function checkMaPT(Request $request)
@@ -177,32 +180,34 @@ class TrainerController extends Controller
             // Trạng thái làm việc
             'tinh_trang' => Trainer::CHUAKICHHOAT,
         ]);
+        // 4. Gửi thông báo cho tất cả Admin đang hoạt động
+        $admins = Admin::where('tinh_trang', 1)->get();
 
-        // 4. Gửi email xác nhận ứng tuyển kèm tệp CV về Gmail của Trainer
-        try {
-            $dataMail = [
+        foreach ($admins as $admin) {
+            ThongBao::create([
+                'id_nguoi_nhan' => $admin->id,
+                'vai_tro' => 'admin',
+                'loai' => 'success',
+                'tieu_de' => 'Trainer mới ứng tuyển',
+                'noi_dung' => 'Trainer ' . $trainer->ho_ten .
+                            ' vừa gửi hồ sơ ứng tuyển Huấn Luyện Viên bằng email ' .
+                            $trainer->email,
+                'da_doc' => 0,
+            ]);
+        }
+
+       // 5. Gửi email xác nhận ứng tuyển Trainer kèm CV
+        SendMailJob::dispatch(
+            [
                 'ho_ten' => $trainer->ho_ten,
                 'email' => $trainer->email,
                 'so_dien_thoai' => $trainer->so_dien_thoai,
-                'cv_name' => basename($cv),
-            ];
-            \Illuminate\Support\Facades\Mail::send('trainer_dang_ky_thanh_cong', ['data' => $dataMail], function ($message) use ($trainer, $cv) {
-                $message->to($trainer->email)
-                        ->subject('[VisionFit] Xác nhận tiếp nhận hồ sơ ứng tuyển Huấn Luyện Viên');
-
-                // Đính kèm tệp file CV
-                $cvFullPath = storage_path('app/public/' . $cv);
-                if (file_exists($cvFullPath)) {
-                    $ext = pathinfo($cvFullPath, PATHINFO_EXTENSION);
-                    $cleanName = 'CV_' . preg_replace('/[^\w\-]+/u', '_', $trainer->ho_ten) . ($ext ? '.' . $ext : '');
-                    $message->attach($cvFullPath, [
-                        'as' => $cleanName,
-                    ]);
-                }
-            });
-        } catch (\Exception $e) {
-            \Illuminate\Support\Facades\Log::error('Lỗi gửi mail ứng tuyển Trainer: ' . $e->getMessage());
-        }
+                'cv' => $cv,
+            ],
+            'trainer_dang_ky_thanh_cong',
+            '[VisionFit] Xác nhận tiếp nhận hồ sơ ứng tuyển Huấn Luyện Viên',
+            $trainer->email
+        );
 
         // 5. Trả kết quả
         return response()->json([
@@ -450,47 +455,66 @@ class TrainerController extends Controller
         ]);
     }
 
-    /**
-     * Lấy danh sách hội viên và gói tập để chọn thêm học viên
-     */
+  
     public function getCandidates(Request $request)
     {
-        // 1. Lấy thông tin HLV
+        
         $trainer = Auth::guard('sanctum')->user() ?? $request->trainer;
-        $trainerCode = $trainer ? ($trainer->ma_gioi_thieu ?? ('PT' . str_pad($trainer->id, 6, '0', STR_PAD_LEFT))) : 'PT000001';
+        if (!$trainer) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Vui lòng đăng nhập.'
+            ], 401);
+        }
+        $trainerCode = $trainer->ma_gioi_thieu  ?? ('PT' . str_pad($trainer->id, 6, '0', STR_PAD_LEFT));
 
-        // Lấy danh sách ID học viên mà HLV này đang quản lý (đang tập hoặc tạm nghỉ)
-        $managedClientIds = [];
-        if ($trainer) {
-            $managedClientIds = DB::table('chi_tiet_dang_ky_goi as ct')
-                ->join('dang_ky_goi as dk', 'ct.id_dang_ky_goi', '=', 'dk.id')
-                ->where('ct.id_trainer', $trainer->id)
-                ->whereIn('ct.tinh_trang', [1, 3])
-                ->pluck('dk.id_hoi_vien')
-                ->toArray();
+        // 2. Lấy danh sách hội viên đã có chương trình tập
+        $query = DB::table('clients')
+            ->join('dang_ky_chuong_trinh', 'clients.id', '=', 'dang_ky_chuong_trinh.id_hoi_vien')
+            ->where('clients.is_block', 0);
+
+        // 3. Lấy danh sách hội viên đã có gói
+        $daCoGoi = DB::table('dang_ky_goi')
+            ->pluck('id_hoi_vien')
+            ->toArray();
+
+        if (count($daCoGoi) > 0) {
+            $query->whereNotIn('clients.id', $daCoGoi);
         }
 
-        // 2. Lấy danh sách hội viên (loại trừ những người HLV đã quản lý)
-        $keyword = $request->input('search');
-        $query = DB::table('clients')->where('is_block', 0);
-        if (!empty($managedClientIds)) {
-            $query->whereNotIn('id', $managedClientIds);
+        // 4. Lấy danh sách hội viên đã có Trainer
+        $daCoTrainer = DB::table('chi_tiet_dang_ky_goi')
+            ->join('dang_ky_goi', 'chi_tiet_dang_ky_goi.id_dang_ky_goi', '=', 'dang_ky_goi.id')
+            ->whereNotNull('chi_tiet_dang_ky_goi.id_trainer')
+            ->pluck('dang_ky_goi.id_hoi_vien')
+            ->toArray();
+
+        if (count($daCoTrainer) > 0) {
+            $query->whereNotIn('clients.id', $daCoTrainer);
         }
 
-        if ($keyword) {
-            $query->where(function ($q) use ($keyword) {
-                $q->where('ho_ten', 'like', "%{$keyword}%")
-                  ->orWhere('so_dien_thoai', 'like', "%{$keyword}%");
-            });
+        // 5. Tìm kiếm hội viên
+        if ($request->search) {
+            $query->where('clients.ho_ten', 'like', '%' . $request->search . '%');
         }
-        $clients = $query->select('id', 'ho_ten', 'so_dien_thoai', 'anh_dai_dien', 'muc_tieu_hien_tai')->get();
+
+        // 6. Lấy danh sách hội viên
+        $clients = $query->select(
+            'clients.id',
+            'clients.ho_ten',
+            'clients.so_dien_thoai',
+            'clients.anh_dai_dien',
+            'clients.muc_tieu_hien_tai'
+        )
+        ->distinct()
+        ->get();
 
         $clients = $clients->map(function ($c) {
             $c->anh_dai_dien = self::formatAvatar($c->anh_dai_dien, 0);
             return $c;
         });
 
-        // 3. Lấy danh sách gói tập có PT
+        // 7. Lấy danh sách gói tập có PT
         $goiTaps = DB::table('goi_tap')
             ->where('tinh_trang', 1)
             ->where('so_buoi_pt', '>', 0)
@@ -508,9 +532,8 @@ class TrainerController extends Controller
         ]);
     }
 
-    /**
-     * Thêm học viên mới cho HLV
-     */
+
+  
     public function addMember(Request $request)
     {
         // 1. Lấy HLV đang đăng nhập
@@ -549,10 +572,17 @@ class TrainerController extends Controller
                 'message' => 'Gói tập không tồn tại.',
             ], 404);
         }
+        $chuongTrinh = DB::table('dang_ky_chuong_trinh')
+            ->where('id_hoi_vien', $request->id_hoi_vien)
+            ->orderByDesc('id')
+            ->first();
+        $thoiHan = ($goiTap->thoi_han_mua ?? 0) + ($goiTap->thoi_han_tang ?? 0);
 
         // 2. Tạo đăng ký gói
         $idDangKy = DB::table('dang_ky_goi')->insertGetId([
             'id_hoi_vien' => $request->id_hoi_vien,
+            'nguon_dang_ky' => 'trainer',
+            'id_trainer_dang_ky' => $trainer->id,
             'ngay_dang_ky' => now(),
             'tinh_trang' => 1,
             'phuong_thuc_thanh_toan' => 1,
@@ -567,16 +597,55 @@ class TrainerController extends Controller
             'id_dang_ky_goi' => $idDangKy,
             'id_goi_tap' => $goiTap->id,
             'id_trainer' => $trainer->id,
+            'id_chuong_trinh_tap' => $chuongTrinh->id_chuong_trinh,
             'so_buoi' => $goiTap->so_buoi,
             'so_buoi_pt' => $goiTap->so_buoi_pt,
             'don_gia' => $goiTap->gia,
             'thanh_tien' => $goiTap->gia,
             'ngay_bat_dau' => now(),
-            'ngay_ket_thuc' => now()->addDays($goiTap->thoi_han_ngay ?? 30),
+            'ngay_ket_thuc' => now()->addDays($thoiHan),
             'tinh_trang' => 1,
             'created_at' => now(),
             'updated_at' => now(),
         ]);
+        // 4. Tạo thông báo cho hội viên được Trainer đăng ký
+        $hoiVien = Client::find($request->id_hoi_vien);
+
+        ThongBao::create([
+            'id_nguoi_nhan' => $request->id_hoi_vien,
+            'vai_tro' => 'hoi_vien',
+            'loai' => 'dang_ky_goi',
+            'tieu_de' => 'Bạn đã được đăng ký gói tập',
+            'noi_dung' => 'Huấn luyện viên '
+                . $trainer->ho_ten
+                . ' đã đăng ký gói '
+                . $goiTap->ten_goi_tap
+                . ' cho bạn. Vui lòng kiểm tra thông tin gói tập.',
+            'da_doc' => 0,
+        ]);
+        $admins = Admin::where('is_master', 1)
+            ->where('tinh_trang', 1)
+            ->whereNotNull('email')
+            ->where('email', '!=', '')
+            ->get();
+
+        foreach ($admins as $admin) {
+            ThongBao::create([
+                'id_nguoi_nhan' => $admin->id,
+                'vai_tro' => 'admin',
+                'loai' => 'thanh_toan',
+                'tieu_de' => 'Đăng ký gói tập thành công',
+                'noi_dung' => ($hoiVien ? $hoiVien->ho_ten : 'Hội viên')
+                    . ' vừa được huấn luyện viên '
+                    . $trainer->ho_ten
+                    . ' đăng ký gói '
+                    . $goiTap->ten_goi_tap
+                    . ' với số tiền '
+                    . number_format($goiTap->gia, 0, ',', '.')
+                    . ' VNĐ. Mã đơn: VF' . $idDangKy,
+                'da_doc' => 0,
+            ]);
+        }
 
         return response()->json([
             'success' => true,
@@ -1400,9 +1469,13 @@ class TrainerController extends Controller
             ->where('tinh_trang', BuoiTapPT::TINH_TRANG_HOAN_THANH)
             ->count();
         // 5. Tổng số học viên của trainer
-        $tongHocVien = BuoiTapPT::where('id_trainer', $trainer->id)
-            ->distinct('id_hoi_vien')
-            ->count('id_hoi_vien');
+       $tongHocVien = DB::table('chi_tiet_dang_ky_goi as ct')
+            ->join('dang_ky_goi as dkg', 'ct.id_dang_ky_goi', '=', 'dkg.id')
+            ->where('ct.id_trainer', $trainer->id)
+            ->where('ct.tinh_trang', 1)
+            ->where('ct.so_buoi_pt', '>', 0)
+            ->distinct()
+            ->count('dkg.id_hoi_vien');
         // 6. Lịch dạy hôm nay
         $lichDayHomNay = BuoiTapPT::where('buoi_tap_pt.id_trainer', $trainer->id)
             ->whereDate('buoi_tap_pt.ngay_tap', $homNay)
@@ -1508,7 +1581,7 @@ class TrainerController extends Controller
     }
 
     
-    public function getYeuCauDoiLichPT(Request $request)
+    public function getDoiLichMember(Request $request)
 {
     $trainer = Auth::guard('sanctum')->user();
 

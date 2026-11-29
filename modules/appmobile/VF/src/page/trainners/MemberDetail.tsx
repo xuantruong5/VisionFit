@@ -184,7 +184,12 @@ const MemberDetail = ({ navigation, route }: any) => {
             <TouchableOpacity
               style={styles.flex}
               activeOpacity={0.85}
-              onPress={() => navigation?.navigate('Schedule', { fromMember: true, memberName: member.ho_ten })}
+              onPress={() =>
+  navigation.navigate('selectcalendar', {
+    memberId: member.id_hoi_vien || member.id,
+    memberName: member.ho_ten,
+  })
+}
             >
               <LinearGradient colors={[COLORS.primary, COLORS.primaryDark]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.solidBtn}>
                 <Ionicons name="calendar" size={17} color={COLORS.white} />

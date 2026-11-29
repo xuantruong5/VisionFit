@@ -117,109 +117,109 @@ const WorkoutExercisePlan = ({ navigation: propNav, route }: any) => {
 
 
   const handlePressDay = async (day: any) => {
-  if (Number(day.tinh_trang) !== 1) return;
+    if (Number(day.tinh_trang) !== 1) return;
 
-  try {
-    setCheckingDayId(Number(day.id_chuong_trinh_bai_tap));
+    try {
+      setCheckingDayId(Number(day.id_chuong_trinh_bai_tap));
 
-    // 1. Luôn lấy đúng ngày người dùng bấm
-    const targetDay = day;
+      // 1. Luôn lấy đúng ngày người dùng bấm
+      const targetDay = day;
 
-    // 2. Lấy ID của ngày được chọn
-    const idDangKy = Number(targetDay.id_dang_ky_chuong_trinh);
+      // 2. Lấy ID của ngày được chọn
+      const idDangKy = Number(targetDay.id_dang_ky_chuong_trinh);
 
-    const idChuongTrinhBaiTap = Number(
-      targetDay.id_chuong_trinh_bai_tap
-    );
+      const idChuongTrinhBaiTap = Number(
+        targetDay.id_chuong_trinh_bai_tap
+      );
 
-    if (!idDangKy || !idChuongTrinhBaiTap) {
+      if (!idDangKy || !idChuongTrinhBaiTap) {
+        Alert.alert(
+          "Thông báo",
+          "Không tìm thấy thông tin đăng ký chương trình."
+        );
+        return;
+      }
+
+      // 3. Tạo params theo đúng ngày được chọn
+      const params = {
+        ngayThu: targetDay.ngay_thu,
+        dayType: targetDay.ten_ngay_tap,
+        thoi_gian_phut: targetDay.thoi_gian_phut,
+        id_chuong_trinh_bai_tap: targetDay.id_chuong_trinh_bai_tap,
+        id_dang_ky_chuong_trinh: targetDay.id_dang_ky_chuong_trinh,
+        id_chuong_trinh: targetDay.id_chuong_trinh,
+        id_lich_tap: targetDay.id_lich_tap,
+      };
+
+      // 4. Kiểm tra quyền tập với đúng ngày được chọn
+      const res = await apiFitlife.post("/client/check-quyen-tap", {
+        id_dang_ky_chuong_trinh: idDangKy,
+        id_chuong_trinh_bai_tap: idChuongTrinhBaiTap,
+      });
+
+      const data = res.data?.data;
+
+      // Không được phép tập
+      if (!data?.duoc_phep_tap) {
+        Alert.alert(
+          "Yêu cầu đăng ký gói tập",
+          res.data?.message || "Bạn cần đăng ký gói tập để tiếp tục.",
+          [
+            {
+              text: "Cancel",
+              style: "cancel",
+            },
+            {
+              text: "OK",
+              onPress: () => {
+                navigation.navigate("WorkoutSelectionScreen" as never);
+              },
+            },
+          ]
+        );
+        return;
+      }
+
+      // Có khuyến cáo tập luyện
+      if (data?.can_khuyen_cao) {
+        Alert.alert(
+          "Khuyến cáo tập luyện",
+          data?.noi_dung_khuyen_cao ||
+          "Bạn đã hoàn thành một chương trình tập luyện khác hôm nay. Hãy dành thời gian cho cơ thể phục hồi.",
+          [
+            {
+              text: "Quay lại",
+              style: "cancel",
+            },
+            {
+              text: "Vẫn tiếp tục",
+              onPress: () => {
+                navigation.navigate("ExercisePage", params);
+              },
+            },
+          ]
+        );
+        return;
+      }
+
+      // Được phép tập
+      navigation.navigate("ExercisePage", params);
+
+    } catch (error: any) {
+      console.log(
+        "Lỗi kiểm tra quyền tập:",
+        error.response?.data ?? error.message
+      );
+
       Alert.alert(
         "Thông báo",
-        "Không tìm thấy thông tin đăng ký chương trình."
-      );
-      return;
-    }
-
-    // 3. Tạo params theo đúng ngày được chọn
-    const params = {
-      ngayThu: targetDay.ngay_thu,
-      dayType: targetDay.ten_ngay_tap,
-      thoi_gian_phut: targetDay.thoi_gian_phut,
-      id_chuong_trinh_bai_tap: targetDay.id_chuong_trinh_bai_tap,
-      id_dang_ky_chuong_trinh: targetDay.id_dang_ky_chuong_trinh,
-      id_chuong_trinh: targetDay.id_chuong_trinh,
-      id_lich_tap: targetDay.id_lich_tap,
-    };
-
-    // 4. Kiểm tra quyền tập với đúng ngày được chọn
-    const res = await apiFitlife.post("/client/check-quyen-tap", {
-      id_dang_ky_chuong_trinh: idDangKy,
-      id_chuong_trinh_bai_tap: idChuongTrinhBaiTap,
-    });
-
-    const data = res.data?.data;
-
-    // Không được phép tập
-    if (!data?.duoc_phep_tap) {
-      Alert.alert(
-        "Yêu cầu đăng ký gói tập",
-        res.data?.message || "Bạn cần đăng ký gói tập để tiếp tục.",
-        [
-          {
-            text: "Cancel",
-            style: "cancel",
-          },
-          {
-            text: "OK",
-            onPress: () => {
-              navigation.navigate("WorkoutSelectionScreen" as never);
-            },
-          },
-        ]
-      );
-      return;
-    }
-
-    // Có khuyến cáo tập luyện
-    if (data?.can_khuyen_cao) {
-      Alert.alert(
-        "Khuyến cáo tập luyện",
-        data?.noi_dung_khuyen_cao ||
-          "Bạn đã hoàn thành một chương trình tập luyện khác hôm nay. Hãy dành thời gian cho cơ thể phục hồi.",
-        [
-          {
-            text: "Quay lại",
-            style: "cancel",
-          },
-          {
-            text: "Vẫn tiếp tục",
-            onPress: () => {
-              navigation.navigate("ExercisePage", params);
-            },
-          },
-        ]
-      );
-      return;
-    }
-
-    // Được phép tập
-    navigation.navigate("ExercisePage", params);
-
-  } catch (error: any) {
-    console.log(
-      "Lỗi kiểm tra quyền tập:",
-      error.response?.data ?? error.message
-    );
-
-    Alert.alert(
-      "Thông báo",
-      error.response?.data?.message ||
+        error.response?.data?.message ||
         "Không thể kiểm tra quyền tập. Vui lòng thử lại."
-    );
-  } finally {
-    setCheckingDayId(null);
-  }
-};
+      );
+    } finally {
+      setCheckingDayId(null);
+    }
+  };
 
 
   useFocusEffect(
@@ -293,31 +293,67 @@ const WorkoutExercisePlan = ({ navigation: propNav, route }: any) => {
                   ? { bg: PASTEL.butter, ink: PASTEL.butterInk }
                   : { bg: PASTEL.tealSoft, ink: PASTEL.teal };
 
-            return (
-              <TouchableOpacity key={day.id_chuong_trinh_bai_tap}
-                style={[styles.dayCard, !isUnlocked && styles.dayCardLocked]} activeOpacity={isUnlocked ? 0.8 : 1} onPress={() => handlePressDay(day)}
-                disabled={!isUnlocked || checkingDayId !== null} >
-                {isUnlocked ? (
-                  <View style={[styles.statusCircle, { backgroundColor: ring.bg }]}>
-                    <Text style={[styles.statusText, { color: ring.ink }]}>{progress}%</Text>
-                  </View>
-                ) : (
-                  <View style={[styles.statusCircle, styles.statusCircleLocked]}>
-                    <Ionicons name="lock-closed-outline" size={18} color={PASTEL.inkMuted} />
-                  </View>
-                )}
 
-                <View style={styles.flex}>
-                  <Text style={styles.dayLabel}>Ngày thứ {day.ngay_thu}</Text>
-                  <Text style={styles.dayTitle} numberOfLines={1}>
-                    {day.ten_ngay_tap}
-                  </Text>
-                  <Text style={styles.dayMeta}>
-                    Buổi {day.buoi_thuc_te} · {day.thu_tap || "Thứ 2"} · {day.ngay_tap_hien_thi || "Hôm nay"}
-                  </Text>
-                </View>
-              </TouchableOpacity>
+            return (
+              <View key={day.id_chuong_trinh_bai_tap} style={[styles.dayCard, !isUnlocked && styles.dayCardLocked,]}  >
+                {/* Thông tin ngày tập */}
+                <TouchableOpacity style={styles.dayMain} activeOpacity={isUnlocked ? 0.8 : 1} onPress={() => handlePressDay(day)} disabled={!isUnlocked || checkingDayId !== null}>
+                  {isUnlocked ? (
+                    <View style={[styles.statusCircle, { backgroundColor: ring.bg }]}>
+                      <Text style={[styles.statusText, { color: ring.ink }]}>
+                        {progress}%
+                      </Text>
+                    </View>
+                  ) : (
+                    <View style={[styles.statusCircle, styles.statusCircleLocked]}>
+                      <Ionicons name="lock-closed-outline" size={18} color={PASTEL.inkMuted} />
+                    </View>
+                  )}
+
+                  <View style={styles.flex}>
+                    <Text style={styles.dayLabel}>
+                      Ngày thứ {day.ngay_thu}
+                    </Text>
+
+                    <Text style={styles.dayTitle} numberOfLines={1}>
+                      {day.ten_ngay_tap}
+                    </Text>
+
+                    <Text style={styles.dayMeta}>
+                      Buổi {day.buoi_thuc_te} · {day.thu_tap || "Thứ 2"} ·{" "}
+                      {day.ngay_tap_hien_thi || "Hôm nay"}
+                    </Text>
+
+                    {/* Hiển thị ngày có PT */}
+                    {day.co_pt && (
+                      <View style={styles.ptInfo}>
+                        <Ionicons name="person-outline" size={13} color={PASTEL.teal} />
+                        <Text style={styles.ptInfoText}>
+                          Có lịch tập với PT
+                        </Text>
+                      </View>
+                    )}
+                  </View>
+                </TouchableOpacity>
+                {/* Nút đổi lịch / hoàn thành */}
+                {day.co_pt && (
+                  <TouchableOpacity style={[ styles.changeScheduleButton, Number(day.tinh_trang_pt) === 3 && styles.completedScheduleButton, ]}
+                    activeOpacity={0.8} disabled={Number(day.tinh_trang_pt) === 3}
+                    onPress={() =>
+                      navigation.navigate("ChangeWorkoutSchedule", {
+                        id_buoi_tap_pt: day.id_buoi_tap_pt,
+                        // id_lich_tap: day.id_lich_tap,
+                        ngay_tap: day.ngay_tap,
+                      }) } >
+                    <Ionicons name={ Number(day.tinh_trang_pt) === 3 ? "checkmark-circle-outline" : "calendar-outline" } size={14} color="#FFFFFF" />
+                    <Text style={styles.changeScheduleText}>
+                      {Number(day.tinh_trang_pt) === 3 ? "Hoàn thành" : "Đổi lịch"}
+                    </Text>
+                  </TouchableOpacity>
+                )}
+              </View>
             );
+
           })
         )}
       </ScrollView>
@@ -325,7 +361,7 @@ const WorkoutExercisePlan = ({ navigation: propNav, route }: any) => {
   );
 };
 
-export default WorkoutExercisePlan;
+
 
 const styles = StyleSheet.create({
   container: {
@@ -483,4 +519,48 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
     color: PASTEL.inkSoft,
   },
+
+  dayMain: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+  },
+
+  ptInfo: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    marginTop: 5,
+  },
+
+  ptInfoText: {
+    fontSize: 11.5,
+    fontWeight: "600",
+    color: PASTEL.teal,
+  },
+
+  changeScheduleButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 4,
+    backgroundColor: PASTEL.teal,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderRadius: 10,
+    alignSelf: "center",
+  },
+
+  changeScheduleText: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: "#FFFFFF",
+  },
+  completedScheduleButton: {
+    backgroundColor: "#16A34A",
+    opacity: 1,
+  },
+
 });
+export default WorkoutExercisePlan;
