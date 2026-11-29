@@ -435,10 +435,10 @@ class BiomechanicalSquatAnalyzer:
         """Processes 2D/3D landmarks of 1 frame and updates squat state machine.
         pts_2d: (33, 2) or (33, 3) or (33, 4) array.
         """
-        w_span = max(1.0, float(np.max(pts_2d[:, 0]) - np.min(pts_2d[:, 0])))
         sh_w = abs(float(pts_2d[11, 0] - pts_2d[12, 0]))
         hp_w = abs(float(pts_2d[23, 0] - pts_2d[24, 0]))
-        is_front_view = (sh_w > 0.10 * w_span) and (hp_w > 0.045 * w_span)
+        torso_len = max(1.0, float(np.linalg.norm(pts_2d[11, :2] - pts_2d[23, :2]) + np.linalg.norm(pts_2d[12, :2] - pts_2d[24, :2])) / 2.0)
+        is_front_view = (sh_w / torso_len > 0.45) and (hp_w / torso_len > 0.25)
 
         # Baseline calibration from standing frames
         hip_y = float(pts_2d[23, 1] + pts_2d[24, 1]) / 2.0
@@ -661,7 +661,7 @@ class BiomechanicalSquatAnalyzer:
             elif self.state == "ASCENDING":
                 if torso_vert > self.current_rep["max_torso_lean_vert"]:
                     self.current_rep["max_torso_lean_vert"] = torso_vert
-                if knee_ang >= 145.0:
+                if knee_ang >= 140.0 or (knee_ang >= 118.0 and (knee_ang - self.current_rep["min_knee_angle"] >= 35.0)):
                     self.completed_reps += 1
                     self.current_rep["end_time"] = round(sec, 2)
                     self.current_rep["rep_number"] = self.completed_reps
@@ -722,9 +722,9 @@ class BiomechanicalSquatAnalyzer:
 
     def finalize(self, sec=0.0):
         """Flushes any rep in progress when the video ended prematurely."""
-        if self.state in ["ASCENDING", "BOTTOM"]:
+        if self.state == "ASCENDING" and (self.current_rep.get("min_knee_angle", 180.0) <= 95.0 or self.current_rep.get("max_descent", 0.0) >= 0.30):
             start_t = self.current_rep.get("start_time")
-            if start_t is not None and (sec - start_t >= 0.8):
+            if start_t is not None and (sec - start_t >= 1.2):
                 self.completed_reps += 1
                 self.current_rep["end_time"] = round(sec, 2)
                 self.current_rep["rep_number"] = self.completed_reps
@@ -821,7 +821,9 @@ def analyze_squat_video(video_path, out_video_path=None, report_path=None, engin
 
     if engine == "posenet":
         from core.pose_model import load_pose_model, infer_rgb, IMAGE_SIZE
-        custom_model_path = ROOT_DIR / "models" / "pose_custom.pt"
+        custom_model_path = ROOT_DIR / "models" / "pose_squat_v1.pt"
+        if not custom_model_path.is_file():
+            custom_model_path = ROOT_DIR / "models" / "pose_custom.pt"
         if not custom_model_path.is_file():
             raise FileNotFoundError(f"PoseNet model not found: {custom_model_path}")
         posenet_model = load_pose_model(str(custom_model_path), device="cpu")
@@ -1076,7 +1078,9 @@ def analyze_incline_press_video(video_path, out_video_path=None, report_path=Non
 
     if engine == "posenet":
         from core.pose_model import load_pose_model, infer_rgb, IMAGE_SIZE
-        custom_model_path = ROOT_DIR / "models" / "pose_custom.pt"
+        custom_model_path = ROOT_DIR / "models" / "pose_squat_v1.pt"
+        if not custom_model_path.is_file():
+            custom_model_path = ROOT_DIR / "models" / "pose_custom.pt"
         if not custom_model_path.is_file():
             raise FileNotFoundError(f"PoseNet model not found: {custom_model_path}")
         posenet_model = load_pose_model(str(custom_model_path), device="cpu")

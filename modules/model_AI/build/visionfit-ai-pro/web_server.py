@@ -60,7 +60,9 @@ def get_pose_model():
     """Load the locally trained PoseNet. Falls back gracefully across available checkpoints."""
     global _POSE_MODEL
     if _POSE_MODEL is None:
-        pose_path = MODELS_DIR / 'pose_custom.pt'
+        pose_path = MODELS_DIR / 'pose_squat_v1.pt'
+        if not pose_path.is_file():
+            pose_path = MODELS_DIR / 'pose_custom.pt'
         if not pose_path.is_file():
             for alt in ['pose_v2.pt', 'pose_debug.pt', 'pose_debug_91.pt']:
                 if (MODELS_DIR / alt).is_file():
