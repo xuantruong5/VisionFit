@@ -818,15 +818,26 @@ def analyze_squat_video(video_path, out_video_path=None, report_path=None, engin
     # Setup inference engine
     posenet_model = None
     mp_detector = None
+    loaded_model_path = None
+    loaded_model_sha256 = None
 
     if engine == "posenet":
         from core.pose_model import load_pose_model, infer_rgb, IMAGE_SIZE
-        custom_model_path = ROOT_DIR / "models" / "pose_squat_v1.pt"
-        if not custom_model_path.is_file():
-            custom_model_path = ROOT_DIR / "models" / "pose_custom.pt"
+        import hashlib
+        if model_asset_path is not None and Path(model_asset_path).is_file():
+            custom_model_path = Path(model_asset_path)
+        else:
+            custom_model_path = ROOT_DIR / "models" / "pose_squat_v1.pt"
+            if not custom_model_path.is_file():
+                custom_model_path = ROOT_DIR / "models" / "pose_custom.pt"
         if not custom_model_path.is_file():
             raise FileNotFoundError(f"PoseNet model not found: {custom_model_path}")
         posenet_model = load_pose_model(str(custom_model_path), device="cpu")
+        loaded_model_path = str(custom_model_path)
+        try:
+            loaded_model_sha256 = hashlib.sha256(custom_model_path.read_bytes()).hexdigest()[:16]
+        except Exception:
+            loaded_model_sha256 = "unknown"
     else:
         import mediapipe as mp
         if model_asset_path is None:
@@ -839,6 +850,7 @@ def analyze_squat_video(video_path, out_video_path=None, report_path=None, engin
             num_poses=1,
         )
         mp_detector = mp.tasks.vision.PoseLandmarker.create_from_options(options)
+        loaded_model_path = str(model_asset_path)
 
     frame_idx = 0
     try:
@@ -979,6 +991,8 @@ def analyze_squat_video(video_path, out_video_path=None, report_path=None, engin
         "video": video_path.name,
         "ai_engine": "VisionFit PoseNet (100% Local Self-Trained PyTorch)" if engine == "posenet" else "MediaPipe Pose Landmarker (Baseline)",
         "engine_type": engine,
+        "model_path": loaded_model_path,
+        "model_sha256": loaded_model_sha256,
         "total_reps_counted": analyzer.completed_reps,
         "good_reps_count": sum(1 for r in analyzer.reps_data if r["status"] == "GOOD_FORM"),
         "bad_reps_count": sum(1 for r in analyzer.reps_data if r["status"] == "BAD_FORM"),
@@ -1075,15 +1089,26 @@ def analyze_incline_press_video(video_path, out_video_path=None, report_path=Non
 
     posenet_model = None
     mp_detector = None
+    loaded_model_path = None
+    loaded_model_sha256 = None
 
     if engine == "posenet":
         from core.pose_model import load_pose_model, infer_rgb, IMAGE_SIZE
-        custom_model_path = ROOT_DIR / "models" / "pose_squat_v1.pt"
-        if not custom_model_path.is_file():
-            custom_model_path = ROOT_DIR / "models" / "pose_custom.pt"
+        import hashlib
+        if model_asset_path is not None and Path(model_asset_path).is_file():
+            custom_model_path = Path(model_asset_path)
+        else:
+            custom_model_path = ROOT_DIR / "models" / "pose_squat_v1.pt"
+            if not custom_model_path.is_file():
+                custom_model_path = ROOT_DIR / "models" / "pose_custom.pt"
         if not custom_model_path.is_file():
             raise FileNotFoundError(f"PoseNet model not found: {custom_model_path}")
         posenet_model = load_pose_model(str(custom_model_path), device="cpu")
+        loaded_model_path = str(custom_model_path)
+        try:
+            loaded_model_sha256 = hashlib.sha256(custom_model_path.read_bytes()).hexdigest()[:16]
+        except Exception:
+            loaded_model_sha256 = "unknown"
     else:
         import mediapipe as mp
         if model_asset_path is None:
@@ -1096,6 +1121,7 @@ def analyze_incline_press_video(video_path, out_video_path=None, report_path=Non
             num_poses=1,
         )
         mp_detector = mp.tasks.vision.PoseLandmarker.create_from_options(options)
+        loaded_model_path = str(model_asset_path)
 
     frame_idx = 0
     try:
@@ -1233,6 +1259,8 @@ def analyze_incline_press_video(video_path, out_video_path=None, report_path=Non
         "exercise_vn": "Nằm ghế dốc đẩy tạ đôi (Ngực trên)",
         "ai_engine": "VisionFit PoseNet (100% Local Self-Trained PyTorch)" if engine == "posenet" else "MediaPipe Pose Landmarker (Baseline)",
         "engine_type": engine,
+        "model_path": loaded_model_path,
+        "model_sha256": loaded_model_sha256,
         "total_reps_counted": analyzer.completed_reps,
         "good_reps_count": sum(1 for r in analyzer.reps_data if r["status"] == "GOOD_FORM"),
         "bad_reps_count": sum(1 for r in analyzer.reps_data if r["status"] == "BAD_FORM"),

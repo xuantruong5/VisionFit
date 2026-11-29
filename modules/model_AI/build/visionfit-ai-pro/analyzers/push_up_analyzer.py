@@ -397,23 +397,39 @@ def analyze_push_up_video(video_path, out_video_path=None, report_path=None, eng
     # Setup inference engine
     posenet_model = None
     mp_detector = None
+    loaded_model_path = None
+    loaded_model_sha256 = None
 
     if engine == "posenet":
         from core.pose_model import load_pose_model, infer_rgb, IMAGE_SIZE
-        custom_model_path = ROOT_DIR / "models" / "pose_custom.pt"
+        import hashlib
+        if model_asset_path is not None and Path(model_asset_path).is_file():
+            custom_model_path = Path(model_asset_path)
+        else:
+            custom_model_path = ROOT_DIR / "models" / "pose_pushup.pt"
+            if not custom_model_path.is_file():
+                custom_model_path = ROOT_DIR / "models" / "pose_custom.pt"
         if not custom_model_path.is_file():
             raise FileNotFoundError(f"PoseNet model not found: {custom_model_path}")
         posenet_model = load_pose_model(str(custom_model_path), device="cpu")
+        loaded_model_path = str(custom_model_path)
+        try:
+            loaded_model_sha256 = hashlib.sha256(custom_model_path.read_bytes()).hexdigest()[:16]
+        except Exception:
+            loaded_model_sha256 = "unknown"
     else:
         import mediapipe as mp
         if model_asset_path is None:
             model_asset_path = ROOT_DIR / "models" / "mediapipe" / "pose_landmarker_full.task"
+        if not Path(model_asset_path).is_file():
+            raise FileNotFoundError(f"MediaPipe task file not found: {model_asset_path}")
         options = mp.tasks.vision.PoseLandmarkerOptions(
             base_options=mp.tasks.BaseOptions(model_asset_path=str(model_asset_path)),
             running_mode=mp.tasks.vision.RunningMode.VIDEO,
             num_poses=1,
         )
         mp_detector = mp.tasks.vision.PoseLandmarker.create_from_options(options)
+        loaded_model_path = str(model_asset_path)
 
     frame_idx = 0
     try:
@@ -568,6 +584,9 @@ def analyze_push_up_video(video_path, out_video_path=None, report_path=None, eng
         "status": "ok",
         "exercise": "push_up",
         "video": video_path.name,
+        "engine_type": engine,
+        "model_path": loaded_model_path,
+        "model_sha256": loaded_model_sha256,
         "video_duration_sec": round(frame_idx / fps, 2),
         "total_frames": frame_idx,
         "total_reps_counted": tot,

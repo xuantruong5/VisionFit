@@ -2,7 +2,11 @@
   {
     "subject": "person_10",
     "view_angle": "Side (Ngang 90°)",
-    "true_form": "Chuẩn PT (5 Reps chuẩn)",
+    "true_form": "Chuẩn PT (5 Reps)",
+    "movement_cycles": 5,
+    "completed_reps": 5,
+    "valid_reps": 5,
+    "notes": "5 rep hoàn chỉnh biên độ, gối 62°-84°, thân 35°-40°",
     "is_side_view": true,
     "mediapipe_reps": {
       "total": 5,
@@ -21,7 +25,11 @@
   {
     "subject": "person_11 (Held-out Test)",
     "view_angle": "Side (Ngang 90°)",
-    "true_form": "Chuẩn PT (3 Reps chuẩn - Người mới)",
+    "true_form": "Chuẩn PT (3 Reps - Người mới)",
+    "movement_cycles": 3,
+    "completed_reps": 3,
+    "valid_reps": 3,
+    "notes": "3 rep hoàn chỉnh biên độ, người kiểm thử độc lập ngoài tập train",
     "is_side_view": true,
     "mediapipe_reps": {
       "total": 3,
@@ -41,6 +49,10 @@
     "subject": "person_12",
     "view_angle": "45° Oblique (Góc chéo)",
     "true_form": "Chuẩn PT (14 Reps)",
+    "movement_cycles": 14,
+    "completed_reps": 14,
+    "valid_reps": 14,
+    "notes": "14 rep liên tục góc chéo 45°",
     "is_side_view": false,
     "mediapipe_reps": {
       "total": 14,
@@ -59,7 +71,11 @@
   {
     "subject": "squatnuw",
     "view_angle": "Side (Ngang 90°)",
-    "true_form": "Pulse Squat (Nhấp sâu 70°-85°, không đứng thẳng)",
+    "true_form": "Pulse Squat (Nhấp sâu 70°-85°, thiếu Lockout)",
+    "movement_cycles": 3,
+    "completed_reps": 3,
+    "valid_reps": 0,
+    "notes": "3 chu kỳ nhấp sâu liên tục, không đứng thẳng khóa khớp gối (>145°)",
     "is_side_view": true,
     "mediapipe_reps": {
       "total": 3,
@@ -79,6 +95,10 @@
     "subject": "suqtanam (Held-out Test)",
     "view_angle": "Front (Chính diện)",
     "true_form": "Nam chuẩn (2 Reps)",
+    "movement_cycles": 2,
+    "completed_reps": 2,
+    "valid_reps": 2,
+    "notes": "2 rep chính diện, người kiểm thử độc lập ngoài tập train",
     "is_side_view": false,
     "mediapipe_reps": {
       "total": 2,
@@ -98,6 +118,10 @@
     "subject": "squatsai",
     "view_angle": "Front (Chính diện)",
     "true_form": "Lỗi Chụm gối Valgus (3 Reps)",
+    "movement_cycles": 3,
+    "completed_reps": 3,
+    "valid_reps": 0,
+    "notes": "3 rep có lỗi chụm gối Valgus (tỷ lệ gối/cổ chân 58% < 88%)",
     "is_side_view": false,
     "mediapipe_reps": {
       "total": 3,
@@ -117,6 +141,10 @@
     "subject": "person_13",
     "view_angle": "45° Oblique (Góc chéo)",
     "true_form": "Lỗi Chụm gối Valgus (2 Reps)",
+    "movement_cycles": 2,
+    "completed_reps": 2,
+    "valid_reps": 0,
+    "notes": "2 rep có lỗi chụm gối Valgus (tỷ lệ 80% < 88%)",
     "is_side_view": false,
     "mediapipe_reps": {
       "total": 2,
@@ -136,6 +164,10 @@
     "subject": "person_14",
     "view_angle": "Side (Ngang 90°)",
     "true_form": "Lỗi Hạ quá nông (0 Reps đạt chuẩn)",
+    "movement_cycles": 0,
+    "completed_reps": 0,
+    "valid_reps": 0,
+    "notes": "Người tập chỉ nhún nhẹ, không đạt độ sâu Rep",
     "is_side_view": true,
     "mediapipe_reps": {
       "total": 0,
