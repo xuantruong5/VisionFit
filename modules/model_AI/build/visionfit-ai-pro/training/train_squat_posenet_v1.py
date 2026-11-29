@@ -414,10 +414,18 @@ def train_squat_posenet(mode="scratch", weights_path=None, use_bone_loss=True,
     else:
         print(f"[PROTECTED] Production model pose_custom.pt is NOT overwritten (pass --promote to deploy).")
 
-    # Save Benchmark JSON
+    # Save Benchmark JSON (Metrics, splits and lineage ONLY - NEVER dump raw weight tensors into JSON)
+    clean_report = {
+        "model_name": checkpoint_payload["model_name"],
+        "training_lineage": checkpoint_payload["training_lineage"],
+        "dataset_splits": checkpoint_payload["dataset_splits"],
+        "hyperparameters": checkpoint_payload["hyperparameters"],
+        "validation_metrics": best_val_stats,
+        "test_metrics": test_res,
+    }
     OUT_REPORT.parent.mkdir(parents=True, exist_ok=True)
     with open(OUT_REPORT, "w", encoding="utf-8") as f:
-        json.dump(checkpoint_payload, f, indent=2, ensure_ascii=False, default=str)
+        json.dump(clean_report, f, indent=2, ensure_ascii=False)
     print(f"[SAVED BENCHMARK REPORT] -> {OUT_REPORT}")
 
     # Generate Visual Preview Grid on Test Subjects
