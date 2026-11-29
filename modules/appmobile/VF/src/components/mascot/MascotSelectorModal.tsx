@@ -22,7 +22,7 @@ import {
 } from './mascotProgression';
 import { getMascotImage } from './mascotImages';
 import { MascotVectorRig } from './MascotVectorRig';
-import { triggerMascotState, triggerDrinkWater, mascotEmitter, MASCOT_EVENTS } from './mascotEvents';
+import { triggerDrinkWater, mascotEmitter, MASCOT_EVENTS } from './mascotEvents';
 import { notificationEmitter } from '../../general/notification';
 import { COLORS, SHADOWS } from '../../general/theme';
 
@@ -153,71 +153,35 @@ export const MascotSelectorModal: React.FC<MascotSelectorModalProps> = ({
 
           {/* TAB SWITCHER */}
           <View style={styles.tabBar}>
-            <TouchableOpacity
-              style={[styles.tabItem, activeTab === 'selector' && styles.tabItemActive]}
-              onPress={() => setActiveTab('selector')}
-              activeOpacity={0.8}
-            >
-              <Ionicons
-                name="paw"
-                size={16}
-                color={activeTab === 'selector' ? COLORS.primary : COLORS.textMuted}
-              />
-              <Text
-                style={[
-                  styles.tabItemText,
-                  activeTab === 'selector' && styles.tabItemTextActive,
-                ]}
-              >
-                Linh Vật
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.tabItem, activeTab === 'evolution' && styles.tabItemActive]}
-              onPress={() => setActiveTab('evolution')}
-              activeOpacity={0.8}
-            >
-              <Ionicons
-                name="trophy"
-                size={16}
-                color={activeTab === 'evolution' ? '#D97706' : COLORS.textMuted}
-              />
-              <Text
-                style={[
-                  styles.tabItemText,
-                  activeTab === 'evolution' && styles.tabItemTextActive,
-                ]}
-              >
-                Tiến Hóa
-              </Text>
-              <View style={styles.pillBadge}>
-                <Text style={styles.pillBadgeText}>Cấp {currentStageIndex + 1}</Text>
-              </View>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.tabItem, activeTab === 'lab' && styles.tabItemActive]}
-              onPress={() => setActiveTab('lab')}
-              activeOpacity={0.8}
-            >
-              <Ionicons
-                name="flask"
-                size={16}
-                color={activeTab === 'lab' ? '#7C3AED' : COLORS.textMuted}
-              />
-              <Text
-                style={[
-                  styles.tabItemText,
-                  activeTab === 'lab' && [styles.tabItemTextActive, { color: '#7C3AED' }],
-                ]}
-              >
-                Mascot Lab
-              </Text>
-              <View style={[styles.pillBadge, { backgroundColor: '#EDE9FE' }]}>
-                <Text style={[styles.pillBadgeText, { color: '#7C3AED' }]}>{ALL_MASCOT_STATES.length} States</Text>
-              </View>
-            </TouchableOpacity>
+            {(
+              [
+                { key: 'selector', icon: 'paw', label: 'Linh Vật', color: COLORS.primary },
+                { key: 'evolution', icon: 'trophy', label: 'Tiến Hóa', color: '#D97706' },
+                { key: 'lab', icon: 'flask', label: 'Lab', color: '#7C3AED' },
+              ] as const
+            ).map((tab) => {
+              const isActive = activeTab === tab.key;
+              return (
+                <TouchableOpacity
+                  key={tab.key}
+                  style={[styles.tabItem, isActive && styles.tabItemActive]}
+                  onPress={() => setActiveTab(tab.key)}
+                  activeOpacity={0.8}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: isActive }}
+                >
+                  <Ionicons name={tab.icon} size={14} color={isActive ? tab.color : COLORS.textMuted} />
+                  <Text
+                    style={[styles.tabItemText, isActive && [styles.tabItemTextActive, { color: tab.color }]]}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.85}
+                  >
+                    {tab.label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
           </View>
 
           {/* NỘI DUNG TAB 1: CHỌN LINH VẬT */}
@@ -477,7 +441,7 @@ export const MascotSelectorModal: React.FC<MascotSelectorModalProps> = ({
                       <View style={styles.conditionTag}>
                         <Ionicons name="time-outline" size={12} color={COLORS.primary} />
                         <Text style={styles.conditionTagText}>
-                          Yêu cầu: {item.requiredMonths} ({item.requiredDays} ngày)
+                          Yêu cầu: {item.requiredMonths}
                         </Text>
                       </View>
 
@@ -487,9 +451,12 @@ export const MascotSelectorModal: React.FC<MascotSelectorModalProps> = ({
                 );
               })}
 
-              {/* THANH CÔNG CỤ THỬ NGHIỆM / TEST NHANH */}
+              {/* THANH CÔNG CỤ THỬ NGHIỆM / TEST NHANH
+                  Chỉ hiện ở bản debug (__DEV__ = true khi chạy qua Metro) để demo cơ chế cấp độ.
+                  Bản release cho người dùng KHÔNG có, vì các nút này bỏ qua điều kiện số ngày tập. */}
+              {__DEV__ && (
               <View style={styles.demoSection}>
-                <Text style={styles.demoTitle}>🧪 Trải Nghiệm Thử Cơ Chế Cấp Độ & Kỷ Luật:</Text>
+                <Text style={styles.demoTitle}>🧪 Trải Nghiệm Thử Cơ Chế Cấp Độ (chỉ bản debug):</Text>
                 <View style={styles.demoBtnRow}>
                   <TouchableOpacity
                     style={styles.demoBtn}
@@ -497,7 +464,9 @@ export const MascotSelectorModal: React.FC<MascotSelectorModalProps> = ({
                     activeOpacity={0.8}
                   >
                     <Ionicons name="add-circle" size={14} color="#FFFFFF" />
-                    <Text style={styles.demoBtnText}>+1 Ngày tập</Text>
+                    <Text style={styles.demoBtnText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
+                      +1 ngày
+                    </Text>
                   </TouchableOpacity>
 
                   <TouchableOpacity
@@ -506,7 +475,9 @@ export const MascotSelectorModal: React.FC<MascotSelectorModalProps> = ({
                     activeOpacity={0.8}
                   >
                     <Ionicons name="flash" size={14} color="#FFFFFF" />
-                    <Text style={styles.demoBtnText}>Lên Cấp 2 (30 ngày)</Text>
+                    <Text style={styles.demoBtnText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
+                      Lên Cấp 2
+                    </Text>
                   </TouchableOpacity>
 
                   <TouchableOpacity
@@ -515,7 +486,9 @@ export const MascotSelectorModal: React.FC<MascotSelectorModalProps> = ({
                     activeOpacity={0.8}
                   >
                     <Ionicons name="trophy" size={14} color="#FFFFFF" />
-                    <Text style={styles.demoBtnText}>Lên Cấp 4 (90 ngày)</Text>
+                    <Text style={styles.demoBtnText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
+                      Lên Cấp 4
+                    </Text>
                   </TouchableOpacity>
                 </View>
 
@@ -544,6 +517,7 @@ export const MascotSelectorModal: React.FC<MascotSelectorModalProps> = ({
                   </Text>
                 </TouchableOpacity>
               </View>
+              )}
             </ScrollView>
           )}
 
@@ -583,26 +557,14 @@ export const MascotSelectorModal: React.FC<MascotSelectorModalProps> = ({
                   />
                 </View>
 
-                {/* NÚT ÁP DỤNG RA LINH VẬT NGOÀI MÀN HÌNH CHÍNH */}
-                <TouchableOpacity
-                  style={styles.applyBtn}
-                  onPress={async () => {
-                    await setStoredSpecies(selected);
-                    triggerMascotState(labState);
-                    mascotEmitter.emit(MASCOT_EVENTS.SET_SPECIES, selected);
-                    mascotEmitter.emit(MASCOT_EVENTS.SET_STAGE, labStage);
-                    onSelect(selected);
-                    if (onStageChange) onStageChange(labStage);
-                    Alert.alert(
-                      'Đã Áp Dụng! ✨',
-                      `Linh vật ${selected === 'bear' ? 'Gấu' : 'Mèo'} (${labStage}) đã được chuyển sang trạng thái "${labState}" trên màn hình chính.`
-                    );
-                  }}
-                  activeOpacity={0.85}
-                >
-                  <Ionicons name="sparkles" size={16} color="#FFFFFF" />
-                  <Text style={styles.applyBtnText}>Áp Dụng Ra Màn Hình Chính</Text>
-                </TouchableOpacity>
+                {/* Lab chỉ để XEM TRƯỚC: không cho áp cấp ra màn hình chính,
+                    vì cấp tiến hóa phải mở khóa theo số ngày tập (30 / 60 / 90 ngày) */}
+                <View style={styles.labPreviewNote}>
+                  <Ionicons name="lock-closed" size={13} color={COLORS.textMuted} />
+                  <Text style={styles.labPreviewNoteText}>
+                    Chỉ xem trước. Cấp tiến hóa mở khóa theo số ngày tập (30 / 60 / 90 ngày).
+                  </Text>
+                </View>
               </View>
 
               {/* 1. CHỌN NHÂN VẬT */}
@@ -805,30 +767,40 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  // Thanh chuyển tab gọn dạng segmented: 3 ô bằng nhau, 1 dòng, ô đang chọn nổi lên
   tabBar: {
     flexDirection: 'row',
-    paddingHorizontal: 20,
-    paddingBottom: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: '#EEF4F6',
-    gap: 10,
+    marginHorizontal: 20,
+    marginBottom: 10,
+    padding: 3,
+    borderRadius: 12,
+    backgroundColor: '#F1F6F7',
+    gap: 3,
   },
   tabItem: {
     flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 9,
-    borderRadius: 14,
-    backgroundColor: '#F5F9F9',
-    gap: 6,
+    gap: 5,
+    paddingVertical: 6,
+    paddingHorizontal: 4,
+    borderRadius: 9,
+    borderWidth: 1,
+    borderColor: 'transparent',
   },
   tabItemActive: {
-    backgroundColor: '#E4F2F4',
-    borderWidth: 1.5,
-    borderColor: COLORS.primary,
+    backgroundColor: '#FFFFFF',
+    borderColor: '#E2ECEF',
+    shadowColor: '#0F5468',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 4,
+    elevation: 2,
   },
   tabItemText: {
+    flexShrink: 1,
     fontSize: 12.5,
     fontWeight: '600',
     color: COLORS.textMuted,
@@ -1303,22 +1275,22 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginVertical: 4,
   },
-  applyBtn: {
+  labPreviewNote: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: COLORS.primary,
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    borderRadius: 14,
     gap: 6,
-    marginTop: 12,
+    marginTop: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderRadius: 10,
+    backgroundColor: '#F1F6F7',
     width: '100%',
   },
-  applyBtnText: {
-    color: '#FFFFFF',
-    fontSize: 12.5,
-    fontWeight: '800',
+  labPreviewNoteText: {
+    flex: 1,
+    color: COLORS.textMuted,
+    fontSize: 11.5,
+    fontWeight: '600',
   },
   labSection: {
     marginBottom: 16,
