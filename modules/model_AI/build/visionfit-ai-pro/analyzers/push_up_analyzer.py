@@ -248,7 +248,7 @@ class BiomechanicalPushUpAnalyzer:
                         else:
                             errors.append(f"Nhô mông quá cao ({min_s:.1f}° < {self.spine_min:.0f}°: Lỗi Pike Hips)")
                             tips.append("Hạ hông xuống thẳng hàng với vai và gót chân, siết core để tạo thành mặt phẳng nghiêng chuẩn plank!")
-                    elif max_sag > 0.038:
+                    elif max_sag > 0.075 and min_s < 170.0:
                         errors.append(f"Võng lưng / Lỏng core ({min_s:.1f}°: Thân người không khóa thẳng)")
                         tips.append("Gồng chặt cơ bụng và siết cơ mông để tránh võng thắt lưng gây áp lực cột sống!")
 
@@ -317,7 +317,7 @@ class BiomechanicalPushUpAnalyzer:
                     else:
                         errors.append(f"Nhô mông quá cao ({min_s:.1f}° < {self.spine_min:.0f}°: Lỗi Pike Hips)")
                         tips.append("Hạ mông xuống thẳng hàng với vai và gót chân, siết core để giữ trục thẳng.")
-                elif max_sag > 0.038:
+                elif max_sag > 0.075 and min_s < 170.0:
                     errors.append(f"Võng lưng / Lỏng core ({min_s:.1f}°: Thân người không khóa thẳng)")
                     tips.append("Gồng chặt bụng tránh võng thắt lưng.")
 

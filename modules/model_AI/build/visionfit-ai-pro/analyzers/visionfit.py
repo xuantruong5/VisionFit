@@ -438,7 +438,10 @@ class BiomechanicalSquatAnalyzer:
         sh_w = abs(float(pts_2d[11, 0] - pts_2d[12, 0]))
         hp_w = abs(float(pts_2d[23, 0] - pts_2d[24, 0]))
         torso_len = max(1.0, float(np.linalg.norm(pts_2d[11, :2] - pts_2d[23, :2]) + np.linalg.norm(pts_2d[12, :2] - pts_2d[24, :2])) / 2.0)
-        is_front_view = (sh_w / torso_len > 0.15) and (hp_w / torso_len > 0.10)
+        has_z = pts_2d.shape[-1] >= 3
+        hp_z = abs(float(pts_2d[23, 2] - pts_2d[24, 2])) if has_z else 0.0
+        # True Front view requires shoulders and hips directly facing camera with minimal lateral depth offset
+        is_front_view = (sh_w / torso_len > 0.45) and (hp_w / torso_len > 0.25) and (hp_z < 0.15 if has_z else True)
 
         # Baseline calibration from standing frames
         hip_y = float(pts_2d[23, 1] + pts_2d[24, 1]) / 2.0
