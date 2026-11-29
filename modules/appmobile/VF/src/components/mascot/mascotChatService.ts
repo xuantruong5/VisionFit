@@ -1,5 +1,22 @@
-import apiFitlife, { API_CONFIG, formatConnectionErrorMessage } from '../../general/api';
+import apiFitlife, { BASE_URL } from '../../general/api';
 import { MascotSpecies, ChatAction } from './types';
+
+/**
+ * Câu báo lỗi kết nối hiển thị trong khung chat (kèm địa chỉ máy chủ đang dùng để dễ kiểm tra).
+ * Địa chỉ lấy từ dòng `BASE_URL` trong src/general/api.tsx.
+ */
+export const formatChatConnectionError = (err: any): string => {
+  const code = String(err?.code || '').toUpperCase();
+  const msg = String(err?.message || '').toLowerCase();
+
+  if (code === 'ECONNABORTED' || msg.includes('timeout')) {
+    return `Kết nối tới máy chủ (${BASE_URL}) bị quá thời gian chờ. Vui lòng kiểm tra mạng hoặc trạng thái backend rồi bấm thử lại.`;
+  }
+  if (code === 'ERR_NETWORK' || code === 'ECONNREFUSED' || msg.includes('network error')) {
+    return `Không thể kết nối tới máy chủ VisionFit tại ${BASE_URL}. Hãy kiểm tra kết nối mạng, backend đã chạy chưa, và dòng BASE_URL trong src/general/api.tsx rồi thử lại.`;
+  }
+  return `Mất kết nối tới máy chủ trợ lý AI (${BASE_URL}). Bạn vui lòng kiểm tra mạng rồi bấm thử lại nhé!`;
+};
 
 const ALLOWED_ACTION_TYPES = new Set([
   'NAVIGATE_WORKOUT',
@@ -159,7 +176,7 @@ export const getAIResponse = async (
     if (timedOut || err?.code === 'ECONNABORTED') {
       return {
         ok: false,
-        answer: formatConnectionErrorMessage({ code: 'ECONNABORTED' }, API_CONFIG),
+        answer: formatChatConnectionError({ code: 'ECONNABORTED' }),
         intent: 'service_error',
         emotion: 'apologetic',
         action: null,
@@ -200,7 +217,7 @@ export const getAIResponse = async (
 
     return {
       ok: false,
-      answer: formatConnectionErrorMessage(err, API_CONFIG),
+      answer: formatChatConnectionError(err),
       intent: 'service_error',
       emotion: 'apologetic',
       action: null,
