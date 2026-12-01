@@ -20,7 +20,19 @@ def test_default_engine_is_mediapipe_and_labels_are_honest():
     assert normalize_engine(None) == "mediapipe" and normalize_engine("garbage") == "mediapipe" and normalize_engine("PoseNet") == "posenet"
     assert "MediaPipe" in engine_label("mediapipe") and "PoseNet" not in engine_label("mediapipe")
     assert "PoseNet" in engine_label("posenet") and "Research" in engine_label("posenet")
-    assert set(ENGINE_LABELS) == {"mediapipe", "posenet"}
+    assert set(ENGINE_LABELS) == {"mediapipe", "posenet", "yolo_pose"}
+    assert normalize_engine("YOLO_Pose") == "yolo_pose" and "YOLOv8" in engine_label("yolo_pose")
+
+
+def test_coco17_to_mp33_mapping_and_synthesis():
+    from core.pose_engines import coco17_to_mp33
+    xy = np.arange(34, dtype=np.float32).reshape(17, 2) * 10
+    conf = np.linspace(0.1, 0.9, 17).astype(np.float32)
+    p = coco17_to_mp33(xy, conf)
+    assert p.shape == (33, 4) and p.dtype == np.float32
+    for c, m in {5: 11, 6: 12, 7: 13, 9: 15, 11: 23, 13: 25, 15: 27, 16: 28}.items():
+        assert np.allclose(p[m, :2], xy[c]) and np.isclose(p[m, 3], conf[c])     # native joints are copied verbatim
+    assert np.allclose(p[29], p[27]) and np.allclose(p[32], p[28]) and np.allclose(p[19], p[15])   # synthesised from ankle / wrist
 
 
 def test_analyzers_default_to_mediapipe():

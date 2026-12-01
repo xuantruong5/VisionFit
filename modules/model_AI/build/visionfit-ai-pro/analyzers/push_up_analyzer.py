@@ -420,6 +420,11 @@ def analyze_push_up_video(video_path, out_video_path=None, report_path=None, eng
             loaded_model_sha256 = hashlib.sha256(custom_model_path.read_bytes()).hexdigest()[:16]
         except Exception:
             loaded_model_sha256 = "unknown"
+    elif engine == "yolo_pose":
+        from core.pose_engines import YoloPoseEngine
+        yolo_eng = YoloPoseEngine(weights=model_asset_path if (model_asset_path and str(model_asset_path).endswith(".pt")) else None)
+        loaded_model_path = yolo_eng.checkpoint["path"]
+        loaded_model_sha256 = yolo_eng.checkpoint["sha256"]
     else:
         import mediapipe as mp
         if model_asset_path is None:
@@ -462,6 +467,8 @@ def analyze_push_up_video(video_path, out_video_path=None, report_path=None, eng
                     lx = (raw_pts[i, 0] * IMAGE_SIZE - left) / nw
                     ly = (raw_pts[i, 1] * IMAGE_SIZE - top) / nh
                     pts[i] = [lx * w, ly * h, raw_pts[i, 2], raw_pts[i, 3]]
+            elif engine == "yolo_pose":
+                pts = yolo_eng.detect(rgb)
             else:
                 import mediapipe as mp
                 mp_img = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)

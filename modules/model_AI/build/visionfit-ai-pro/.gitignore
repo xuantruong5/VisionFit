@@ -12,6 +12,7 @@ models/*.pt
 !models/pose_debug_91.pt
 !models/pose_squat_v1.pt
 !models/pose_unified_v1.pt
+!models/pose_yolo_v4b_candidate.pt
 
 !reports/.gitkeep
 data/frames/
@@ -43,3 +44,8 @@ reports/**/*.mp4
 *.log
 logs/
 
+
+# YOLO-Pose v4 research dataset / training runs (regenerable)
+data/yolo_pose_gym/
+models/_dl/
+runs/

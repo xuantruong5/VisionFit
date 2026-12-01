@@ -95,7 +95,7 @@ def run_one(args):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--engine", default="mediapipe", choices=["mediapipe", "posenet"])
+    ap.add_argument("--engine", default="mediapipe", choices=["mediapipe", "posenet", "yolo_pose"])
     ap.add_argument("--all", action="store_true"); ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("videos", nargs="*")
     a = ap.parse_args()

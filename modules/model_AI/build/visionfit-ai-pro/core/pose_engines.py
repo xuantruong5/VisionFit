@@ -1,7 +1,7 @@
 """Pose-sensor engines shared by Live Workout and offline video analysis.
 
 VisionFit runs a HYBRID pipeline:
-    camera/video -> pose sensor (MediaPipe Pose by default | VisionFit PoseNet as a research option)
+    camera/video -> pose sensor (MediaPipe Pose by default | VisionFit PoseNet / YOLOv8-Pose v4 as research options)
                  -> 33 keypoints -> Python biomechanical analyzers (FSM, NASM / PT Truong Thai Luu rules)
                  -> VisionFit self-trained AI (ActionNet: which exercise, FormNet: form confidence) -> feedback + UI
 
@@ -14,15 +14,17 @@ a new detector must be created whenever the clip changes or loops (the timeline 
 import numpy as np
 
 ROOT_TASK = None  # resolved lazily
-ENGINES = ("mediapipe", "posenet")
+ENGINES = ("mediapipe", "posenet", "yolo_pose")
 DEFAULT_ENGINE = "mediapipe"
 ENGINE_LABELS = {
     "mediapipe": "MediaPipe Pose + VisionFit AI",
     "posenet": "PoseNet Self-Trained (Research) + VisionFit AI",
+    "yolo_pose": "YOLOv8-Pose VisionFit (v4 Fine-tuned, PyTorch) + VisionFit AI",
 }
 ENGINE_BADGES = {
     "mediapipe": "Bắt khớp: MediaPipe Pose (Google) · AI tự huấn luyện: ActionNet + FormNet",
     "posenet": "Bắt khớp: PoseNet tự huấn luyện (chế độ nghiên cứu) · AI: ActionNet + FormNet",
+    "yolo_pose": "Bắt khớp: YOLOv8-Pose VisionFit v4 (PyTorch, fine-tune từ dữ liệu gym · nghiên cứu) · AI: ActionNet + FormNet",
 }
 
 
@@ -97,6 +99,60 @@ class PoseNetEngine:
         pass
 
 
+# COCO-17 -> MediaPipe-33 slot. Joints COCO does not have are SYNTHESISED from the nearest COCO joint (same pixel, same
+# confidence) so the (33,4) contract and ActionNet's feature layout stay intact. NASM / PT thresholds read only
+# shoulders, elbows, wrists, hips, knees, ankles (11-16, 23-28), all native COCO joints; 17-22 / 29-32 are display-only.
+COCO_TO_MP = {0: 0, 1: 2, 2: 5, 3: 7, 4: 8, 5: 11, 6: 12, 7: 13, 8: 14, 9: 15, 10: 16, 11: 23, 12: 24, 13: 25, 14: 26,
+              15: 27, 16: 28}
+MP_SYNTH_FROM = {1: 2, 3: 2, 4: 5, 6: 5, 9: 0, 10: 0,                      # inner/outer eyes <- eye, mouth <- nose
+                 17: 15, 19: 15, 21: 15, 18: 16, 20: 16, 22: 16,           # pinky/index/thumb <- wrist
+                 29: 27, 31: 27, 30: 28, 32: 28}                            # heel / foot-index <- ankle
+_YOLO_DEFAULT = "pose_yolo_v4b_candidate.pt"
+
+
+def coco17_to_mp33(xy, conf):
+    """xy (17,2) px, conf (17,) -> (33,4) float32 [x,y,z=0,vis]."""
+    pts = np.zeros((33, 4), dtype=np.float32)
+    for c, m in COCO_TO_MP.items():
+        pts[m] = [xy[c, 0], xy[c, 1], 0.0, conf[c]]
+    for m, src in MP_SYNTH_FROM.items():
+        pts[m] = pts[src]
+    return pts
+
+
+class YoloPoseEngine:
+    """YOLOv8n-pose fine-tuned on VisionFit gym data. 100% PyTorch (ultralytics), no MediaPipe at runtime.
+    Stateless per frame (no timeline), so it is safe across clips / loops. weights: path | None -> models/pose_yolo_v4b_candidate.pt
+    (env VISIONFIT_YOLO_WEIGHTS overrides; used by the A/B to evaluate the original pretrained yolov8n-pose.pt)."""
+    name = "yolo_pose"
+
+    def __init__(self, weights=None, imgsz=416, conf=0.25, device="cpu"):
+        import os
+        from pathlib import Path
+        from threading import Lock
+        from ultralytics import YOLO
+        from core.checkpoints import MODELS_DIR, sha256_short
+        w = Path(weights or os.environ.get("VISIONFIT_YOLO_WEIGHTS") or (MODELS_DIR / _YOLO_DEFAULT))
+        if not w.is_file():
+            raise FileNotFoundError(f"YOLO-Pose weights not found: {w}")
+        self.model, self.imgsz, self.conf, self.device, self._lock = YOLO(str(w)), imgsz, conf, device, Lock()
+        self.checkpoint = {"path": str(w), "name": w.name, "sha256": sha256_short(w), "source": "yolo_pose"}
+
+    def detect(self, rgb, ts_ms=None):
+        bgr = np.ascontiguousarray(rgb[:, :, ::-1])                       # ultralytics expects BGR for ndarray input
+        with self._lock:
+            r = self.model.predict(bgr, imgsz=self.imgsz, conf=self.conf, device=self.device, verbose=False)[0]
+        if r.keypoints is None or r.boxes is None or len(r.boxes) == 0:
+            return None
+        b = r.boxes.xywh.cpu().numpy()
+        i = int(np.argmax(b[:, 2] * b[:, 3] * r.boxes.conf.cpu().numpy()))   # main subject = biggest confident person
+        return coco17_to_mp33(r.keypoints.xy[i].cpu().numpy(), r.keypoints.conf[i].cpu().numpy())
+
+    def close(self):
+        pass
+
+
+_YOLO_CACHE = {}
 _POSENET_CACHE = {}
 
 
@@ -104,6 +160,10 @@ def make_engine(name, exercise=None, mode="video"):
     name = normalize_engine(name)
     if name == "mediapipe":
         return MediaPipeEngine(mode=mode)
+    if name == "yolo_pose":
+        if "w" not in _YOLO_CACHE:                   # weights are heavy and stateless: share across sessions
+            _YOLO_CACHE["w"] = YoloPoseEngine()
+        return _YOLO_CACHE["w"]
     # PoseNet weights are heavy to load and stateless: share them across sessions
     key = exercise or "default"
     if key not in _POSENET_CACHE:

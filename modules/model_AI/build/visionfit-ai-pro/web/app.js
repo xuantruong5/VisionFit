@@ -79,7 +79,7 @@ const state = {
   cameraRunning: false,
   handsEnabled: false, // Default false for max 60 FPS gym tracking (toggleable)
   targetExercise: 'auto', // 'auto' | 'squat' | 'push_up' | 'lunge'
-  poseEngine: 'mediapipe',  // 'mediapipe' (default sensor) | 'posenet' (self-trained, research)
+  poseEngine: 'mediapipe',  // 'mediapipe' (default sensor) | 'posenet' | 'yolo_pose' (self-trained, research)
   liveEngine: null,
   liveSessionId: 'live-' + Math.random().toString(36).slice(2, 10), // one server-side Python FSM session per page
   liveResetPending: true,   // next /api/predict_pose call resets the server FSM (new video / loop / reset button)
@@ -772,7 +772,8 @@ let isPoseProcessing = false;
 
 const ENGINE_BADGES = {
   mediapipe: 'Bắt khớp: <b>MediaPipe Pose</b> · AI tự huấn luyện: <b>ActionNet + FormNet</b>',
-  posenet: 'Bắt khớp: <b>PoseNet tự huấn luyện (nghiên cứu)</b> · AI: <b>ActionNet + FormNet</b>'
+  posenet: 'Bắt khớp: <b>PoseNet tự huấn luyện (nghiên cứu)</b> · AI: <b>ActionNet + FormNet</b>',
+  yolo_pose: 'Bắt khớp: <b>YOLOv8-Pose VisionFit v4 (PyTorch, nghiên cứu)</b> · AI: <b>ActionNet + FormNet</b>'
 };
 function setEngineBadge(engine, label) {
   const b = document.getElementById('engineBadge');
@@ -2602,7 +2603,7 @@ function setupEventListeners() {
     poseEngineSelect.value = state.poseEngine;
     setEngineBadge(state.poseEngine);
     poseEngineSelect.addEventListener('change', (e) => {
-      state.poseEngine = e.target.value === 'posenet' ? 'posenet' : 'mediapipe';
+      state.poseEngine = ['posenet', 'yolo_pose'].includes(e.target.value) ? e.target.value : 'mediapipe';
       state.liveResetPending = true;            // new sensor => new detector + new FSM set on the server
       setEngineBadge(state.poseEngine);
     });

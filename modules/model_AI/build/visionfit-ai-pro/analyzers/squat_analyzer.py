@@ -825,6 +825,11 @@ def analyze_squat_video(video_path, out_video_path=None, report_path=None, engin
         if not custom_model_path.is_file():
             raise FileNotFoundError(f"PoseNet model not found: {custom_model_path}")
         posenet_model = load_pose_model(str(custom_model_path), device="cpu")
+    elif engine == "yolo_pose":
+        from core.pose_engines import YoloPoseEngine
+        yolo_eng = YoloPoseEngine(weights=model_asset_path if (model_asset_path and str(model_asset_path).endswith(".pt")) else None)
+        loaded_model_path = yolo_eng.checkpoint["path"]
+        loaded_model_sha256 = yolo_eng.checkpoint["sha256"]
     else:
         import mediapipe as mp
         if model_asset_path is None:
@@ -870,6 +875,8 @@ def analyze_squat_video(video_path, out_video_path=None, report_path=None, engin
                     lx = (raw_pts[i, 0] * IMAGE_SIZE - left) / nw
                     ly = (raw_pts[i, 1] * IMAGE_SIZE - top) / nh
                     pts[i] = [lx * w, ly * h, raw_pts[i, 2], raw_pts[i, 3]]
+            elif engine == "yolo_pose":
+                pts = yolo_eng.detect(rgb)
             else:
                 import mediapipe as mp
                 mp_img = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)
@@ -927,7 +934,7 @@ def analyze_squat_video(video_path, out_video_path=None, report_path=None, engin
                 # Top HUD Banner
                 cv2.rectangle(frame, (20, 20), (min(w - 20, 520), 160), (15, 15, 15), -1)
                 cv2.rectangle(frame, (20, 20), (min(w - 20, 520), 160), (0, 200, 255), 2)
-                engine_label = "100% POSENET (SELF-TRAINED)" if engine == "posenet" else "MEDIAPIPE BASELINE"
+                engine_label = {"posenet": "100% POSENET (SELF-TRAINED)", "yolo_pose": "YOLOV8-POSE VISIONFIT V4"}.get(engine, "MEDIAPIPE BASELINE")
                 cv2.putText(frame, f"VISIONFIT AI - {engine_label}", (35, 48), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (0, 200, 255), 2, cv2.LINE_AA)
 
                 # State & Reps
@@ -975,7 +982,7 @@ def analyze_squat_video(video_path, out_video_path=None, report_path=None, engin
 
     report = {
         "video": video_path.name,
-        "ai_engine": "VisionFit PoseNet (100% Local Self-Trained PyTorch)" if engine == "posenet" else "MediaPipe Pose Landmarker (Baseline)",
+        "ai_engine": {"posenet": "VisionFit PoseNet (100% Local Self-Trained PyTorch)", "yolo_pose": "YOLOv8-Pose VisionFit v4 (PyTorch)"}.get(engine, "MediaPipe Pose Landmarker (Baseline)"),
         "engine_type": engine,
         "total_reps_counted": analyzer.completed_reps,
         "good_reps_count": sum(1 for r in analyzer.reps_data if r["status"] == "GOOD_FORM"),
@@ -1080,6 +1087,11 @@ def analyze_incline_press_video(video_path, out_video_path=None, report_path=Non
         if not custom_model_path.is_file():
             raise FileNotFoundError(f"PoseNet model not found: {custom_model_path}")
         posenet_model = load_pose_model(str(custom_model_path), device="cpu")
+    elif engine == "yolo_pose":
+        from core.pose_engines import YoloPoseEngine
+        yolo_eng = YoloPoseEngine(weights=model_asset_path if (model_asset_path and str(model_asset_path).endswith(".pt")) else None)
+        loaded_model_path = yolo_eng.checkpoint["path"]
+        loaded_model_sha256 = yolo_eng.checkpoint["sha256"]
     else:
         import mediapipe as mp
         if model_asset_path is None:
@@ -1124,6 +1136,8 @@ def analyze_incline_press_video(video_path, out_video_path=None, report_path=Non
                     lx = (raw_pts[i, 0] * IMAGE_SIZE - left) / nw
                     ly = (raw_pts[i, 1] * IMAGE_SIZE - top) / nh
                     pts[i] = [lx * w, ly * h, raw_pts[i, 2], raw_pts[i, 3]]
+            elif engine == "yolo_pose":
+                pts = yolo_eng.detect(rgb)
             else:
                 import mediapipe as mp
                 mp_img = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)
@@ -1183,7 +1197,7 @@ def analyze_incline_press_video(video_path, out_video_path=None, report_path=Non
                 # Top HUD Banner
                 cv2.rectangle(frame, (20, 20), (min(w - 20, 560), 160), (15, 15, 15), -1)
                 cv2.rectangle(frame, (20, 20), (min(w - 20, 560), 160), (0, 200, 255), 2)
-                engine_label = "100% POSENET (SELF-TRAINED)" if engine == "posenet" else "MEDIAPIPE BASELINE"
+                engine_label = {"posenet": "100% POSENET (SELF-TRAINED)", "yolo_pose": "YOLOV8-POSE VISIONFIT V4"}.get(engine, "MEDIAPIPE BASELINE")
                 cv2.putText(frame, f"VISIONFIT AI - {engine_label}", (35, 48), cv2.FONT_HERSHEY_SIMPLEX, 0.52, (0, 200, 255), 2, cv2.LINE_AA)
 
                 state_color = (0, 255, 0) if analyzer.state == "BOTTOM" else (0, 200, 255)
@@ -1227,7 +1241,7 @@ def analyze_incline_press_video(video_path, out_video_path=None, report_path=Non
         "video": video_path.name,
         "exercise": "incline_dumbbell_press",
         "exercise_vn": "Nằm ghế dốc đẩy tạ đôi (Ngực trên)",
-        "ai_engine": "VisionFit PoseNet (100% Local Self-Trained PyTorch)" if engine == "posenet" else "MediaPipe Pose Landmarker (Baseline)",
+        "ai_engine": {"posenet": "VisionFit PoseNet (100% Local Self-Trained PyTorch)", "yolo_pose": "YOLOv8-Pose VisionFit v4 (PyTorch)"}.get(engine, "MediaPipe Pose Landmarker (Baseline)"),
         "engine_type": engine,
         "total_reps_counted": analyzer.completed_reps,
         "good_reps_count": sum(1 for r in analyzer.reps_data if r["status"] == "GOOD_FORM"),
