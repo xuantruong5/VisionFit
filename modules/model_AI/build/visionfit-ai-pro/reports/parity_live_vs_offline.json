@@ -1,0 +1,134 @@
+[
+ {
+  "video": "videos/squat/dung/person10_squat.mp4",
+  "offline": [
+   5,
+   5,
+   0,
+   0
+  ],
+  "live_pass1": [
+   5,
+   5,
+   0,
+   0
+  ],
+  "live_pass2_after_loop": [
+   5,
+   5,
+   0,
+   0
+  ],
+  "match": true
+ },
+ {
+  "video": "videos/squat/sai/squat_sai.mp4",
+  "offline": [
+   4,
+   3,
+   1,
+   0
+  ],
+  "live_pass1": [
+   4,
+   3,
+   1,
+   0
+  ],
+  "live_pass2_after_loop": [
+   4,
+   3,
+   1,
+   0
+  ],
+  "match": true
+ },
+ {
+  "video": "videos/squat/dung/squat_dung_nu_chuan_2.mp4",
+  "offline": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "live_pass1": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "live_pass2_after_loop": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "match": true
+ },
+ {
+  "video": "videos/push_up/dung/push_up_dung_chuan.mp4",
+  "offline": [
+   3,
+   2,
+   1,
+   0
+  ],
+  "live_pass1": [
+   3,
+   2,
+   1,
+   0
+  ],
+  "live_pass2_after_loop": [
+   3,
+   2,
+   1,
+   0
+  ],
+  "match": true
+ },
+ {
+  "video": "videos/push_up/dung/pushup_dung_nu_chuan_10reps.mp4",
+  "offline": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "live_pass1": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "live_pass2_after_loop": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "match": true
+ },
+ {
+  "video": "videos/push_up/sai/pushup_sai_ha_nong.mp4",
+  "offline": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "live_pass1": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "live_pass2_after_loop": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "match": true
+ }
+]

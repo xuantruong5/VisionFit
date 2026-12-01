@@ -1,0 +1,94 @@
+[
+  {
+    "subject": "push_up_dung_chuan",
+    "view_angle": "Side (Ngang 90°)",
+    "true_form": "Chuẩn PT (video_4 anh Lưu - 3 Reps)",
+    "movement_cycles": 3,
+    "completed_reps": 3,
+    "valid_reps": 2,
+    "notes": "3 rep hoàn thành, rep 1-2 chuẩn form, rep 3 võng lưng / đuối sức",
+    "is_side_view": true,
+    "mediapipe_reps": {
+      "total": 3,
+      "good": 2,
+      "bad": 1,
+      "feedback": "Chuẩn form PT Trương Thái Lưu (Khuỷu đáy 80°, Thân plank 172°)"
+    },
+    "posenet_reps": {
+      "total": 3,
+      "good": 0,
+      "bad": 3,
+      "feedback": "Võng lưng / Lỏng core (170.7°: Thân người không khóa thẳng)"
+    },
+    "match": true
+  },
+  {
+    "subject": "pushup_nu_dung_chuan (Held-out Test)",
+    "view_angle": "Side (Ngang 90°)",
+    "true_form": "Chuẩn PT (Nữ - 2 Reps)",
+    "movement_cycles": 2,
+    "completed_reps": 2,
+    "valid_reps": 2,
+    "notes": "2 rep chuẩn form của nữ, người kiểm thử độc lập ngoài tập train",
+    "is_side_view": true,
+    "mediapipe_reps": {
+      "total": 5,
+      "good": 4,
+      "bad": 1,
+      "feedback": "Chuẩn form PT Trương Thái Lưu (Khuỷu đáy 67°, Thân plank 169°)"
+    },
+    "posenet_reps": {
+      "total": 0,
+      "good": 0,
+      "bad": 0,
+      "feedback": "Chưa phát hiện chu kỳ rep"
+    },
+    "match": false
+  },
+  {
+    "subject": "pushup_sai_nho_mong",
+    "view_angle": "Side (Ngang 90°)",
+    "true_form": "Lỗi Nhô mông / Võng lưng (2 Reps)",
+    "movement_cycles": 2,
+    "completed_reps": 2,
+    "valid_reps": 0,
+    "notes": "Thân người lỏng lẽo gãy trục, không giữ được tư thế plank thẳng",
+    "is_side_view": true,
+    "mediapipe_reps": {
+      "total": 2,
+      "good": 0,
+      "bad": 2,
+      "feedback": "Võng lưng / Xệ mông (159.9° < 165°: Thân người lỏng lẽo)"
+    },
+    "posenet_reps": {
+      "total": 0,
+      "good": 0,
+      "bad": 0,
+      "feedback": "Chưa phát hiện chu kỳ rep"
+    },
+    "match": false
+  },
+  {
+    "subject": "pushup_sai_ha_nong",
+    "view_angle": "Side (Ngang 90°)",
+    "true_form": "Lỗi Nhô mông Pike Hips (2 Reps)",
+    "movement_cycles": 2,
+    "completed_reps": 2,
+    "valid_reps": 0,
+    "notes": "Nhô mông quá cao (153°-162° < 165°), phân tán áp lực cơ ngực",
+    "is_side_view": true,
+    "mediapipe_reps": {
+      "total": 2,
+      "good": 0,
+      "bad": 2,
+      "feedback": "Nhô mông quá cao (162.5° < 165°: Lỗi Pike Hips)"
+    },
+    "posenet_reps": {
+      "total": 0,
+      "good": 0,
+      "bad": 0,
+      "feedback": "Chưa phát hiện chu kỳ rep"
+    },
+    "match": false
+  }
+]

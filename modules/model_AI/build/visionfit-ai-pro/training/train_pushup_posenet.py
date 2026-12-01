@@ -172,27 +172,15 @@ def step1_auto_annotate_pushup():
                         cy = np.clip((top + p.y * nh) / float(IMAGE_SIZE), 0.0, 1.0)
                         kp[i] = [cx, cy, vis]
 
-                    # 1. Original sample
+                    # Save original sample ONLY (no premature flip augmentation to prevent data leakage)
                     all_images.append(canvas_rgb)
                     all_keypoints.append(kp)
                     all_subjects.append(sub_name)
-
-                    # 2. Horizontal Flip Augmentation
-                    flipped_bgr = cv2.flip(canvas_bgr, 1)
-                    flipped_rgb = cv2.cvtColor(flipped_bgr, cv2.COLOR_BGR2RGB)
-                    flipped_kp = np.zeros((33, 3), dtype=np.float32)
-                    for i in range(33):
-                        t_idx = FLIP_MAP.get(i, i)
-                        flipped_kp[t_idx] = [1.0 - kp[i, 0], kp[i, 1], kp[i, 2]]
-
-                    all_images.append(flipped_rgb)
-                    all_keypoints.append(flipped_kp)
-                    all_subjects.append(f"{sub_name}_flip")
                     extracted += 1
 
                 f_idx += 1
         cap.release()
-        print(f"     Xong {extracted} frames gốc + {extracted} frames lật = {extracted * 2} mẫu")
+        print(f"     Xong {extracted} frames gốc chuẩn")
 
     out_npz = ROOT / "data" / "pose_pushup.npz"
     np.savez_compressed(
@@ -232,6 +220,33 @@ def step2_merge_datasets(pushup_npz):
     return out_merged
 
 
+def augment_pushup_train(images_np, coords_np, vis_np):
+    """Augments training split ONLY with horizontal flips and joint swaps."""
+    N = len(images_np)
+    flipped_imgs = np.zeros_like(images_np)
+    for i in range(N):
+        flipped_imgs[i] = cv2.flip(images_np[i], 1)
+
+    c_reshaped = coords_np.reshape(N, 33, 2).copy()
+    c_reshaped[:, :, 0] = 1.0 - c_reshaped[:, :, 0]
+    v_reshaped = vis_np.copy()
+
+    for a, b in FLIP_MAP.items():
+        if a < b:
+            tmp_c = c_reshaped[:, a].copy()
+            c_reshaped[:, a] = c_reshaped[:, b]
+            c_reshaped[:, b] = tmp_c
+
+            tmp_v = v_reshaped[:, a].copy()
+            v_reshaped[:, a] = v_reshaped[:, b]
+            v_reshaped[:, b] = tmp_v
+
+    all_imgs = np.concatenate([images_np, flipped_imgs], axis=0)
+    all_coords = np.concatenate([coords_np, c_reshaped.reshape(N, 66)], axis=0)
+    all_vis = np.concatenate([vis_np, v_reshaped], axis=0)
+    return all_imgs, all_coords, all_vis
+
+
 def step3_train_posenet(dataset_path, epochs=30, batch_size=64, lr=1e-3):
     print("=" * 70)
     print("[BƯỚC 3/4] Huấn luyện Dual-Head BodyPoseNet với WingLoss (Đa bài tập)")
@@ -249,21 +264,33 @@ def step3_train_posenet(dataset_path, epochs=30, batch_size=64, lr=1e-3):
     coords = keypoints[:, :, :2].reshape(N, 66).astype(np.float32)
     vis = keypoints[:, :, 2].astype(np.float32)
 
-    # 85/15 train/val split
-    rng = np.random.default_rng(42)
-    indices = np.arange(N)
-    rng.shuffle(indices)
-    sp = int(N * 0.85)
-    train_idx = indices[:sp]
-    val_idx = indices[sp:]
+    # Subject-level split: Held-out validation subject to prevent data leakage
+    val_subjects = ["pushup_nu_dung_chuan", "suqtanam"]
+    val_mask = np.isin(subjects, val_subjects)
+    train_mask = ~val_mask
 
-    x_train = torch.from_numpy(images[train_idx]).permute(0, 3, 1, 2).float() / 255.0
-    y_coord_train = torch.from_numpy(coords[train_idx])
-    y_vis_train = torch.from_numpy(vis[train_idx])
+    print(f"Total samples: {N}")
+    print(f"Training pool subjects: {sorted(list(set(subjects[train_mask])))} ({train_mask.sum()} frames)")
+    print(f"Held-out Unseen Validation subjects: {val_subjects} ({val_mask.sum()} frames)")
 
-    x_val = torch.from_numpy(images[val_idx]).permute(0, 3, 1, 2).float() / 255.0
-    y_coord_val = torch.from_numpy(coords[val_idx])
-    y_vis_val = torch.from_numpy(vis[val_idx])
+    x_val_np = images[val_mask]
+    y_coord_val_np = coords[val_mask]
+    y_vis_val_np = vis[val_mask]
+
+    x_tr_raw = images[train_mask]
+    y_coord_tr_raw = coords[train_mask]
+    y_vis_tr_raw = vis[train_mask]
+
+    # Augment ONLY the training set
+    x_tr_aug, y_coord_tr_aug, y_vis_tr_aug = augment_pushup_train(x_tr_raw, y_coord_tr_raw, y_vis_tr_raw)
+
+    x_train = torch.from_numpy(x_tr_aug).permute(0, 3, 1, 2).float() / 255.0
+    y_coord_train = torch.from_numpy(y_coord_tr_aug)
+    y_vis_train = torch.from_numpy(y_vis_tr_aug)
+
+    x_val = torch.from_numpy(x_val_np).permute(0, 3, 1, 2).float() / 255.0
+    y_coord_val = torch.from_numpy(y_coord_val_np)
+    y_vis_val = torch.from_numpy(y_vis_val_np)
 
     train_ds = TensorDataset(x_train, y_coord_train, y_vis_train)
     val_ds = TensorDataset(x_val, y_coord_val, y_vis_val)
@@ -316,7 +343,7 @@ def step3_train_posenet(dataset_path, epochs=30, batch_size=64, lr=1e-3):
             train_loss += loss.item() * len(bx)
 
         scheduler.step()
-        train_loss /= len(train_idx)
+        train_loss /= len(x_tr_aug)
 
         # Validation
         model.eval()
@@ -330,7 +357,7 @@ def step3_train_posenet(dataset_path, epochs=30, batch_size=64, lr=1e-3):
                 diff_px = torch.norm(p_pts - g_pts, dim=-1) * IMAGE_SIZE
                 val_px_err += diff_px.mean().item() * len(bx)
 
-        val_px_err /= len(val_idx)
+        val_px_err /= len(x_val_np)
         dt = time.time() - t0
 
         is_best = val_px_err < best_val_loss
@@ -341,8 +368,8 @@ def step3_train_posenet(dataset_path, epochs=30, batch_size=64, lr=1e-3):
         marker = " ★ (Best)" if is_best else ""
         print(f"{epoch:^7d} | {train_loss:^14.4f} | {val_px_err:^22.2f} px | {dt:^5.1f}s{marker}")
 
-    # Save to models/pose_custom.pt
-    out_model = ROOT / "models" / "pose_custom.pt"
+    # Save to dedicated models/pose_pushup_v1.pt (protects pose_custom.pt)
+    out_model = ROOT / "models" / "pose_pushup_v1.pt"
     torch.save({
         "state": best_state,
         "image_size": IMAGE_SIZE,
@@ -350,12 +377,19 @@ def step3_train_posenet(dataset_path, epochs=30, batch_size=64, lr=1e-3):
         "type": "ResBlock_CNN_DualHead",
         "num_joints": 33,
         "best_val_pixel_error": best_val_loss,
-        "trained_samples": N,
+        "trained_samples": len(x_tr_aug),
+        "held_out_validation_subjects": val_subjects,
         "note": "Multi-Exercise PoseNet trained on Squat + Push-up with WingLoss"
     }, out_model)
 
-    print(f"\n[THÀNH CÔNG] Đã lưu model tốt nhất vào {out_model} ({out_model.stat().st_size / 1024:.1f} KB)")
-    print(f"Sai số trung bình: {best_val_loss:.2f} pixels trên ảnh 128x128!")
+    print(f"\n[THÀNH CÔNG] Đã lưu model vào {out_model} ({out_model.stat().st_size / 1024:.1f} KB)")
+    if "--promote" in sys.argv:
+        import shutil
+        shutil.copy(str(out_model), str(ROOT / "models" / "pose_custom.pt"))
+        print("[PROMOTED] Đã đồng bộ sang models/pose_custom.pt cho runtime sản phẩm.")
+    else:
+        print("[PROTECTED] Model Squat mặc định pose_custom.pt được BẢO VỆ và không bị ghi đè tự động.")
+    print(f"Sai số validation trung bình: {best_val_loss:.2f} pixels trên người chưa từng học!")
     return out_model
 
 
@@ -365,7 +399,9 @@ def step4_reexport_pushup_comparisons():
     print("=" * 70)
 
     task_path = ROOT / "models" / "mediapipe" / "pose_landmarker_full.task"
-    model_path = ROOT / "models" / "pose_custom.pt"
+    model_path = ROOT / "models" / "pose_pushup_v1.pt"
+    if not model_path.is_file():
+        model_path = ROOT / "models" / "pose_custom.pt"
 
     from core.pose_model import load_pose_model
     posenet = load_pose_model(model_path, device="cpu")

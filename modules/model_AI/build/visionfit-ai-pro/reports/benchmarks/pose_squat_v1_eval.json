@@ -1,0 +1,67 @@
+{
+  "model_name": "VisionFit PoseNet Squat v1",
+  "architecture": "BodyPoseNet",
+  "type": "ResBlock_CNN_DualHead_BoneLoss",
+  "num_joints": 33,
+  "hyperparameters": {
+    "epochs": 20,
+    "batch_size": 32,
+    "learning_rate": 0.0007,
+    "seed": 42,
+    "bone_loss_enabled": true
+  },
+  "training_lineage": {
+    "mode": "scratch",
+    "parent_checkpoint": null,
+    "random_seed": 42,
+    "use_bone_consistency_loss": true,
+    "train_subjects": [
+      "person_10",
+      "person_12",
+      "person_13",
+      "squatnuw"
+    ],
+    "val_subjects": [
+      "person_14",
+      "squatsai"
+    ],
+    "test_subjects": [
+      "person_11",
+      "suqtanam"
+    ]
+  },
+  "dataset_splits": {
+    "train_raw_frames": 2225,
+    "train_augmented_frames": 4450,
+    "val_frames": 355,
+    "test_frames": 479
+  },
+  "validation_metrics_best_epoch": {
+    "epoch": 4,
+    "train_loss": 0.2223,
+    "val_pixel_error_px": 18.5,
+    "val_knee_angle_mae_deg": 22.23,
+    "val_pck_020_pct": 9.62,
+    "val_bone_length_error_px": 8.61
+  },
+  "held_out_unseen_test_metrics": {
+    "overall": {
+      "pixel_error_px": 9.74,
+      "knee_angle_mae_deg": 29.38,
+      "pck_020_pct": 19.3,
+      "bone_length_error_px": 3.46
+    },
+    "person_11_side_view": {
+      "pixel_error_px": 6.53,
+      "knee_angle_mae_deg": 28.8,
+      "pck_020_pct": 24.35,
+      "bone_length_error_px": 1.94
+    },
+    "suqtanam_front_view": {
+      "pixel_error_px": 18.54,
+      "knee_angle_mae_deg": 30.97,
+      "pck_020_pct": 8.0,
+      "bone_length_error_px": 7.66
+    }
+  }
+}

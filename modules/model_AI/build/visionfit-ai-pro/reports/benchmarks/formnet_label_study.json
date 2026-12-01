@@ -1,0 +1,19 @@
+{
+ "A folder label": {
+  "n": 101,
+  "acc_vs_folder": 0.228,
+  "agree_with_rule": 0.475
+ },
+ "B rule-verdict label (distillation)": {
+  "n": 101,
+  "acc_vs_folder": 0.693,
+  "agree_with_rule": 0.842
+ },
+ "C consistent subset (folder==rule)": {
+  "n": 68,
+  "acc_vs_folder": 0.912,
+  "agree_with_rule": 0.912
+ },
+ "majority_baseline": 0.554,
+ "rule_vs_folder": 0.673
+}

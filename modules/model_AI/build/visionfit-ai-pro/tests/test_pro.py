@@ -122,3 +122,30 @@ def test_reject_network_source():
             assert False, "Expected ValueError"
         except ValueError as e:
             assert 'network' in str(e).lower()
+
+
+def test_posenet_model_asset_path_respected(tmp_path):
+    """Verify P0 fix: model_asset_path is prioritized and recorded with SHA256 in report."""
+    from analyzers.visionfit import analyze_squat_video
+    import cv2
+    import hashlib
+
+    # Create dummy video
+    dummy_video = tmp_path / "dummy_squat.mp4"
+    fourcc = cv2.VideoWriter_fourcc(*'mp4v')
+    out = cv2.VideoWriter(str(dummy_video), fourcc, 10.0, (64, 64))
+    for _ in range(5):
+        out.write(np.zeros((64, 64, 3), dtype=np.uint8))
+    out.release()
+
+    ckpt = _ROOT / "models" / "pose_squat_v1.pt"
+    if not ckpt.exists():
+        ckpt = _ROOT / "models" / "pose_custom.pt"
+    
+    if ckpt.exists():
+        expected_sha = hashlib.sha256(ckpt.read_bytes()).hexdigest()[:16]
+        report = analyze_squat_video(dummy_video, engine="posenet", model_asset_path=str(ckpt))
+        assert report["model_path"] == str(ckpt)
+        assert report["model_sha256"] == expected_sha
+        assert report["engine_type"] == "posenet"
+

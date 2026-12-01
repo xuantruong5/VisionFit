@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>VisionFit AI Studio — 100% Local Self-Trained AI</title>
-  <meta name="description" content="Nền tảng kiểm thử và huấn luyện AI đếm rep động tác gym 100% tự huấn luyện (Local PyTorch PoseNet & In-Browser TF.js, không kéo model bên ngoài)">
+  <title>VisionFit AI Studio — Hybrid: MediaPipe + Self-Trained AI</title>
+  <meta name="description" content="VisionFit: MediaPipe Pose bắt 33 khớp, bộ AI PyTorch tự huấn luyện (ActionNet nhận diện bài tập, FormNet chấm form) và bộ luật cơ sinh học NASM / PT Trương Thái Lưu đánh giá động tác gym. PoseNet tự huấn luyện còn lại như tùy chọn nghiên cứu.">
   
   <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -39,7 +39,7 @@
     <div class="header-status">
       <div class="status-badge" style="border-color: rgba(6, 182, 212, 0.35);">
         <span class="status-dot green"></span>
-        <span>Mô hình: <b>PoseNet 100% Self-Trained (5.25M)</b></span>
+        <span id="engineBadge">Bắt khớp: <b>MediaPipe Pose</b> · AI tự huấn luyện: <b>ActionNet + FormNet</b></span>
       </div>
       <div class="status-badge" style="border-color: rgba(16, 185, 129, 0.35);">
         <span class="status-dot green"></span>
@@ -117,20 +117,32 @@
             <select class="form-select" id="sampleVideoSelect" style="width: auto; padding: 9px 12px; font-weight: 600; background: var(--bg-card); border-color: var(--accent-cyan); color: #fff; cursor: pointer;">
               <option value="">🎬 Chọn Video Mẫu Đồ Án...</option>
               <optgroup label="💪 Bài Hít Đất (Push-up)">
-                <option value="/videos/push_up/dung/push_up_dung_chuan.mp4">✅ Push-up Chuẩn (video_4 anh Lưu - 583 frames)</option>
+                <option value="/videos/push_up/dung/push_up_dung_chuan.mp4">✅ Push-up Chuẩn Nam (anh Lưu PT - 583 frames)</option>
+                <option value="/videos/push_up/dung/pushup_dung_nu_chuan_10reps.mp4">✅ Push-up Chuẩn Nữ Mới (10 Reps)</option>
+                <option value="/videos/push_up/dung/pushup_dung_nu_met4_chuan.mp4">✅ Push-up Chuẩn Nữ Mét 4 (8 Reps)</option>
+                <option value="/videos/push_up/dung/pushup_nu_dung_chuan.mp4">✅ Push-up Chuẩn Nữ (2 Reps)</option>
                 <option value="/videos/push_up/sai/pushup_sai_nho_mong.mp4">❌ Push-up Sai: Nhô mông cao (415 frames)</option>
                 <option value="/videos/push_up/sai/pushup_sai_ha_nong.mp4">❌ Push-up Sai: Hạ ngực nông (346 frames)</option>
+                <option value="/videos/push_up/sai/pushup_sai_vong_lung_2.mp4">❌ Push-up Sai: Võng lưng / Xệ mông (5 Reps)</option>
+                <option value="/videos/push_up/sai/pushup_sai_vong_lung_user_2.mp4">❌ Push-up Sai: Võng lưng / Lỏng core (10 Reps)</option>
+                <option value="/videos/push_up/sai/pushup_sai_vong_lung_preview.mp4">❌ Push-up Sai: Võng lưng liên tục (11 Reps)</option>
               </optgroup>
               <optgroup label="🦵 Bài Squat (Gánh đùi)">
-                <option value="/videos/squat/dung/person10_squat.mp4">✅ person10 (Góc ngang chuẩn PT - 1.101 frames)</option>
-                <option value="/videos/squat/dung/person11_squat.mp4">✅ person11 (Góc ngang chuẩn PT)</option>
-                <option value="/videos/squat/dung/person12_squat.mp4">✅ person12 (Góc chéo 45° - 695 frames)</option>
-                <option value="/videos/squat/dung/squatnuw.mp4">✅ squatnuw (Nữ squat chuẩn)</option>
-                <option value="/videos/squat/dung/suqtanam.mp4">✅ suqtanam (Nam squat chuẩn)</option>
-                <option value="/videos/squat/sai/squatsai.mp4">❌ squatsai (Lỗi form: Gập lưng & Nông)</option>
+                <option value="/videos/squat/dung/person10_squat.mp4">✅ person10 (Góc ngang chuẩn PT - 5 Reps)</option>
+                <option value="/videos/squat/dung/person11_squat.mp4">✅ person11 (Góc ngang chuẩn PT - 3 Reps)</option>
+                <option value="/videos/squat/dung/person15_squat.mp4">✅ person15 (Nam squat chuẩn mới - 8 Reps)</option>
+                <option value="/videos/squat/dung/squat_dung_nu_chuan_1.mp4">✅ Nữ squat chuẩn góc ngang 1 (6 Reps)</option>
+                <option value="/videos/squat/dung/squat_dung_nu_chuan_2.mp4">✅ Nữ squat chuẩn góc ngang 2 (3 Reps)</option>
+                <option value="/videos/squat/dung/squat_dung_nu_45do_chuan.mp4">✅ Nữ Squat góc chéo 45° chuẩn (3 Reps)</option>
+                <option value="/videos/squat/dung/person12_squat.mp4">✅ person12 (Góc chéo 45° - 14 Reps)</option>
+                <option value="/videos/squat/dung/squatnuw.mp4">✅ squatnuw (Nữ pulse squat)</option>
+                <option value="/videos/squat/dung/suqtanam.mp4">✅ suqtanam (Nam squat chính diện - 2 Reps)</option>
+                <option value="/videos/squat/sai/squatsai.mp4">❌ squatsai (Lỗi form: Chụm gối Valgus)</option>
                 <option value="/videos/squat/sai/squat_sai.mp4">❌ squat_sai (Lỗi form: Chưa đủ độ sâu & Gập lưng)</option>
-                <option value="/videos/squat/sai/person13_squat.mp4">❌ person13 (Lỗi form: Chụm gối Valgus)</option>
-                <option value="/videos/squat/sai/person14_squat.mp4">❌ person14 (Lỗi form: Hạ nông)</option>
+                <option value="/videos/squat/sai/squat_sai_ha_nong.mp4">❌ squat_sai_ha_nong (Lỗi: Hạ quá nông ở công viên)</option>
+                <option value="/videos/squat/sai/squat_sai_ha_nong_doc_1080p.mp4">❌ squat_sai_ha_nong (Lỗi: Sumo hạ quá nông 116°)</option>
+                <option value="/videos/squat/sai/person13_squat.mp4">❌ person13 (Góc chéo 45°: Chụm gối Valgus)</option>
+                <option value="/videos/squat/sai/person14_squat.mp4">❌ person14 (Góc ngang: Lỗi hạ nông)</option>
               </optgroup>
             </select>
 
@@ -196,6 +208,11 @@
                   <option value="push_up">💪 Thủ công: Push-up (Hít đất)</option>
                   <option value="lunge">🚶 Thủ công: Lunge (Chùng chân)</option>
                   <option value="general">🤸 Thủ công: Khung xương tự do (33 khớp)</option>
+                </select>
+                <select class="form-select" id="poseEngineSelect" title="Tầng bắt 33 khớp" style="width: auto; padding: 4px 10px; font-size: 0.8rem; background: var(--bg-card); border-color: var(--accent-amber, #f59e0b); color: #fff;">
+                  <option value="mediapipe" selected>🎯 Cảm biến: MediaPipe (Mặc định)</option>
+                  <option value="posenet">🔬 Cảm biến: PoseNet Self-Trained (Nghiên cứu)</option>
+                  <option value="yolo_pose">⚡ Cảm biến: YOLOv8-Pose VisionFit (v4 Fine-tuned)</option>
                 </select>
                 <select class="form-select" id="modelSelect" style="display: none;">
                   <option value="tfjs" id="optTfjs">🧠 TensorFlow.js Model (AI Trained)</option>
@@ -392,10 +409,10 @@
               <span>🧠</span> Kiến Trúc Mô Hình AI Tự Huấn Luyện
             </h3>
             <ul style="font-size: 0.88rem; color: var(--text-muted); line-height: 1.7; padding-left: 20px;">
-              <li><b>BodyPoseNet CNN:</b> 5.25M tham số, kiến trúc Residual Blocks sâu với cơ chế Letterbox chuẩn tỉ lệ cơ thể.</li>
+              <li><b>PoseNet tự huấn luyện (tùy chọn nghiên cứu, không phải cảm biến mặc định):</b> 5.25M tham số, Residual Blocks, Letterbox 128×128. Dùng để so sánh với MediaPipe.</li>
               <li><b>Dual-Head Output:</b> Nhánh 1 dự đoán tọa độ 33 khớp $(x, y, z)$; Nhánh 2 dự đoán độ tin cậy hiển thị (Visibility).</li>
               <li><b>Temporal ActionNet:</b> 1D Temporal CNN trích xuất đặc trưng chuỗi 32 khung hình chuẩn hóa theo hông.</li>
-              <li><b>Edge AI Độc Lập:</b> 100% tự huấn luyện nội bộ, không phụ thuộc cloud API, bảo mật dữ liệu người dùng.</li>
+              <li><b>Chạy cục bộ:</b> MediaPipe Pose (mô hình của Google, chạy trên máy) bắt khớp; ActionNet và FormNet là mô hình PyTorch do VisionFit tự huấn luyện; không gọi cloud API.</li>
             </ul>
           </div>
 

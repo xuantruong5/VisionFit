@@ -1,0 +1,54 @@
+{
+  "model_name": "VisionFit PoseNet Unified v1",
+  "checkpoint_file": "/Users/mac/Documents/VISIONFIT_CAP/VisionFit/modules/model_AI/build/visionfit-ai-pro/models/pose_unified_v1.pt",
+  "checkpoint_sha256": "bd3553b06d1f64b9",
+  "hyperparameters": {
+    "mode": "scratch",
+    "epochs": 25,
+    "batch_size": 32,
+    "learning_rate": 0.0007,
+    "seed": 42,
+    "bone_loss_enabled": true,
+    "lambda_bone": 0.3,
+    "lambda_vis": 0.5
+  },
+  "dataset_split": {
+    "train_subjects": [
+      "person_10",
+      "person_12",
+      "person_13",
+      "push_up_dung_chuan",
+      "pushup_nam_dung_chuan_1",
+      "pushup_nam_dung_chuan_2",
+      "pushup_sai_ha_nong",
+      "pushup_sai_nho_mong",
+      "pushup_sai_nho_mong_huongdan",
+      "pushup_sai_user_1",
+      "pushup_sai_user_2",
+      "squatnuw",
+      "squatsai",
+      "suqtanam"
+    ],
+    "val_subjects": [
+      "person_14",
+      "pushup_nam_dung_chuan_3"
+    ],
+    "test_subjects": [
+      "person_11",
+      "pushup_nu_dung_chuan"
+    ],
+    "train_frames": 6783,
+    "val_frames": 309,
+    "test_frames": 539
+  },
+  "evaluation_metrics": {
+    "overall_test_pck20": 19.99,
+    "overall_pixel_error": 13.19,
+    "squat_test_pck20": 30.64,
+    "squat_knee_mae": 14.46,
+    "pushup_test_pck20": 2.38,
+    "pushup_elbow_mae": 70.58,
+    "visibility_f1": 89.88
+  },
+  "timestamp": "2026-11-29 09:24:38"
+}
