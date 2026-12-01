@@ -16,6 +16,8 @@ from torch import nn
 from torch.utils.data import DataLoader, TensorDataset, Dataset
 
 from core.metrics import classification_report
+from core.hud import put_text
+from core.pose_engines import engine_label
 
 JOINTS = 33
 FEATURES = 4
@@ -764,7 +766,7 @@ class BiomechanicalSquatAnalyzer:
                 self.state = "STANDING"
 
 
-def analyze_squat_video(video_path, out_video_path=None, report_path=None, engine="posenet", model_asset_path=None):
+def analyze_squat_video(video_path, out_video_path=None, report_path=None, engine="mediapipe", model_asset_path=None):
     """Analyzes a squat video using VisionFit AI.
     engine: "posenet" (100% self-trained PyTorch BodyPoseNet) or "mediapipe" (baseline)
     Renders full 33-landmark skeleton HUD if out_video_path is specified.
@@ -816,6 +818,8 @@ def analyze_squat_video(video_path, out_video_path=None, report_path=None, engin
             writer = cv2.VideoWriter(str(out_video_path), fourcc, fps, (w, h))
 
     analyzer = BiomechanicalSquatAnalyzer()
+    from core.ai_models import RepScorer
+    scorer = RepScorer("squat")      # FormNet scores every completed rep (experimental, see models/form_visionfit.pt)
     feedback_display = {"text": "", "color": (0, 255, 0), "timer": 0}
 
     # Setup inference engine
@@ -830,11 +834,8 @@ def analyze_squat_video(video_path, out_video_path=None, report_path=None, engin
         if model_asset_path is not None and Path(model_asset_path).is_file():
             custom_model_path = Path(model_asset_path)
         else:
-            custom_model_path = ROOT_DIR / "models" / "pose_unified_v1.pt"
-            if not custom_model_path.is_file():
-                custom_model_path = ROOT_DIR / "models" / "pose_squat_v1.pt"
-            if not custom_model_path.is_file():
-                custom_model_path = ROOT_DIR / "models" / "pose_custom.pt"
+            from core.checkpoints import resolve_pose_checkpoint
+            custom_model_path, _ckpt_source = resolve_pose_checkpoint("squat")
         if not custom_model_path.is_file():
             raise FileNotFoundError(f"PoseNet model not found: {custom_model_path}")
         posenet_model = load_pose_model(str(custom_model_path), device="cpu")
@@ -902,6 +903,7 @@ def analyze_squat_video(video_path, out_video_path=None, report_path=None, engin
                         pts[i] = [p.x * w, p.y * h, p.z * w if hasattr(p, 'z') and p.z is not None else 0.0, vis]
 
             if pts is not None:
+                scorer.observe(sec, pts)
                 step_res = analyzer.process_frame(pts, sec=sec)
                 current_knee = step_res["knee_angle"]
                 current_torso = step_res["torso_lean"]
@@ -912,6 +914,9 @@ def analyze_squat_video(video_path, out_video_path=None, report_path=None, engin
                         "color": step_res["feedback_event"]["color"],
                         "timer": int(fps * 2.0),
                     }
+                new_ai = scorer.update(analyzer)
+                if new_ai and new_ai[-1].get("ai_form_score") is not None and feedback_display["timer"] > 0:
+                    feedback_display["text"] += f"  |  AI Form {new_ai[-1]['ai_form_score']:.0f}%"
 
                 if writer:
                     # Draw Full 33-Landmark Skeleton
@@ -946,35 +951,35 @@ def analyze_squat_video(video_path, out_video_path=None, report_path=None, engin
                 # Top HUD Banner
                 cv2.rectangle(frame, (20, 20), (min(w - 20, 520), 160), (15, 15, 15), -1)
                 cv2.rectangle(frame, (20, 20), (min(w - 20, 520), 160), (0, 200, 255), 2)
-                engine_label = "100% POSENET (SELF-TRAINED)" if engine == "posenet" else "MEDIAPIPE BASELINE"
-                cv2.putText(frame, f"VISIONFIT AI - {engine_label}", (35, 48), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (0, 200, 255), 2, cv2.LINE_AA)
+                engine_text = engine_label(engine).upper()
+                put_text(frame, f"VISIONFIT AI - {engine_text}", (35, 48), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (0, 200, 255), 2, cv2.LINE_AA)
 
                 # State & Reps
                 state_color = (0, 255, 0) if analyzer.state == "BOTTOM" else (0, 200, 255)
-                cv2.putText(frame, f"REPS: {analyzer.completed_reps}", (35, 88), cv2.FONT_HERSHEY_SIMPLEX, 1.1, (255, 255, 255), 3, cv2.LINE_AA)
-                cv2.putText(frame, f"PHA: {analyzer.state}", (230, 85), cv2.FONT_HERSHEY_SIMPLEX, 0.7, state_color, 2, cv2.LINE_AA)
+                put_text(frame, f"REPS: {analyzer.completed_reps}", (35, 88), cv2.FONT_HERSHEY_SIMPLEX, 1.1, (255, 255, 255), 3, cv2.LINE_AA)
+                put_text(frame, f"PHA: {analyzer.state}", (230, 85), cv2.FONT_HERSHEY_SIMPLEX, 0.7, state_color, 2, cv2.LINE_AA)
 
                 # Angle readouts / Biomechanical metrics
                 if step_res.get("is_front_view"):
                     valgus_pct = int(round(step_res.get("valgus_ratio", 1.0) * 100))
                     v_col = (0, 0, 255) if valgus_pct < 85 else (0, 255, 0)
                     descent_pct = int(round(step_res.get("descent", 0.0) * 100))
-                    cv2.putText(frame, f"Truc goi: {valgus_pct}% (chuan: >=85%)", (35, 118), cv2.FONT_HERSHEY_SIMPLEX, 0.55, v_col, 2, cv2.LINE_AA)
-                    cv2.putText(frame, f"Do ha hong: {descent_pct}% (chuan: >=35%)", (35, 145), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (0, 200, 255), 2, cv2.LINE_AA)
+                    put_text(frame, f"Truc goi: {valgus_pct}% (chuan: >=85%)", (35, 118), cv2.FONT_HERSHEY_SIMPLEX, 0.55, v_col, 2, cv2.LINE_AA)
+                    put_text(frame, f"Do ha hong: {descent_pct}% (chuan: >=35%)", (35, 145), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (0, 200, 255), 2, cv2.LINE_AA)
                     if valgus_pct < 85 and analyzer.state in ["DESCENDING", "BOTTOM"]:
-                        cv2.putText(frame, "CANH BAO: CHUM DAU GOI (KNEE VALGUS)!", (35, 175), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 255), 2, cv2.LINE_AA)
+                        put_text(frame, "CANH BAO: CHUM DAU GOI (KNEE VALGUS)!", (35, 175), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 255), 2, cv2.LINE_AA)
                 else:
                     k_col = (0, 255, 0) if (65.0 <= current_knee <= 95.0) else ((0, 165, 255) if current_knee > 95.0 else (0, 255, 255))
                     t_col = (0, 0, 255) if current_torso > 45.0 else (0, 255, 0)
-                    cv2.putText(frame, f"Goc goi: {current_knee:.1f}° (chuan: 65°-90°)", (35, 118), cv2.FONT_HERSHEY_SIMPLEX, 0.55, k_col, 2, cv2.LINE_AA)
-                    cv2.putText(frame, f"Goc than: {current_torso:.1f}° (chuan: 20°-35°)", (35, 145), cv2.FONT_HERSHEY_SIMPLEX, 0.55, t_col, 2, cv2.LINE_AA)
+                    put_text(frame, f"Goc goi: {current_knee:.1f}° (chuan: 65°-90°)", (35, 118), cv2.FONT_HERSHEY_SIMPLEX, 0.55, k_col, 2, cv2.LINE_AA)
+                    put_text(frame, f"Goc than: {current_torso:.1f}° (chuan: 20°-35°)", (35, 145), cv2.FONT_HERSHEY_SIMPLEX, 0.55, t_col, 2, cv2.LINE_AA)
 
                 # Completed feedback banner
                 if feedback_display["timer"] > 0:
                     banner_top = max(180, h - 140)
                     cv2.rectangle(frame, (30, banner_top), (w - 30, banner_top + 60), (10, 10, 10), -1)
                     cv2.rectangle(frame, (30, banner_top), (w - 30, banner_top + 60), feedback_display["color"], 3)
-                    cv2.putText(frame, feedback_display["text"], (45, banner_top + 40), cv2.FONT_HERSHEY_SIMPLEX, 0.68, feedback_display["color"], 2, cv2.LINE_AA)
+                    put_text(frame, feedback_display["text"], (45, banner_top + 40), cv2.FONT_HERSHEY_SIMPLEX, 0.68, feedback_display["color"], 2, cv2.LINE_AA)
                     feedback_display["timer"] -= 1
 
                 writer.write(frame)
@@ -984,6 +989,7 @@ def analyze_squat_video(video_path, out_video_path=None, report_path=None, engin
         cap.release()
         if hasattr(analyzer, 'finalize'):
             analyzer.finalize(sec=frame_idx / fps)
+        scorer.update(analyzer)
         if mp_detector is not None:
             try:
                 mp_detector.close()
@@ -994,7 +1000,7 @@ def analyze_squat_video(video_path, out_video_path=None, report_path=None, engin
 
     report = {
         "video": video_path.name,
-        "ai_engine": "VisionFit PoseNet (100% Local Self-Trained PyTorch)" if engine == "posenet" else "MediaPipe Pose Landmarker (Baseline)",
+        "ai_engine": engine_label(engine),
         "engine_type": engine,
         "model_path": loaded_model_path,
         "model_sha256": loaded_model_sha256,
@@ -1002,6 +1008,7 @@ def analyze_squat_video(video_path, out_video_path=None, report_path=None, engin
         "good_reps_count": sum(1 for r in analyzer.reps_data if r["status"] == "GOOD_FORM"),
         "bad_reps_count": sum(1 for r in analyzer.reps_data if r["status"] == "BAD_FORM"),
         "reps_detail": analyzer.reps_data,
+        "ai_form": scorer.summary(),
         "thresholds_applied": {
             "knee_angle_bottom_ideal": "65°-90°",
             "knee_angle_bottom_max_acceptable": "95°",
@@ -1043,7 +1050,7 @@ def squat_cli(args):
     print(f"Saved JSON report    : {report_file}")
 
 
-def analyze_incline_press_video(video_path, out_video_path=None, report_path=None, engine="posenet", model_asset_path=None):
+def analyze_incline_press_video(video_path, out_video_path=None, report_path=None, engine="mediapipe", model_asset_path=None):
     """Analyzes an Incline Dumbbell Press video using VisionFit AI.
     engine: "posenet" (100% self-trained PyTorch BodyPoseNet) or "mediapipe" (baseline)
     Renders full 33-landmark skeleton HUD if out_video_path is specified.
@@ -1103,11 +1110,8 @@ def analyze_incline_press_video(video_path, out_video_path=None, report_path=Non
         if model_asset_path is not None and Path(model_asset_path).is_file():
             custom_model_path = Path(model_asset_path)
         else:
-            custom_model_path = ROOT_DIR / "models" / "pose_unified_v1.pt"
-            if not custom_model_path.is_file():
-                custom_model_path = ROOT_DIR / "models" / "pose_squat_v1.pt"
-            if not custom_model_path.is_file():
-                custom_model_path = ROOT_DIR / "models" / "pose_custom.pt"
+            from core.checkpoints import resolve_pose_checkpoint
+            custom_model_path, _ckpt_source = resolve_pose_checkpoint("incline_press")
         if not custom_model_path.is_file():
             raise FileNotFoundError(f"PoseNet model not found: {custom_model_path}")
         posenet_model = load_pose_model(str(custom_model_path), device="cpu")
@@ -1220,29 +1224,29 @@ def analyze_incline_press_video(video_path, out_video_path=None, report_path=Non
                 # Top HUD Banner
                 cv2.rectangle(frame, (20, 20), (min(w - 20, 560), 160), (15, 15, 15), -1)
                 cv2.rectangle(frame, (20, 20), (min(w - 20, 560), 160), (0, 200, 255), 2)
-                engine_label = "100% POSENET (SELF-TRAINED)" if engine == "posenet" else "MEDIAPIPE BASELINE"
-                cv2.putText(frame, f"VISIONFIT AI - {engine_label}", (35, 48), cv2.FONT_HERSHEY_SIMPLEX, 0.52, (0, 200, 255), 2, cv2.LINE_AA)
+                engine_text = engine_label(engine).upper()
+                put_text(frame, f"VISIONFIT AI - {engine_text}", (35, 48), cv2.FONT_HERSHEY_SIMPLEX, 0.52, (0, 200, 255), 2, cv2.LINE_AA)
 
                 state_color = (0, 255, 0) if analyzer.state == "BOTTOM" else (0, 200, 255)
-                cv2.putText(frame, f"REPS: {analyzer.completed_reps}", (35, 88), cv2.FONT_HERSHEY_SIMPLEX, 1.1, (255, 255, 255), 3, cv2.LINE_AA)
-                cv2.putText(frame, f"PHA: {analyzer.state}", (230, 85), cv2.FONT_HERSHEY_SIMPLEX, 0.7, state_color, 2, cv2.LINE_AA)
+                put_text(frame, f"REPS: {analyzer.completed_reps}", (35, 88), cv2.FONT_HERSHEY_SIMPLEX, 1.1, (255, 255, 255), 3, cv2.LINE_AA)
+                put_text(frame, f"PHA: {analyzer.state}", (230, 85), cv2.FONT_HERSHEY_SIMPLEX, 0.7, state_color, 2, cv2.LINE_AA)
 
                 e_col = (0, 255, 0) if (75.0 <= current_elbow <= 95.0 or current_elbow >= 155.0) else ((0, 0, 255) if current_elbow < 70.0 else (0, 165, 255))
                 b_col = (0, 255, 0) if (15.0 <= current_bench <= 30.0) else ((0, 165, 255) if current_bench <= 45.0 else (0, 0, 255))
 
-                cv2.putText(frame, f"Goc khuyu: {current_elbow:.1f}° (day 75°-95°, dinh >145°)", (35, 118), cv2.FONT_HERSHEY_SIMPLEX, 0.52, e_col, 2, cv2.LINE_AA)
-                cv2.putText(frame, f"Do doc ghe: {current_bench:.1f}° (chuan: 15°-30°)", (35, 145), cv2.FONT_HERSHEY_SIMPLEX, 0.52, b_col, 2, cv2.LINE_AA)
+                put_text(frame, f"Goc khuyu: {current_elbow:.1f}° (day 75°-95°, dinh >145°)", (35, 118), cv2.FONT_HERSHEY_SIMPLEX, 0.52, e_col, 2, cv2.LINE_AA)
+                put_text(frame, f"Do doc ghe: {current_bench:.1f}° (chuan: 15°-30°)", (35, 145), cv2.FONT_HERSHEY_SIMPLEX, 0.52, b_col, 2, cv2.LINE_AA)
 
                 # Real-time warning if descent too deep
                 if current_elbow < 70.0 and analyzer.state in ["LOWERING", "BOTTOM"]:
-                    cv2.putText(frame, "CANH BAO: HA TA QUA SAU (< 70°)!", (35, 185), cv2.FONT_HERSHEY_SIMPLEX, 0.65, (0, 0, 255), 2, cv2.LINE_AA)
+                    put_text(frame, "CANH BAO: HA TA QUA SAU (< 70°)!", (35, 185), cv2.FONT_HERSHEY_SIMPLEX, 0.65, (0, 0, 255), 2, cv2.LINE_AA)
 
                 # Completed feedback banner
                 if feedback_display["timer"] > 0:
                     banner_top = max(200, h - 140)
                     cv2.rectangle(frame, (30, banner_top), (w - 30, banner_top + 60), (10, 10, 10), -1)
                     cv2.rectangle(frame, (30, banner_top), (w - 30, banner_top + 60), feedback_display["color"], 3)
-                    cv2.putText(frame, feedback_display["text"], (45, banner_top + 40), cv2.FONT_HERSHEY_SIMPLEX, 0.65, feedback_display["color"], 2, cv2.LINE_AA)
+                    put_text(frame, feedback_display["text"], (45, banner_top + 40), cv2.FONT_HERSHEY_SIMPLEX, 0.65, feedback_display["color"], 2, cv2.LINE_AA)
                     feedback_display["timer"] -= 1
 
                 writer.write(frame)
@@ -1264,7 +1268,7 @@ def analyze_incline_press_video(video_path, out_video_path=None, report_path=Non
         "video": video_path.name,
         "exercise": "incline_dumbbell_press",
         "exercise_vn": "Nằm ghế dốc đẩy tạ đôi (Ngực trên)",
-        "ai_engine": "VisionFit PoseNet (100% Local Self-Trained PyTorch)" if engine == "posenet" else "MediaPipe Pose Landmarker (Baseline)",
+        "ai_engine": engine_label(engine),
         "engine_type": engine,
         "model_path": loaded_model_path,
         "model_sha256": loaded_model_sha256,

@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>VisionFit AI Studio — 100% Local Self-Trained AI</title>
-  <meta name="description" content="Nền tảng kiểm thử và huấn luyện AI đếm rep động tác gym 100% tự huấn luyện (Local PyTorch PoseNet & In-Browser TF.js, không kéo model bên ngoài)">
+  <title>VisionFit AI Studio — Hybrid: MediaPipe + Self-Trained AI</title>
+  <meta name="description" content="VisionFit: MediaPipe Pose bắt 33 khớp, bộ AI PyTorch tự huấn luyện (ActionNet nhận diện bài tập, FormNet chấm form) và bộ luật cơ sinh học NASM / PT Trương Thái Lưu đánh giá động tác gym. PoseNet tự huấn luyện còn lại như tùy chọn nghiên cứu.">
   
   <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -39,7 +39,7 @@
     <div class="header-status">
       <div class="status-badge" style="border-color: rgba(6, 182, 212, 0.35);">
         <span class="status-dot green"></span>
-        <span>Mô hình: <b>PoseNet 100% Self-Trained (5.25M)</b></span>
+        <span id="engineBadge">Bắt khớp: <b>MediaPipe Pose</b> · AI tự huấn luyện: <b>ActionNet + FormNet</b></span>
       </div>
       <div class="status-badge" style="border-color: rgba(16, 185, 129, 0.35);">
         <span class="status-dot green"></span>
@@ -208,6 +208,10 @@
                   <option value="push_up">💪 Thủ công: Push-up (Hít đất)</option>
                   <option value="lunge">🚶 Thủ công: Lunge (Chùng chân)</option>
                   <option value="general">🤸 Thủ công: Khung xương tự do (33 khớp)</option>
+                </select>
+                <select class="form-select" id="poseEngineSelect" title="Tầng bắt 33 khớp" style="width: auto; padding: 4px 10px; font-size: 0.8rem; background: var(--bg-card); border-color: var(--accent-amber, #f59e0b); color: #fff;">
+                  <option value="mediapipe" selected>🎯 Cảm biến: MediaPipe (Mặc định)</option>
+                  <option value="posenet">🔬 Cảm biến: PoseNet Self-Trained (Nghiên cứu)</option>
                 </select>
                 <select class="form-select" id="modelSelect" style="display: none;">
                   <option value="tfjs" id="optTfjs">🧠 TensorFlow.js Model (AI Trained)</option>
@@ -404,10 +408,10 @@
               <span>🧠</span> Kiến Trúc Mô Hình AI Tự Huấn Luyện
             </h3>
             <ul style="font-size: 0.88rem; color: var(--text-muted); line-height: 1.7; padding-left: 20px;">
-              <li><b>BodyPoseNet CNN:</b> 5.25M tham số, kiến trúc Residual Blocks sâu với cơ chế Letterbox chuẩn tỉ lệ cơ thể.</li>
+              <li><b>PoseNet tự huấn luyện (tùy chọn nghiên cứu, không phải cảm biến mặc định):</b> 5.25M tham số, Residual Blocks, Letterbox 128×128. Dùng để so sánh với MediaPipe.</li>
               <li><b>Dual-Head Output:</b> Nhánh 1 dự đoán tọa độ 33 khớp $(x, y, z)$; Nhánh 2 dự đoán độ tin cậy hiển thị (Visibility).</li>
               <li><b>Temporal ActionNet:</b> 1D Temporal CNN trích xuất đặc trưng chuỗi 32 khung hình chuẩn hóa theo hông.</li>
-              <li><b>Edge AI Độc Lập:</b> 100% tự huấn luyện nội bộ, không phụ thuộc cloud API, bảo mật dữ liệu người dùng.</li>
+              <li><b>Chạy cục bộ:</b> MediaPipe Pose (mô hình của Google, chạy trên máy) bắt khớp; ActionNet và FormNet là mô hình PyTorch do VisionFit tự huấn luyện; không gọi cloud API.</li>
             </ul>
           </div>
 

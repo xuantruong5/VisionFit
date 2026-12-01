@@ -1,0 +1,152 @@
+[
+ {
+  "video": "squat/dung/person10_squat.mp4",
+  "exercise": "squat",
+  "engine": "posenet",
+  "export_sec": 21.5,
+  "offline": [
+   5,
+   5,
+   0,
+   0
+  ],
+  "live": [
+   5,
+   5,
+   0,
+   0
+  ],
+  "live_after_loop": [
+   5,
+   5,
+   0,
+   0
+  ],
+  "match": true
+ },
+ {
+  "video": "squat/dung/squat_dung_nu_chuan_2.mp4",
+  "exercise": "squat",
+  "engine": "posenet",
+  "export_sec": 7.3,
+  "offline": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "live": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "live_after_loop": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "match": true
+ },
+ {
+  "video": "squat/dung/squat_dung_nu_45do_chuan.mp4",
+  "exercise": "squat",
+  "engine": "posenet",
+  "export_sec": 11.3,
+  "offline": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "live": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "live_after_loop": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "match": true
+ },
+ {
+  "video": "squat/sai/squat_sai_ha_nong_doc_1080p.mp4",
+  "exercise": "squat",
+  "engine": "posenet",
+  "export_sec": 7.8,
+  "offline": [
+   1,
+   1,
+   0,
+   0
+  ],
+  "live": [
+   1,
+   1,
+   0,
+   0
+  ],
+  "live_after_loop": [
+   1,
+   1,
+   0,
+   0
+  ],
+  "match": true
+ },
+ {
+  "video": "push_up/dung/pushup_dung_nu_chuan_10reps.mp4",
+  "exercise": "push_up",
+  "engine": "posenet",
+  "export_sec": 12.5,
+  "offline": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "live": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "live_after_loop": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "match": true
+ },
+ {
+  "video": "holdout/a.mp4",
+  "exercise": "squat",
+  "engine": "posenet",
+  "export_sec": 8.9,
+  "offline": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "live": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "live_after_loop": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "match": true
+ }
+]

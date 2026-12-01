@@ -9,6 +9,7 @@ from pathlib import Path
 
 import numpy as np
 import torch
+import torch.nn.functional as F
 from torch import nn
 from torch.utils.data import DataLoader, TensorDataset
 
@@ -257,6 +258,85 @@ def train(args):
     print(f'Saved own pose model: {args.out}. Assess landmark accuracy on unseen real images.')
 
 
+class ResNetPoseNet(nn.Module):
+    """ResNet18 backbone (ImageNet-pretrained via torchvision when training) + the same Dual-Head interface as
+    BodyPoseNet: coords (B,66) in [0,1] canvas-normalised, vis_logits (B,33). Input RGB in [0,1], (B,3,128,128);
+    ImageNet mean/std normalisation happens inside forward(), so infer_rgb() needs no change.
+    128x128 -> 4x4x512 features -> 1x1 conv(128) -> flatten(2048) -> FC heads (spatial layout is kept)."""
+    def __init__(self, pretrained=False):
+        super().__init__()
+        import torchvision
+        weights = torchvision.models.ResNet18_Weights.IMAGENET1K_V1 if pretrained else None
+        m = torchvision.models.resnet18(weights=weights)
+        self.backbone = nn.Sequential(m.conv1, m.bn1, m.relu, m.maxpool, m.layer1, m.layer2, m.layer3, m.layer4)
+        self.reduce = nn.Sequential(nn.Conv2d(512, 128, 1, bias=False), nn.BatchNorm2d(128), nn.ReLU(inplace=True))
+        self.coord_head = nn.Sequential(nn.Flatten(), nn.Linear(128 * 16, 512), nn.ReLU(inplace=True),
+                                        nn.Dropout(0.2), nn.Linear(512, 66), nn.Sigmoid())
+        self.vis_head = nn.Sequential(nn.Flatten(), nn.Linear(128 * 16, 256), nn.ReLU(inplace=True),
+                                      nn.Dropout(0.2), nn.Linear(256, 33))
+        self.register_buffer('mean', torch.tensor([0.485, 0.456, 0.406]).view(1, 3, 1, 1))
+        self.register_buffer('std', torch.tensor([0.229, 0.224, 0.225]).view(1, 3, 1, 1))
+
+    def forward(self, x):
+        f = self.reduce(self.backbone((x - self.mean) / self.std))
+        return self.coord_head(f), self.vis_head(f)
+
+
+class HeatmapPoseNet(nn.Module):
+    """ResNet18 (ImageNet-pretrained when training) + light top-down FPN neck -> 33 heatmaps (32x32) -> spatial
+    soft-argmax. Same Dual-Head interface as BodyPoseNet: coords (B,66) in [0,1] canvas-normalised and
+    vis_logits (B,33). Input RGB [0,1] (B,3,128,128); ImageNet mean/std normalisation is inside forward().
+    Every joint is localised on a spatial map (not by one FC layer), so an unfamiliar-looking person is not pulled
+    toward an 'average pose'. ResNet18 was chosen over MobileNetV3 because it is FASTER on this CPU (depthwise convs are
+    slow here): ~10 ms vs ~15-70 ms per 128x128 frame."""
+    HM = 32
+
+    def __init__(self, pretrained=False, beta=1.0):
+        super().__init__()
+        import torchvision
+        weights = torchvision.models.ResNet18_Weights.IMAGENET1K_V1 if pretrained else None
+        r = torchvision.models.resnet18(weights=weights)
+        self.stem = nn.Sequential(r.conv1, r.bn1, r.relu, r.maxpool)          # 128 -> 32 (stride 4)
+        self.layer1, self.layer2, self.layer3, self.layer4 = r.layer1, r.layer2, r.layer3, r.layer4
+        self.lat4 = nn.Conv2d(512, 128, 1)
+        self.lat3 = nn.Conv2d(256, 128, 1)
+        self.lat2 = nn.Conv2d(128, 128, 1)
+        self.lat1 = nn.Conv2d(64, 128, 1)
+
+        def sep():
+            return nn.Sequential(nn.Conv2d(128, 128, 3, padding=1, groups=128, bias=False), nn.Conv2d(128, 128, 1, bias=False),
+                                 nn.BatchNorm2d(128), nn.ReLU(inplace=True))
+        self.smooth3, self.smooth2, self.smooth1 = sep(), sep(), sep()
+        self.hm_head = nn.Conv2d(128, 33, 1)
+        self.vis_head = nn.Sequential(nn.AdaptiveAvgPool2d(1), nn.Flatten(), nn.Linear(512, 256), nn.ReLU(inplace=True),
+                                      nn.Dropout(0.2), nn.Linear(256, 33))
+        self.beta = beta
+        g = (torch.arange(self.HM, dtype=torch.float32) + 0.5) / self.HM
+        self.register_buffer('gx', g.view(1, 1, 1, self.HM))
+        self.register_buffer('gy', g.view(1, 1, self.HM, 1))
+        self.register_buffer('mean', torch.tensor([0.485, 0.456, 0.406]).view(1, 3, 1, 1))
+        self.register_buffer('std', torch.tensor([0.229, 0.224, 0.225]).view(1, 3, 1, 1))
+
+    def backbone_params(self):
+        mods = [self.stem, self.layer1, self.layer2, self.layer3, self.layer4]
+        return [p for m in mods for p in m.parameters()]
+
+    def forward(self, x, return_heatmaps=False):
+        up = lambda t: F.interpolate(t, scale_factor=2, mode='nearest')
+        c1 = self.layer1(self.stem((x - self.mean) / self.std))   # 32x32x64
+        c2 = self.layer2(c1)                                       # 16x16x128
+        c3 = self.layer3(c2)                                       # 8x8x256
+        c4 = self.layer4(c3)                                       # 4x4x512
+        p3 = self.smooth3(up(self.lat4(c4)) + self.lat3(c3))       # 8x8
+        p2 = self.smooth2(up(p3) + self.lat2(c2))                  # 16x16
+        p1 = self.smooth1(up(p2) + self.lat1(c1))                  # 32x32
+        h = self.hm_head(p1)                                       # (B,33,32,32) logits
+        p = torch.softmax(h.flatten(2) * self.beta, dim=-1).view_as(h)
+        coords = torch.stack([(p * self.gx).sum((2, 3)), (p * self.gy).sum((2, 3))], dim=-1).flatten(1)   # (B,66)
+        vis = self.vis_head(c4)
+        return (coords, vis, h) if return_heatmaps else (coords, vis)
+
+
 def load_pose_model(path, device='cpu'):
     """Loads VisionFit BodyPoseNet checkpoint with strict architecture verification.
     Requires complete Dual-Head checkpoint (66 coords + 33 visibility).
@@ -267,6 +347,24 @@ def load_pose_model(path, device='cpu'):
         ckpt = torch.load(path, weights_only=False, map_location=device)
     state = ckpt.get('state', ckpt.get('state_dict', {}))
     
+    # MobileNetV3 + heatmap/soft-argmax architecture (pose_unified_v3*)
+    if 'hm_head.weight' in state and 'lat4.weight' in state and 'vis_head.2.weight' in state:
+        model = HeatmapPoseNet(pretrained=False).to(device)
+        model.load_state_dict(state, strict=True)
+        model.eval()
+        setattr(model, '_model_type', 'body_posenet')
+        setattr(model, '_is_dual_head', True)
+        return model
+
+    # ResNet18 transfer-learning architecture (pose_unified_v2*)
+    if 'backbone.0.weight' in state and 'coord_head.1.weight' in state and 'vis_head.1.weight' in state:
+        model = ResNetPoseNet(pretrained=False).to(device)
+        model.load_state_dict(state, strict=True)
+        model.eval()
+        setattr(model, '_model_type', 'body_posenet')
+        setattr(model, '_is_dual_head', True)
+        return model
+
     # Strict validation: must have both coord_head and vis_head weights
     if 'coord_head.1.weight' in state and 'vis_head.1.weight' in state:
         model = BodyPoseNet().to(device)
@@ -305,6 +403,27 @@ def infer_rgb(model, rgb_image, device='cpu'):
             pts4[:, 3] = np.clip(vis, 0.0, 1.0)
             return pts4
         return decode_pose(*model(inp))[0].cpu().numpy().astype('float32')
+
+
+def infer_frame_px(model, rgb_frame, device='cpu'):
+    """Preprocessing + inference shared by Live Workout and offline analysis.
+    original frame -> letterbox 128x128 (aspect kept, black bars) -> PoseNet -> ORIGINAL frame pixels.
+    Returns (33,4): x_px, y_px, z=0, visibility. Not mirrored (mirroring is display-only in the client)."""
+    import cv2
+    h, w = rgb_frame.shape[:2]
+    scale = min(IMAGE_SIZE / h, IMAGE_SIZE / w)
+    nh, nw = max(1, int(h * scale)), max(1, int(w * scale))
+    resized = cv2.resize(rgb_frame, (nw, nh), interpolation=cv2.INTER_AREA)
+    canvas = np.zeros((IMAGE_SIZE, IMAGE_SIZE, 3), dtype=np.uint8)
+    top = (IMAGE_SIZE - nh) // 2
+    left = (IMAGE_SIZE - nw) // 2
+    canvas[top:top + nh, left:left + nw] = resized
+    raw = infer_rgb(model, canvas, device=device)
+    pts = np.zeros((33, 4), dtype=np.float32)
+    pts[:, 0] = (raw[:, 0] * IMAGE_SIZE - left) / nw * w
+    pts[:, 1] = (raw[:, 1] * IMAGE_SIZE - top) / nh * h
+    pts[:, 3] = raw[:, 3]
+    return pts
 
 
 def _render_human_figure(rng, action_idx):

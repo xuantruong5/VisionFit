@@ -8,6 +8,8 @@ import json
 import os
 from pathlib import Path
 import sys
+import threading
+import time
 import webbrowser
 from http.server import HTTPServer, SimpleHTTPRequestHandler, ThreadingHTTPServer
 
@@ -30,52 +32,275 @@ DATA_DIR = ROOT_DIR / 'data'
 MODELS_DIR = ROOT_DIR / 'models'
 
 
-_POSE_MODEL = None
-_MP_DETECTOR = None
+_POSE_MODELS = {}
 _ACTION_MODEL = None
 _ACTION_META = None
 
 
-def get_mp_detector():
-    """High-precision MediaPipe PoseLandmarker for real-time accurate pose tracking."""
-    global _MP_DETECTOR
-    if _MP_DETECTOR is None:
-        task_path = MODELS_DIR / 'mediapipe' / 'pose_landmarker_full.task'
-        if task_path.is_file():
-            try:
-                import mediapipe as mp
-                options = mp.tasks.vision.PoseLandmarkerOptions(
-                    base_options=mp.tasks.BaseOptions(model_asset_path=str(task_path)),
-                    running_mode=mp.tasks.vision.RunningMode.IMAGE,
-                    num_poses=1,
-                )
-                _MP_DETECTOR = mp.tasks.vision.PoseLandmarker.create_from_options(options)
-                print(f'[VisionFit] Initialized MediaPipe PoseLandmarker from {task_path}', flush=True)
-            except Exception as e:
-                print(f'[VisionFit] Could not init MediaPipe Pose Landmarker: {e}', flush=True)
-    return _MP_DETECTOR
-
-
-def get_pose_model():
-    """Load the locally trained PoseNet. Falls back gracefully across available checkpoints."""
-    global _POSE_MODEL
-    if _POSE_MODEL is None:
-        pose_path = MODELS_DIR / 'pose_unified_v1.pt'
-        if not pose_path.is_file():
-            pose_path = MODELS_DIR / 'pose_squat_v1.pt'
-        if not pose_path.is_file():
-            pose_path = MODELS_DIR / 'pose_custom.pt'
-        if not pose_path.is_file():
-            for alt in ['pose_v2.pt', 'pose_debug.pt', 'pose_debug_91.pt']:
-                if (MODELS_DIR / alt).is_file():
-                    pose_path = MODELS_DIR / alt
-                    break
-        if not pose_path.is_file():
-            raise FileNotFoundError(f'PoseNet model not found in {MODELS_DIR}')
+def get_pose_model(exercise=None):
+    """Load the self-trained PoseNet for `exercise` through core.checkpoints (the SAME resolver the offline analyzers
+    use). Returns (model, checkpoint_info). MediaPipe is never used at runtime."""
+    from core.checkpoints import describe_checkpoint
+    info = describe_checkpoint(exercise)
+    model = _POSE_MODELS.get(info['path'])
+    if model is None:
         from core.pose_model import load_pose_model
-        _POSE_MODEL = load_pose_model(str(pose_path), device='cpu')
-        print(f'[VisionFit] Using trained PoseNet: {pose_path}', flush=True)
-    return _POSE_MODEL
+        model = load_pose_model(info['path'], device='cpu')
+        _POSE_MODELS[info['path']] = model
+        print(f"[VisionFit] PoseNet loaded exercise={exercise or 'default'} ckpt={info['name']} "
+              f"sha256={info['sha256']} source={info['source']}", flush=True)
+    return model, info
+
+
+class LiveWorkoutSession:
+    """One Live Workout = one pose-sensor session (own MediaPipe detector / timeline) + ActionNet + one persistent
+    Python FSM + FormNet rep scorer. exercise_req: 'auto' | 'squat' | 'push_up' | 'general'.
+    In 'auto' the FSM is created once ActionNet is confident, then the buffered frames are REPLAYED through it so no rep
+    is lost (same result as running the analyzer on the whole clip)."""
+    PENDING_KEEP_S = 20.0
+    RUNNING_KEEP_S = 4.0
+
+    def __init__(self, exercise_req, engine_name):
+        from core.pose_engines import make_engine
+        self.req = exercise_req
+        self.engine_name = engine_name
+        self.engine = make_engine(engine_name, exercise_req if exercise_req in ('squat', 'push_up') else None)
+        self.exercise = exercise_req if exercise_req in ('squat', 'push_up', 'general') else 'pending'
+        self.analyzer = None
+        self.scorer = None
+        self.buffer = []                      # (sec, pts)
+        self.action = None                    # latest ActionNet prediction
+        self.auto_hits = 0
+        self.auto_label = None
+        self.t0 = None
+        self.last_ts = None
+        self.last_seen = time.time()
+        self.frames = 0
+        self.finalized = False
+        self.feedback = {'text': '', 'color': '#10b981'}
+        if self.exercise in ('squat', 'push_up'):
+            self._start(self.exercise)
+
+    def _start(self, exercise):
+        from analyzers.visionfit import BiomechanicalSquatAnalyzer
+        from analyzers.push_up_analyzer import BiomechanicalPushUpAnalyzer
+        from core.ai_models import RepScorer
+        self.exercise = exercise
+        self.analyzer = BiomechanicalPushUpAnalyzer() if exercise == 'push_up' else BiomechanicalSquatAnalyzer()
+        self.scorer = RepScorer(exercise)
+
+    def step(self, pts, sec):
+        """One frame through FSM + FormNet. Returns the analyzer result dict (with feedback_new flag)."""
+        self.scorer.observe(sec, pts)
+        res = self.analyzer.process_frame(pts, sec=sec)
+        fb = res.get('feedback_event')
+        new_ai = self.scorer.update(self.analyzer)
+        if fb:
+            c = fb.get('color', (0, 255, 0))
+            col = f"#{int(c[2]):02x}{int(c[1]):02x}{int(c[0]):02x}" if isinstance(c, (list, tuple)) and len(c) == 3 else '#10b981'
+            text = fb.get('text', '')
+            if new_ai and new_ai[-1].get('ai_form_score') is not None:
+                text += f"  |  AI Form {new_ai[-1]['ai_form_score']:.0f}%"
+            self.feedback = {'text': text, 'color': col}
+        return res
+
+    def close(self):
+        try:
+            self.engine.close()
+        except Exception:
+            pass
+
+
+class LiveWorkoutManager:
+    """Runs the SAME sensor + analyzers + AI as offline video analysis, so keypoints, rep counting, thresholds and
+    GOOD/BAD verdicts are identical. State is per session_id and is recreated only on explicit reset, exercise/engine
+    change, a backwards jump of the video clock (loop / seek) or idle timeout - never per frame."""
+    IDLE_TIMEOUT = 600.0
+    ACTION_EVERY = 8                 # frames between ActionNet evaluations
+    AUTO_CONF = 0.75
+    AUTO_HITS_NEEDED = 2
+
+    def __init__(self):
+        self.sessions = {}
+        self.lock = threading.Lock()
+
+    @staticmethod
+    def _req(exercise):
+        return exercise if exercise in ('auto', 'squat', 'push_up', 'general') else 'auto'
+
+    def _drop(self, session_id):
+        old = self.sessions.pop(session_id, None)
+        if old is not None:
+            old.close()
+
+    def reset(self, session_id, exercise, engine_name=None):
+        from core.pose_engines import normalize_engine
+        with self.lock:
+            self._drop(session_id)
+            ex, eng = self._req(exercise), normalize_engine(engine_name)
+            self.sessions[session_id] = LiveWorkoutSession(ex, eng)
+            print(f"[VisionFit] Live session reset id={session_id} exercise={ex} engine={eng}", flush=True)
+
+    def _get(self, session_id, exercise, engine_name, ts):
+        now = time.time()
+        for k in [k for k, v in self.sessions.items() if now - v.last_seen > self.IDLE_TIMEOUT]:
+            self._drop(k)
+        sess = self.sessions.get(session_id)
+        why = None
+        if sess is None:
+            why = 'start'
+        elif sess.req != exercise:
+            why = 'exercise_changed'
+        elif sess.engine_name != engine_name:
+            why = 'engine_changed'
+        elif ts is not None and sess.last_ts is not None and ts < sess.last_ts - 0.5:
+            why = 'clock_jumped_back(loop/seek)'
+        if why:
+            self._drop(session_id)
+            sess = self.sessions[session_id] = LiveWorkoutSession(exercise, engine_name)
+            print(f"[VisionFit] Live session {why} id={session_id} exercise={exercise} engine={engine_name}", flush=True)
+        sess.last_seen = now
+        return sess
+
+    def process_image(self, session_id, exercise, engine_name, rgb, ts):
+        """rgb: ORIGINAL frame. ts: video clock in seconds (file) or None (webcam -> wall clock).
+        Returns (pts_px or None, snapshot, sensor_info)."""
+        from core.pose_engines import normalize_engine
+        from core.ai_models import get_action_ai
+        engine_name, exercise = normalize_engine(engine_name), self._req(exercise)
+        with self.lock:
+            sess = self._get(session_id, exercise, engine_name, ts)
+            now = time.time()
+            if ts is None:                       # webcam: wall clock
+                if sess.t0 is None:
+                    sess.t0 = now
+                sec = now - sess.t0
+            else:                                # video file: its own clock (same timebase as offline analysis)
+                sec = float(ts)
+            sess.last_ts = sec
+            sess.frames += 1
+            pts = sess.engine.detect(rgb, ts_ms=round(sec * 1000.0))
+            if pts is None:                      # no person: nothing advances (same as offline)
+                return None, self._snapshot(sess, {'status': 'NO_POSE'}, sec), sess.engine.checkpoint
+            sess.buffer.append((sec, pts))
+            keep = sess.PENDING_KEEP_S if sess.exercise == 'pending' else sess.RUNNING_KEEP_S
+            while sess.buffer and sec - sess.buffer[0][0] > keep:
+                sess.buffer.pop(0)
+            ai = get_action_ai()
+            if ai.available and sess.frames % self.ACTION_EVERY == 0:
+                pred = ai.predict(sess.buffer)
+                if pred is not None:
+                    sess.action = pred
+                    if sess.exercise == 'pending':
+                        ok = pred['label'] in ('squat', 'push_up') and pred['confidence'] >= self.AUTO_CONF
+                        if ok:
+                            sess.auto_hits = sess.auto_hits + 1 if sess.auto_label == pred['label'] else 1
+                            sess.auto_label = pred['label']
+                        else:
+                            sess.auto_hits, sess.auto_label = 0, None
+            res = {'status': 'OK'}
+            if sess.exercise == 'pending' and sess.auto_hits >= self.AUTO_HITS_NEEDED:
+                sess._start(sess.auto_label)
+                print(f"[VisionFit] Live auto-detect -> {sess.exercise} (ActionNet {sess.action['confidence']:.2f}); replaying {len(sess.buffer)} frames", flush=True)
+                for s_, p_ in sess.buffer:       # replay: no rep is lost while ActionNet was deciding
+                    res = sess.step(p_, s_)
+                sess.finalized = False
+            elif sess.analyzer is not None:
+                res = sess.step(pts, sec)
+                sess.finalized = False
+            elif sess.exercise == 'pending':
+                res = {'status': 'DETECTING_EXERCISE'}
+            return pts, self._snapshot(sess, res, sec), sess.engine.checkpoint
+
+    @staticmethod
+    def _snapshot(sess, res, sec):
+        an = sess.analyzer
+        res = res or {}
+        out = {
+            'exercise': sess.exercise, 'exercise_requested': sess.req, 'engine': sess.engine_name,
+            'state': an.state if an else ('READY' if sess.exercise != 'general' else 'GENERAL'),
+            'status': res.get('status', 'OK'),
+            'completed_reps': an.completed_reps if an else 0,
+            'good_reps': 0, 'bad_reps': 0, 'unknown_reps': 0,
+            'feedback_new': bool(res.get('feedback_event')),
+            'feedback': sess.feedback,
+            'last_rep': None,
+            'action': sess.action,
+            'ai_form': None,
+            'metrics': {k: res.get(k) for k in ('knee_angle', 'elbow_angle', 'torso_lean', 'spine_angle', 'descent', 'active_side', 'is_front_view')},
+            'sec': round(sec, 2),
+        }
+        if an:
+            st = [r.get('status') for r in an.reps_data]
+            last = an.reps_data[-1] if an.reps_data else None
+            out.update(good_reps=st.count('GOOD_FORM'), bad_reps=st.count('BAD_FORM'), unknown_reps=st.count('UNKNOWN_FORM'))
+            if last:
+                out['last_rep'] = {k: last.get(k) for k in ('rep_number', 'status', 'feedback', 'correction_tip', 'ai_form_score', 'ai_form_label')}
+            sm = sess.scorer.summary() if sess.scorer else None
+            if sm:
+                out['ai_form'] = {'available': sm['available'], 'last_score_pct': (last or {}).get('ai_form_score'), 'mean_score_pct': sm['mean_score_pct'],
+                                  'reps_scored': sm['reps_scored'], 'model': 'FormNet (thử nghiệm)'}
+        return out
+
+    def finalize(self, session_id):
+        """End of clip: flush an in-progress rep exactly like offline analysis does (analyzer.finalize)."""
+        with self.lock:
+            sess = self.sessions.get(session_id)
+            if sess is None:
+                return None
+            sec = sess.last_ts if sess.last_ts is not None else 0.0
+            if sess.analyzer is None:
+                return self._snapshot(sess, {}, sec)
+            before = sess.analyzer.completed_reps
+            if not sess.finalized and hasattr(sess.analyzer, 'finalize'):
+                sess.analyzer.finalize(sec=sec)
+                sess.scorer.update(sess.analyzer)
+                sess.finalized = True
+            added = sess.analyzer.completed_reps > before
+            last = sess.analyzer.reps_data[-1] if sess.analyzer.reps_data else None
+            if added and last:
+                ok = last.get('status') == 'GOOD_FORM'
+                text = last.get('feedback') or ''
+                if last.get('ai_form_score') is not None:
+                    text += f"  |  AI Form {last['ai_form_score']:.0f}%"
+                sess.feedback = {'text': text, 'color': '#10b981' if ok else '#f59e0b'}
+            print(f"[VisionFit] Live session finalize id={session_id} reps {before}->{sess.analyzer.completed_reps}", flush=True)
+            snap = self._snapshot(sess, {}, sec)
+            snap['feedback_new'] = added
+            return snap
+
+
+_LIVE_WORKOUT_MANAGER = LiveWorkoutManager()
+_PRED_STATS = {'n': 0, 't': time.time(), 'ms': 0.0}
+
+
+def _ai_status():
+    try:
+        from core.ai_models import get_action_ai, get_form_ai
+        a, f = get_action_ai(), get_form_ai()
+        out = {'ActionNet': {'available': a.available}, 'FormNet': {'available': f.available}}
+        if a.available:
+            tw = a.meta['meta'].get('test_windows', {}) if 'meta' in a.meta else {}
+            out['ActionNet'].update(labels=a.labels, test_accuracy=tw.get('accuracy'), test_macro_f1=tw.get('macro_f1'), test_windows=tw.get('n'))
+        if f.available:
+            m = f.meta.get('meta', {})
+            st = m.get('strategies', {}).get('rule', {})
+            out['FormNet'].update(status='experimental', label_source=m.get('label_source'), what_it_means=m.get('what_it_means'),
+                                  loo_person_agreement_with_rule=st.get('loo_person_cv', {}).get('agreement_with_rule_verdict'),
+                                  loo_person_acc_vs_folder_label=st.get('loo_person_cv', {}).get('acc_vs_folder_label'),
+                                  test_reps=st.get('test_reps', {}).get('n'))
+        return out
+    except Exception as e:
+        return {'error': str(e)}
+
+
+def _safe_ckpt(ex):
+    try:
+        from core.checkpoints import describe_checkpoint
+        d = describe_checkpoint(ex)
+        return {'name': d['name'], 'sha256': d['sha256'], 'source': d['source']}
+    except Exception as e:
+        return {'error': str(e)}
 
 
 def get_action_model():
@@ -93,26 +318,89 @@ def get_action_model():
     return _ACTION_MODEL, _ACTION_META
 
 
-def auto_detect_exercise_type(video_path):
-    """Accurately detect whether video is push-up, squat, incline press, or general posture."""
+def action_ai_detect(video_path, engine=None, windows=6):
+    """Run the pose sensor on a few 2 s windows of the clip and let ActionNet decide. Returns (label, confidence, probs) or None."""
+    import cv2
+    import numpy as np
+    from core.ai_models import get_action_ai, WIN_SECONDS
+    from core.pose_engines import make_engine
+    ai = get_action_ai()
+    if not ai.available:
+        return None
+    cap = cv2.VideoCapture(str(video_path))
+    n = int(cap.get(cv2.CAP_PROP_FRAME_COUNT)); fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
+    if n <= 0:
+        cap.release()
+        return None
+    wlen = min(n, int(round(WIN_SECONDS * fps)) + 2)
+    starts = sorted({int(max(0, min(n - wlen, f * n - wlen / 2))) for f in np.linspace(0.12, 0.85, windows)})
+    probs = []
+    for st in starts:
+        eng = make_engine(engine, None, mode='video')
+        cap.set(cv2.CAP_PROP_POS_FRAMES, st)
+        frames = []
+        for k in range(wlen):
+            ok, fr = cap.read()
+            if not ok:
+                break
+            p = eng.detect(cv2.cvtColor(fr, cv2.COLOR_BGR2RGB), ts_ms=round(k * 1000.0 / fps))
+            if p is not None:
+                frames.append((k / fps, p))
+        if getattr(eng, 'name', '') == 'mediapipe':
+            eng.close()
+        pred = ai.predict(frames, min_frames=min(20, max(8, wlen // 2)), min_seconds=min(1.0, 0.5 * wlen / fps))
+        if pred:
+            probs.append([pred['probs'][l] for l in ai.labels])
+    cap.release()
+    if not probs:
+        return None
+    P = np.array(probs)
+    # A clip contains rest periods (e.g. holding a plank) as well as repetitions: decide on the windows where the person is
+    # actually exercising. Take, per exercise, the best window; an exercise wins if it is confident and the other one is not.
+    ex_idx = [ai.labels.index(x) for x in ('squat', 'push_up') if x in ai.labels]
+    best = {ai.labels[i]: float(P[:, i].max()) for i in ex_idx}
+    top = max(best, key=best.get)
+    others = [v for k_, v in best.items() if k_ != top]
+    if best[top] >= 0.75 and (not others or max(others) < 0.5):
+        return top, best[top], {l: float(P[:, i].max()) for i, l in enumerate(ai.labels)}
+    m = P.mean(0); k = int(m.argmax())
+    return ai.labels[k], float(m[k]), {l: float(m[i]) for i, l in enumerate(ai.labels)}
+
+
+def auto_detect_exercise_type(video_path, engine=None):
+    """Which exercise is in this clip? ActionNet (self-trained) decides first. File-name hints are used ONLY when ActionNet is
+    unavailable / not confident, or for exercises ActionNet does not know (incline press)."""
     try:
         import cv2
         import numpy as np
-        import mediapipe as mp
         import unicodedata
+        from types import SimpleNamespace
 
+        name_hint = None
         v_name = Path(video_path).name.lower()
         norm_name = unicodedata.normalize('NFKD', v_name).encode('ascii', 'ignore').decode('utf-8')
         if any(w in norm_name for w in ['squat', 'suqta', 'ganh', 'dui']):
-            return "squat"
-        if any(w in norm_name for w in ['push', 'hit', 'dat', 'chong']):
-            return "push_up"
-        if any(w in norm_name for w in ['incline', 'nguc']):
-            return "incline_press"
+            name_hint = "squat"
+        elif any(w in norm_name for w in ['push', 'hit', 'dat', 'chong']):
+            name_hint = "push_up"
+        elif any(w in norm_name for w in ['incline', 'nguc']):
+            name_hint = "incline_press"
 
-        detector = get_mp_detector()
-        if detector is None:
-            return "general"
+        act = action_ai_detect(video_path, engine)
+        if act is not None:
+            label, conf, probs = act
+            print(f"[AutoDetect] ActionNet -> {label} ({conf:.2f}) {probs} (file-name hint: {name_hint})", flush=True)
+            if conf >= 0.75 and label in ("squat", "push_up"):
+                return label
+            if name_hint == "incline_press":
+                return "incline_press"
+            if conf >= 0.75 and label == "general":
+                return "general"
+        if name_hint:
+            return name_hint
+
+        from core.pose_engines import make_engine
+        eng = make_engine(engine, None, mode='image')
 
         cap = cv2.VideoCapture(str(video_path))
         total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
@@ -133,10 +421,10 @@ def auto_detect_exercise_type(video_path):
             if not ret:
                 continue
             rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-            mp_img = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)
-            res = detector.detect(mp_img)
-            if res.pose_landmarks and len(res.pose_landmarks) > 0:
-                lm = res.pose_landmarks[0]
+            fh, fw = rgb.shape[:2]
+            _pts = eng.detect(rgb)
+            if _pts is not None and float(_pts[[11, 12, 23, 24, 27, 28], 3].mean()) >= 0.3:   # trunk/legs visible enough
+                lm = [SimpleNamespace(x=float(_pts[i, 0] / fw), y=float(_pts[i, 1] / fh)) for i in range(33)]
                 sh_x = (lm[11].x + lm[12].x) / 2.0
                 sh_y = (lm[11].y + lm[12].y) / 2.0
                 ank_x = (lm[27].x + lm[28].x) / 2.0
@@ -161,6 +449,8 @@ def auto_detect_exercise_type(video_path):
                             ang = np.degrees(np.arccos(np.clip(np.dot(v1, v2) / norm, -1.0, 1.0)))
                             knee_angles.append(ang)
         cap.release()
+        if getattr(eng, 'name', '') == 'mediapipe':
+            eng.close()
 
         total_valid = horiz_count + vert_count
         if total_valid == 0:
@@ -293,6 +583,12 @@ class VisionFitWebHandler(SimpleHTTPRequestHandler):
         if self.path == '/api/predict_pose':
             self.handle_api_predict_pose()
             return
+        elif self.path == '/api/reset_live_analyzer':
+            self.handle_api_reset_live_analyzer()
+            return
+        elif self.path == '/api/finalize_live':
+            self.handle_api_finalize_live()
+            return
         elif self.path == '/api/predict_action':
             self.handle_api_predict_action()
             return
@@ -345,6 +641,8 @@ class VisionFitWebHandler(SimpleHTTPRequestHandler):
             qs = parse_qs(parsed.query)
             filename = qs.get('filename', ['uploaded_video.mp4'])[0]
             exercise = qs.get('exercise', [None])[0]
+            from core.pose_engines import normalize_engine
+            engine = normalize_engine(qs.get('engine', [None])[0])
             raw_safe_name = Path(filename).name
             if not raw_safe_name.lower().endswith(('.mp4', '.mov', '.avi', '.webm', '.mkv')):
                 raw_safe_name += '.mp4'
@@ -431,11 +729,11 @@ class VisionFitWebHandler(SimpleHTTPRequestHandler):
                     ('push' in fname_lower or 'hit' in fname_lower or 'dat' in fname_lower) and exercise == 'squat'
                 )
                 if is_explicit_conflict:
-                    detected_exercise = auto_detect_exercise_type(dest_file)
+                    detected_exercise = auto_detect_exercise_type(dest_file, engine)
                 else:
                     detected_exercise = exercise
             else:
-                detected_exercise = auto_detect_exercise_type(dest_file)
+                detected_exercise = auto_detect_exercise_type(dest_file, engine)
             print(f"[VisionFit AI] Auto-detected exercise: {detected_exercise} for video {safe_name}", flush=True)
 
             final_dir = ROOT_DIR / 'videos' / detected_exercise
@@ -459,7 +757,7 @@ class VisionFitWebHandler(SimpleHTTPRequestHandler):
                     dest_file,
                     out_video_path=out_video,
                     report_path=out_report,
-                    engine="mediapipe",
+                    engine=engine,
                 )
                 payload = {
                     'status': 'ok',
@@ -477,6 +775,7 @@ class VisionFitWebHandler(SimpleHTTPRequestHandler):
                     dest_file,
                     out_video_path=out_video,
                     report_path=out_report,
+                    engine=engine,
                 )
                 payload = {
                     'status': 'ok',
@@ -494,6 +793,7 @@ class VisionFitWebHandler(SimpleHTTPRequestHandler):
                     dest_file,
                     out_video_path=out_video,
                     report_path=out_report,
+                    engine=engine,
                 )
                 payload = {
                     'status': 'ok',
@@ -537,6 +837,8 @@ class VisionFitWebHandler(SimpleHTTPRequestHandler):
             body = self.rfile.read(content_length).decode('utf-8')
             data = json.loads(body)
             video_input = data.get('video', '') or data.get('video_path', '')
+            from core.pose_engines import normalize_engine
+            engine = normalize_engine(data.get('engine'))
             if not video_input:
                 self.send_response(400)
                 self.send_header('Content-Type', 'application/json')
@@ -566,6 +868,7 @@ class VisionFitWebHandler(SimpleHTTPRequestHandler):
                 video_file,
                 out_video_path=out_video,
                 report_path=out_report,
+                engine=engine,
             )
 
             payload = {
@@ -591,6 +894,8 @@ class VisionFitWebHandler(SimpleHTTPRequestHandler):
             body = self.rfile.read(content_length).decode('utf-8')
             data = json.loads(body)
             video_input = data.get('video', '') or data.get('video_path', '')
+            from core.pose_engines import normalize_engine
+            engine = normalize_engine(data.get('engine'))
             if not video_input:
                 self.send_response(400)
                 self.send_header('Content-Type', 'application/json')
@@ -614,6 +919,7 @@ class VisionFitWebHandler(SimpleHTTPRequestHandler):
                 video_file,
                 out_video_path=out_video,
                 report_path=out_report,
+                engine=engine,
             )
 
             payload = {
@@ -639,6 +945,8 @@ class VisionFitWebHandler(SimpleHTTPRequestHandler):
             body = self.rfile.read(content_length).decode('utf-8')
             data = json.loads(body)
             video_input = data.get('video', '') or data.get('video_path', '')
+            from core.pose_engines import normalize_engine
+            engine = normalize_engine(data.get('engine'))
             if not video_input:
                 self.send_response(400)
                 self.send_header('Content-Type', 'application/json')
@@ -668,7 +976,7 @@ class VisionFitWebHandler(SimpleHTTPRequestHandler):
                 video_file,
                 out_video_path=out_video,
                 report_path=out_report,
-                engine="mediapipe",
+                engine=engine,
             )
 
             payload = {
@@ -789,8 +1097,11 @@ class VisionFitWebHandler(SimpleHTTPRequestHandler):
             'models_found': len(models_found),
             'models': models_found,
             'datasets': datasets_found,
-            'pose_model_ready': (MODELS_DIR / 'pose_custom.pt').exists() or (MODELS_DIR / 'pose_v2.pt').exists(),
-            'pose_model_file': 'pose_custom.pt' if (MODELS_DIR / 'pose_custom.pt').exists() else 'pose_v2.pt',
+            'pose_model_ready': True,
+            'pose_checkpoints': {ex: _safe_ckpt(ex) for ex in ('squat', 'push_up')},
+            'ai_models': _ai_status(),
+            'default_pose_engine': 'mediapipe',
+            'pose_engines': {'mediapipe': 'MediaPipe Pose + VisionFit AI (default)', 'posenet': 'PoseNet Self-Trained (research)'},
             'action_model_ready': (MODELS_DIR / 'action.pt').exists() or (MODELS_DIR / 'action_demo.pt').exists(),
             'squat_analyzer_ready': True,
             'squat_standards': {
@@ -832,57 +1143,69 @@ class VisionFitWebHandler(SimpleHTTPRequestHandler):
                 raise ValueError('Cannot decode image')
 
             rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
-            landmarks = []
-            engine_name = 'VisionFit_Pose_Engine'
+            fh, fw = rgb.shape[:2]
+            from core.pose_engines import normalize_engine, ENGINE_LABELS
+            engine_name = normalize_engine(data.get('engine'))
+            exercise = data.get('exercise') if data.get('exercise') in ('auto', 'squat', 'push_up', 'general') else 'auto'
+            session_id = str(data.get('session_id') or 'default')
+            if data.get('reset'):
+                _LIVE_WORKOUT_MANAGER.reset(session_id, exercise, engine_name)
 
-            # 1. Primary High-Precision Engine: MediaPipe Pose Landmarker
-            mp_det = get_mp_detector()
-            if mp_det is not None:
-                try:
-                    import mediapipe as mp
-                    mp_img = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)
-                    mp_res = mp_det.detect(mp_img)
-                    if mp_res and mp_res.pose_landmarks and len(mp_res.pose_landmarks) > 0:
-                        for p in mp_res.pose_landmarks[0]:
-                            landmarks.append({
-                                'x': float(np.clip(p.x, 0.0, 1.0)),
-                                'y': float(np.clip(p.y, 0.0, 1.0)),
-                                'z': float(p.z) if p.z is not None else 0.0,
-                                'visibility': float(p.visibility) if (hasattr(p, 'visibility') and p.visibility is not None) else 1.0
-                            })
-                except Exception as mp_err:
-                    pass
+            ts = data.get('timestamp')
+            t0 = time.perf_counter()
+            pts_px, analysis, ckpt = _LIVE_WORKOUT_MANAGER.process_image(
+                session_id, exercise, engine_name, rgb, float(ts) if ts is not None else None)
+            infer_ms = (time.perf_counter() - t0) * 1000.0
+            landmarks = [] if pts_px is None else [{
+                'x': float(np.clip(pts_px[i, 0] / fw, 0.0, 1.0)), 'y': float(np.clip(pts_px[i, 1] / fh, 0.0, 1.0)),
+                'z': 0.0, 'visibility': float(pts_px[i, 3]),
+            } for i in range(len(pts_px))]
 
-            # 2. Local Fallback Engine: Self-Trained VisionFit PoseNet (Dual-Head BodyPoseNet)
-            if not landmarks:
-                engine_name = 'VisionFit_PoseNet_DualHead'
-                from core.pose_model import IMAGE_SIZE, infer_rgb
-                h, w = rgb.shape[:2]
-                scale = min(IMAGE_SIZE / h, IMAGE_SIZE / w)
-                nh, nw = max(1, int(h * scale)), max(1, int(w * scale))
-                resized = cv2.resize(rgb, (nw, nh), interpolation=cv2.INTER_AREA)
-                canvas = np.zeros((IMAGE_SIZE, IMAGE_SIZE, 3), dtype=np.uint8)
-                top = (IMAGE_SIZE - nh) // 2
-                left = (IMAGE_SIZE - nw) // 2
-                canvas[top:top+nh, left:left+nw] = resized
-
-                pose_net = get_pose_model()
-                if pose_net is not None:
-                    pts = infer_rgb(pose_net, canvas, device='cpu')
-                    for i in range(len(pts)):
-                        lx = (pts[i, 0] * IMAGE_SIZE - left) / nw
-                        ly = (pts[i, 1] * IMAGE_SIZE - top) / nh
-                        landmarks.append({
-                            'x': float(np.clip(lx, 0.0, 1.0)),
-                            'y': float(np.clip(ly, 0.0, 1.0)),
-                            'z': float(pts[i, 2]),
-                            'visibility': float(pts[i, 3])
-                        })
+            _PRED_STATS['n'] += 1
+            _PRED_STATS['ms'] += infer_ms
+            if time.time() - _PRED_STATS['t'] >= 10.0:
+                n = _PRED_STATS['n']
+                print(f"[VisionFit] live engine={engine_name} sensor={ckpt['name']} sha={ckpt['sha256']} frame={fw}x{fh} "
+                      f"fps={n / (time.time() - _PRED_STATS['t']):.1f} sensor+fsm_ms={_PRED_STATS['ms'] / max(1, n):.1f} "
+                      f"reps={analysis['completed_reps']} state={analysis['state']}", flush=True)
+                _PRED_STATS.update({'n': 0, 'ms': 0.0, 't': time.time()})
+            engine_label = ENGINE_LABELS[engine_name]
 
             self.send_response(200)
             self.send_header('Content-Type', 'application/json')
             self.end_headers()
-            self.wfile.write(json.dumps({'status': 'ok', 'engine': engine_name, 'landmarks': landmarks}).encode('utf-8'))
+            self.wfile.write(json.dumps({'status': 'ok', 'engine': engine_name, 'engine_label': engine_label, 'landmarks': landmarks, 'analysis': analysis, 'frame': {'w': fw, 'h': fh, 'mirrored': False}, 'checkpoint': {'name': ckpt['name'], 'sha256': ckpt['sha256']}, 'infer_ms': round(infer_ms, 1)}).encode('utf-8'))
+        except Exception as e:
+            self.send_response(500)
+            self.send_header('Content-Type', 'application/json')
+            self.end_headers()
+            self.wfile.write(json.dumps({'error': str(e)}).encode('utf-8'))
+
+    def handle_api_reset_live_analyzer(self):
+        try:
+            n = int(self.headers.get('Content-Length', 0))
+            data = json.loads(self.rfile.read(n).decode('utf-8') or '{}')
+            ex = data.get('exercise') if data.get('exercise') in ('auto', 'squat', 'push_up', 'general') else 'auto'
+            _LIVE_WORKOUT_MANAGER.reset(str(data.get('session_id') or 'default'), ex, data.get('engine'))
+            self.send_response(200)
+            self.send_header('Content-Type', 'application/json')
+            self.end_headers()
+            self.wfile.write(json.dumps({'status': 'ok'}).encode('utf-8'))
+        except Exception as e:
+            self.send_response(500)
+            self.send_header('Content-Type', 'application/json')
+            self.end_headers()
+            self.wfile.write(json.dumps({'error': str(e)}).encode('utf-8'))
+
+    def handle_api_finalize_live(self):
+        try:
+            n = int(self.headers.get('Content-Length', 0))
+            data = json.loads(self.rfile.read(n).decode('utf-8') or '{}')
+            snap = _LIVE_WORKOUT_MANAGER.finalize(str(data.get('session_id') or 'default'))
+            self.send_response(200)
+            self.send_header('Content-Type', 'application/json')
+            self.end_headers()
+            self.wfile.write(json.dumps({'status': 'ok', 'analysis': snap}).encode('utf-8'))
         except Exception as e:
             self.send_response(500)
             self.send_header('Content-Type', 'application/json')
@@ -890,63 +1213,34 @@ class VisionFitWebHandler(SimpleHTTPRequestHandler):
             self.wfile.write(json.dumps({'error': str(e)}).encode('utf-8'))
 
     def handle_api_predict_action(self):
+        """ActionNet (self-trained): which exercise is in this window of keypoints.
+        Body: {frames: [[{x,y,visibility} x33] ...], frame: {w,h}, fps}. x,y normalised 0..1 of the original frame."""
         try:
-            content_length = int(self.headers.get('Content-Length', 0))
-            body = self.rfile.read(content_length).decode('utf-8')
-            data = json.loads(body)
-            raw_frames = data.get('frames', [])
-            if len(raw_frames) < 2:
-                self.send_response(400)
-                self.send_header('Content-Type', 'application/json')
-                self.end_headers()
-                self.wfile.write(json.dumps({'error': 'Need >= 2 frames'}).encode('utf-8'))
-                return
-
+            n = int(self.headers.get('Content-Length', 0))
+            data = json.loads(self.rfile.read(n).decode('utf-8') or '{}')
+            raw = data.get('frames', [])
+            fr = data.get('frame') or {}
+            w, h, fps = float(fr.get('w', 1000)), float(fr.get('h', 1000)), float(data.get('fps', 30.0))
             import numpy as np
-            import torch
-            from analyzers.visionfit import normalize, resample
-
-            model, meta = get_action_model()
-            if model is None or meta is None:
-                raise RuntimeError('Action model not loaded')
-
-            seq = []
-            for f in raw_frames:
-                pts = []
-                for p in f[:33]:
-                    pts.append([
-                        float(p.get('x', 0)),
-                        float(p.get('y', 0)),
-                        float(p.get('z', 0)),
-                        float(p.get('visibility', 1.0))
-                    ])
-                while len(pts) < 33:
-                    pts.append([0.0, 0.0, 0.0, 0.0])
-                seq.append(pts)
-
-            seq_arr = np.array(seq, dtype=np.float32)
-            norm_seq = normalize(resample(seq_arr, int(meta.get('frames', 32))))
-            inp = torch.from_numpy(norm_seq).unsqueeze(0).to('cpu')
-
-            with torch.no_grad():
-                logits = model(inp)
-                probs = torch.softmax(logits, dim=-1)[0].cpu().numpy()
-
-            labels = meta.get('labels', ['squat', 'push_up', 'lunge', 'standing'])
-            best_idx = int(np.argmax(probs))
-            pred_label = labels[best_idx]
-            confidence = float(probs[best_idx])
-            prob_dict = {lbl: float(probs[i]) for i, lbl in enumerate(labels)}
-
+            from core.ai_models import get_action_ai
+            ai = get_action_ai()
+            if not ai.available:
+                raise RuntimeError('ActionNet checkpoint models/action_visionfit.pt not found')
+            frames = []
+            for i, f in enumerate(raw):
+                pts = np.zeros((33, 4), dtype=np.float32)
+                for j, p in enumerate(f[:33]):
+                    pts[j] = [float(p.get('x', 0)) * w, float(p.get('y', 0)) * h, 0.0, float(p.get('visibility', 1.0))]
+                frames.append((i / fps, pts))
+            pred = ai.predict(frames)
+            body = {'status': 'ok', 'model': 'ActionNet (VisionFit self-trained)', 'labels': ai.labels} if pred else \
+                   {'status': 'insufficient_frames', 'need': 'at least 20 frames spanning >= 1.0 s', 'labels': ai.labels}
+            if pred:
+                body.update(action=pred['label'], confidence=pred['confidence'], probabilities=pred['probs'])
             self.send_response(200)
             self.send_header('Content-Type', 'application/json')
             self.end_headers()
-            self.wfile.write(json.dumps({
-                'status': 'ok',
-                'action': pred_label,
-                'confidence': confidence,
-                'probabilities': prob_dict
-            }).encode('utf-8'))
+            self.wfile.write(json.dumps(body).encode('utf-8'))
         except Exception as e:
             self.send_response(500)
             self.send_header('Content-Type', 'application/json')
@@ -972,7 +1266,7 @@ class VisionFitWebHandler(SimpleHTTPRequestHandler):
     def handle_api_train_pose_pytorch(self):
         import subprocess
         try:
-            global _POSE_MODEL
+            global _POSE_MODELS
             pose_data = DATA_DIR / 'pose_real.npz'
             if not pose_data.exists():
                 pose_data = DATA_DIR / 'pose_demo.npz'
@@ -985,7 +1279,7 @@ class VisionFitWebHandler(SimpleHTTPRequestHandler):
                 '--epochs', '15'
             ]
             result = subprocess.run(cmd, capture_output=True, text=True, cwd=str(ROOT_DIR), timeout=120)
-            _POSE_MODEL = None  # Reload next time
+            _POSE_MODELS.clear()  # Reload next time
             success = result.returncode == 0
             res = {
                 'status': 'ok' if success else 'error',
@@ -1137,8 +1431,8 @@ def run_server(port=8000, open_browser=True):
 
     print("[VisionFit] Pre-warming AI engines for instant real-time response...", flush=True)
     try:
-        get_mp_detector()
-        get_pose_model()
+        get_pose_model('squat')
+        get_pose_model('push_up')
         print("[VisionFit] AI engines ready! 0ms latency on first frame.", flush=True)
     except Exception as pre_err:
         print(f"[VisionFit Pre-warm Note] {pre_err}", flush=True)

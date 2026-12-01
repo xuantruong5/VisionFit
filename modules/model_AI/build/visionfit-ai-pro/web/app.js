@@ -79,6 +79,15 @@ const state = {
   cameraRunning: false,
   handsEnabled: false, // Default false for max 60 FPS gym tracking (toggleable)
   targetExercise: 'auto', // 'auto' | 'squat' | 'push_up' | 'lunge'
+  poseEngine: 'mediapipe',  // 'mediapipe' (default sensor) | 'posenet' (self-trained, research)
+  liveEngine: null,
+  liveSessionId: 'live-' + Math.random().toString(36).slice(2, 10), // one server-side Python FSM session per page
+  liveResetPending: true,   // next /api/predict_pose call resets the server FSM (new video / loop / reset button)
+  liveExercise: null,
+  lastVideoTime: null,
+  serverFeedback: null,
+  videoEnded: false,        // clip finished: stop feeding frames while the server flushes the last rep
+  serverAnalysis: null,
   activeWorkoutAction: 'standing',
   simRunning: false,
   simInterval: null,
@@ -761,6 +770,17 @@ const offscreenCtx = offscreenCanvas.getContext('2d', { willReadFrequently: true
 
 let isPoseProcessing = false;
 
+const ENGINE_BADGES = {
+  mediapipe: 'Bắt khớp: <b>MediaPipe Pose</b> · AI tự huấn luyện: <b>ActionNet + FormNet</b>',
+  posenet: 'Bắt khớp: <b>PoseNet tự huấn luyện (nghiên cứu)</b> · AI: <b>ActionNet + FormNet</b>'
+};
+function setEngineBadge(engine, label) {
+  const b = document.getElementById('engineBadge');
+  if (b) b.innerHTML = ENGINE_BADGES[engine] || (label || engine);
+  const t = document.getElementById('poseStatusText');
+  if (t && label) t.innerText = 'Cảm biến: ' + label;
+}
+
 async function initVisionEngines() {
   const poseStatusText = document.getElementById('poseStatusText');
   const poseDot = document.getElementById('poseDot');
@@ -782,7 +802,113 @@ async function initVisionEngines() {
   poseDot.className = 'status-dot amber';
 }
 
+// Live Workout and offline video analysis share ONE rule set: the Python analyzers. The browser only displays.
+function getLiveExercise() {
+  // 'auto' => the server's ActionNet decides which exercise is performed; manual choices are sent as-is.
+  if (state.targetExercise === 'squat' || state.targetExercise === 'push_up') return state.targetExercise;
+  if (state.targetExercise === 'lunge' || state.targetExercise === 'general') return 'general';
+  return 'auto';
+}
+
+function consumeLiveReset() {
+  const ex = getLiveExercise();
+  let need = state.liveResetPending || (state.liveExercise !== null && state.liveExercise !== ex) ||
+             (state.liveEngine !== null && state.liveEngine !== state.poseEngine);
+  // video file clock jumped backwards (loop / seek) => new set
+  if (!videoElement.srcObject) {
+    const t = videoElement.currentTime;
+    if (state.lastVideoTime !== null && t < state.lastVideoTime - 0.5) need = true;
+    state.lastVideoTime = t;
+  } else {
+    state.lastVideoTime = null;
+  }
+  if (need) {
+    for (const k in state.counters) {
+      state.counters[k].reps = 0; state.counters[k].goodReps = 0; state.counters[k].badReps = 0; state.counters[k].state = 'up';
+    }
+    state.totalReps = 0; state.serverFeedback = null; state.serverAnalysis = null;
+  }
+  state.liveExercise = ex;
+  state.liveEngine = state.poseEngine;
+  state.liveResetPending = false;
+  return need;
+}
+
+function applyServerAnalysis(sa, analysis) {
+  // ActionNet (self-trained) drives the "Xác suất phân loại động tác" panel
+  if (sa.action && analysis) {
+    const P = sa.action.probs || {};
+    analysis.probabilities = { squat: P.squat || 0, push_up: P.push_up || 0, lunge: 0, standing: P.general || 0, sitting: 0, general: 0 };
+    analysis.confidence = sa.action.confidence;
+    const map = { squat: 'squat', push_up: 'push_up', general: 'standing' };
+    if (state.targetExercise === 'auto') analysis.action = map[sa.action.label] || analysis.action;
+  }
+  const ex = sa.exercise;
+  state.serverAnalysis = sa;
+  if (ex === 'pending') {
+    state.serverFeedback = { text: 'AI (ActionNet) đang nhận diện bài tập…', status: 'INFO', until: performance.now() + 1200 };
+    return;
+  }
+  const c = state.counters[ex];
+  if (!c) return;
+  const prevReps = c.reps;
+  c.reps = sa.completed_reps;
+  c.goodReps = sa.good_reps;
+  c.badReps = sa.bad_reps + (sa.unknown_reps || 0);
+  c.unknownReps = sa.unknown_reps || 0;
+  c.state = (sa.state === 'STANDING' || sa.state === 'READY') ? 'up' : 'down';
+  if (sa.last_rep && sa.last_rep.status) c.lastVerdict = sa.last_rep.status;
+  state.totalReps += Math.max(0, c.reps - prevReps);
+  if (c.reps > prevReps) soundFx.playRepComplete();
+  else if (c.state === 'down' && c.prevState === 'up') soundFx.playPhaseDown();
+  c.prevState = c.state;
+  state.activeWorkoutAction = ex;
+  state.lastActiveWorkout = ex;
+  if (sa.feedback_new && sa.feedback && sa.feedback.text) {
+    state.serverFeedback = { text: sa.feedback.text, status: sa.last_rep ? sa.last_rep.status : '', until: performance.now() + 2500 };
+  }
+  const m = sa.metrics || {};
+  if (analysis) {
+    if (state.targetExercise !== 'auto') analysis.action = ex;      // manual choice: the title shows what is being scored
+    analysis.angles = analysis.angles || {};
+    if (ex === 'squat' && m.knee_angle != null) {
+      analysis.angles.minKnee = m.knee_angle;
+      if (m.torso_lean != null) analysis.angles.torsoLean = m.torso_lean;
+      if (m.descent != null) analysis.angles.descent = m.descent;
+      analysis.primaryAngle = m.knee_angle;
+    } else if (ex === 'push_up' && m.elbow_angle != null) {
+      analysis.angles.avgElbow = m.elbow_angle;
+      if (m.spine_angle != null) analysis.angles.spineAngle = m.spine_angle;
+      analysis.primaryAngle = m.elbow_angle;
+    }
+  }
+}
+
+async function finalizeLive() {
+  // end of clip: ask the server to flush an in-progress rep exactly like offline analysis does
+  state.videoEnded = true;
+  while (isPoseProcessing) { await new Promise(r => setTimeout(r, 20)); }
+  try {
+    const r = await fetch('/api/finalize_live', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ session_id: state.liveSessionId }) });
+    if (r.ok) {
+      const d = await r.json();
+      if (d && d.analysis) {
+        applyServerAnalysis(d.analysis, null);
+        const c = state.counters[d.analysis.exercise];
+        const rc = document.getElementById('hudRepCount'); if (rc && c) rc.innerText = c.reps;
+        const sr = document.getElementById('statReps'); if (sr && c) sr.innerText = c.reps;
+      }
+    }
+  } catch (e) { /* offline: keep what is shown */ }
+}
+
 function onPoseResults(results) {
+  if (!results.poseLandmarks || results.poseLandmarks.length < 33) {   // sensor found nobody in this frame
+    if (results.serverAnalysis) state.serverAnalysis = results.serverAnalysis;
+    canvasCtx.clearRect(0, 0, canvasElement.width, canvasElement.height);
+    return;
+  }
   state.frameCount++;
   const now = performance.now();
   if (now - state.lastFrameTime >= 1000) {
@@ -820,7 +946,11 @@ function onPoseResults(results) {
     state.currentAction = analysis.action;
     state.confidence = analysis.confidence;
     state.probabilities = analysis.probabilities;
-    updateRepCounter(analysis.action, analysis);
+    if (results.serverAnalysis) {
+      applyServerAnalysis(results.serverAnalysis, analysis);   // Python FSM = source of truth
+    } else {
+      updateRepCounter(analysis.action, analysis);              // simulator / offline-no-server fallback only
+    }
     updateLiveHUD(analysis);
   }
 
@@ -1090,7 +1220,10 @@ function updateLiveHUD(analysis) {
   if (hudRepQualitySub) {
     const good = currentCounter.goodReps || 0;
     const bad = currentCounter.badReps || 0;
-    hudRepQualitySub.innerHTML = `<span style="color: #10b981; font-weight: 700;">${good} Chuẩn</span> · <span style="color: #ef4444; font-weight: 700;">${bad} Lỗi</span>`;
+    const aif = state.serverAnalysis && state.serverAnalysis.ai_form;
+    const aiTxt = (aif && aif.available && aif.mean_score_pct != null)
+      ? ` · <span title="FormNet (thử nghiệm): xác suất rep đạt chuẩn NASM, mô hình học từ bộ luật. Không phải độ chính xác độc lập." style="color:#38bdf8; font-weight:700;">AI Form ${aif.last_score_pct != null ? Math.round(aif.last_score_pct) : '--'}% (TB ${Math.round(aif.mean_score_pct)}%)</span>` : '';
+    hudRepQualitySub.innerHTML = `<span style="color: #10b981; font-weight: 700;">${good} Chuẩn</span> · <span style="color: #ef4444; font-weight: 700;">${bad} Lỗi</span>${aiTxt}`;
   }
 
   // Biomechanics metrics for Squat & Push-up
@@ -1233,6 +1366,14 @@ function updateLiveHUD(analysis) {
     phasePillElem.innerText = phaseText;
     phasePillElem.style.borderColor = pillBorder;
     phasePillElem.style.color = pillBorder;
+  }
+
+  if (state.serverFeedback && performance.now() < state.serverFeedback.until) {
+    const ok = state.serverFeedback.status === 'GOOD_FORM';
+    const info = state.serverFeedback.status === 'INFO';
+    alertText = state.serverFeedback.text;
+    alertIcon = info ? '🔍' : (ok ? '✅' : '⚠️');
+    isGood = ok; isWarning = !ok && !info;
   }
 
   if (hudAlertBanner) {
@@ -1409,7 +1550,7 @@ async function toggleWebcam() {
 }
 
 async function processWebcamFrame() {
-  if (!state.cameraRunning || videoElement.readyState < 2 || isPoseProcessing) return;
+  if (!state.cameraRunning || state.videoEnded || videoElement.readyState < 2 || isPoseProcessing) return;
 
   isPoseProcessing = true;
   try {
@@ -1428,13 +1569,21 @@ async function processWebcamFrame() {
     const resp = await fetch('/api/predict_pose', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ image: b64 })
+      body: JSON.stringify({
+        image: b64,
+        session_id: state.liveSessionId,
+        exercise: getLiveExercise(),
+        engine: state.poseEngine,
+        reset: consumeLiveReset(),
+        timestamp: videoElement.srcObject ? null : videoElement.currentTime   // file: video clock; webcam: server wall clock
+      })
     });
 
     if (resp.ok) {
       const data = await resp.json();
       if (data && data.landmarks) {
-        onPoseResults({ poseLandmarks: data.landmarks });
+        if (data.engine_label) setEngineBadge(data.engine, data.engine_label);
+        onPoseResults({ poseLandmarks: data.landmarks, serverAnalysis: data.analysis || null });
       }
     }
   } catch (e) {
@@ -2166,7 +2315,7 @@ function setupEventListeners() {
       state.recentFrames = [];
       state.totalReps = 0;
       for (const k in state.counters) {
-        state.counters[k].reps = 0;
+        state.counters[k].reps = 0; state.liveResetPending = true; state.videoEnded = false;
         state.counters[k].goodReps = 0;
         state.counters[k].badReps = 0;
         state.counters[k].state = 'up';
@@ -2218,11 +2367,13 @@ function setupEventListeners() {
         }
       };
       videoElement.loop = false;
-      videoElement.onended = () => {
+      videoElement.onended = async () => {
+        await finalizeLive();
         if (state.loopVideo) {
+          await new Promise(r => setTimeout(r, 1500));   // let the final count be seen before the loop restarts
           videoElement.currentTime = 0;
           for (const k in state.counters) {
-            state.counters[k].reps = 0;
+            state.counters[k].reps = 0; state.liveResetPending = true; state.videoEnded = false;
             state.counters[k].goodReps = 0;
             state.counters[k].badReps = 0;
             state.counters[k].state = 'up';
@@ -2266,7 +2417,7 @@ function setupEventListeners() {
   document.getElementById('btnResetReps').addEventListener('click', () => {
     state.totalReps = 0;
     for (const k in state.counters) {
-      state.counters[k].reps = 0;
+      state.counters[k].reps = 0; state.liveResetPending = true; state.videoEnded = false;
       state.counters[k].goodReps = 0;
       state.counters[k].badReps = 0;
       state.counters[k].state = 'up';
@@ -2366,7 +2517,7 @@ function setupEventListeners() {
       state.recentFrames = [];
       state.totalReps = 0;
       for (const k in state.counters) {
-        state.counters[k].reps = 0;
+        state.counters[k].reps = 0; state.liveResetPending = true; state.videoEnded = false;
         state.counters[k].goodReps = 0;
         state.counters[k].badReps = 0;
         state.counters[k].state = 'up';
@@ -2388,11 +2539,13 @@ function setupEventListeners() {
         }
       };
       videoElement.loop = false;
-      videoElement.onended = () => {
+      videoElement.onended = async () => {
+        await finalizeLive();
         if (state.loopVideo) {
+          await new Promise(r => setTimeout(r, 1500));   // let the final count be seen before the loop restarts
           videoElement.currentTime = 0;
           for (const k in state.counters) {
-            state.counters[k].reps = 0;
+            state.counters[k].reps = 0; state.liveResetPending = true; state.videoEnded = false;
             state.counters[k].goodReps = 0;
             state.counters[k].badReps = 0;
             state.counters[k].state = 'up';
@@ -2444,6 +2597,17 @@ function setupEventListeners() {
   });
 
   // Exercise target mode select
+  const poseEngineSelect = document.getElementById('poseEngineSelect');
+  if (poseEngineSelect) {
+    poseEngineSelect.value = state.poseEngine;
+    setEngineBadge(state.poseEngine);
+    poseEngineSelect.addEventListener('change', (e) => {
+      state.poseEngine = e.target.value === 'posenet' ? 'posenet' : 'mediapipe';
+      state.liveResetPending = true;            // new sensor => new detector + new FSM set on the server
+      setEngineBadge(state.poseEngine);
+    });
+  }
+
   const exerciseTargetSelect = document.getElementById('exerciseTargetSelect');
   if (exerciseTargetSelect) {
     exerciseTargetSelect.addEventListener('change', (e) => {
@@ -2790,7 +2954,7 @@ async function analyzeUploadedVideoWithAI(file) {
   try {
     const targetSelect = document.getElementById('exerciseTargetSelect');
     const targetExercise = targetSelect ? targetSelect.value : 'auto';
-    const uploadUrl = `/api/upload_and_analyze?filename=${encodeURIComponent(file.name)}&exercise=${encodeURIComponent(targetExercise)}`;
+    const uploadUrl = `/api/upload_and_analyze?filename=${encodeURIComponent(file.name)}&exercise=${encodeURIComponent(targetExercise)}&engine=${encodeURIComponent(state.poseEngine)}`;
     const resp = await fetch(uploadUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/octet-stream' },
@@ -2839,7 +3003,7 @@ async function analyzeSampleVideoWithAI(videoUrl, displayName) {
     const resp = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ video: videoUrl })
+      body: JSON.stringify({ video: videoUrl, engine: state.poseEngine })
     });
 
     if (!resp.ok) {

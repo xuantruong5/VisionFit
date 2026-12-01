@@ -20,6 +20,8 @@ import numpy as np
 ROOT_DIR = Path(__file__).resolve().parent.parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
+from core.hud import put_text
+from core.pose_engines import engine_label
 
 
 FULL_SKELETON_CONNECTIONS = [
@@ -392,6 +394,8 @@ def analyze_push_up_video(video_path, out_video_path=None, report_path=None, eng
             writer = cv2.VideoWriter(str(out_video_path), fourcc, fps, (w, h))
 
     analyzer = BiomechanicalPushUpAnalyzer()
+    from core.ai_models import RepScorer
+    scorer = RepScorer("push_up")    # FormNet scores every completed rep (experimental)
     feedback_display = {"text": "", "color": (0, 255, 0), "timer": 0}
 
     # Setup inference engine
@@ -406,11 +410,8 @@ def analyze_push_up_video(video_path, out_video_path=None, report_path=None, eng
         if model_asset_path is not None and Path(model_asset_path).is_file():
             custom_model_path = Path(model_asset_path)
         else:
-            custom_model_path = ROOT_DIR / "models" / "pose_unified_v1.pt"
-            if not custom_model_path.is_file():
-                custom_model_path = ROOT_DIR / "models" / "pose_pushup.pt"
-            if not custom_model_path.is_file():
-                custom_model_path = ROOT_DIR / "models" / "pose_custom.pt"
+            from core.checkpoints import resolve_pose_checkpoint
+            custom_model_path, _ckpt_source = resolve_pose_checkpoint("push_up")
         if not custom_model_path.is_file():
             raise FileNotFoundError(f"PoseNet model not found: {custom_model_path}")
         posenet_model = load_pose_model(str(custom_model_path), device="cpu")
@@ -474,6 +475,7 @@ def analyze_push_up_video(video_path, out_video_path=None, report_path=None, eng
                         pts[i] = [p.x * w, p.y * h, p.z * w if hasattr(p, 'z') and p.z is not None else 0.0, vis]
 
             if pts is not None:
+                scorer.observe(sec, pts)
                 step = analyzer.process_frame(pts, sec=sec)
                 cur_elbow = step["elbow_angle"]
                 cur_spine = step["spine_angle"]
@@ -484,6 +486,9 @@ def analyze_push_up_video(video_path, out_video_path=None, report_path=None, eng
                         "color": step["feedback_event"]["color"],
                         "timer": int(fps * 2.0),
                     }
+                new_ai = scorer.update(analyzer)
+                if new_ai and new_ai[-1].get("ai_form_score") is not None and feedback_display["timer"] > 0:
+                    feedback_display["text"] += f"  |  AI Form {new_ai[-1]['ai_form_score']:.0f}%"
 
                 if writer:
                     def to_px(idx):
@@ -519,11 +524,11 @@ def analyze_push_up_video(video_path, out_video_path=None, report_path=None, eng
 
                     # 3. Angle Callouts at Joint
                     e_pt = to_px(e_idx)
-                    cv2.putText(frame, f"Khuya: {cur_elbow:.0f} deg", (e_pt[0] - 40, e_pt[1] - 15),
+                    put_text(frame, f"Khuya: {cur_elbow:.0f} deg", (e_pt[0] - 40, e_pt[1] - 15),
                                 cv2.FONT_HERSHEY_SIMPLEX, 0.55, elbow_col, 2, cv2.LINE_AA)
 
                     h_pt = to_px(h_idx)
-                    cv2.putText(frame, f"Than: {cur_spine:.0f} deg", (h_pt[0] - 40, h_pt[1] - 15),
+                    put_text(frame, f"Than: {cur_spine:.0f} deg", (h_pt[0] - 40, h_pt[1] - 15),
                                 cv2.FONT_HERSHEY_SIMPLEX, 0.55, spine_col, 2, cv2.LINE_AA)
 
                     # 4. Professional HUD Top Bar & Cards
@@ -533,24 +538,24 @@ def analyze_push_up_video(video_path, out_video_path=None, report_path=None, eng
                     cv2.rectangle(frame, (15, 15), (420, 195), (56, 189, 248), 2)
 
                     # Header
-                    cv2.putText(frame, "VISIONFIT AI -- HIT DAT (PUSH-UP)", (30, 42),
+                    put_text(frame, "VISIONFIT AI -- HIT DAT (PUSH-UP)", (30, 42),
                                 cv2.FONT_HERSHEY_SIMPLEX, 0.65, (56, 189, 248), 2, cv2.LINE_AA)
-                    cv2.putText(frame, f"Tieu chuan PT Truong Thai Luu (video_4.mov)", (30, 62),
+                    put_text(frame, f"Tieu chuan PT Truong Thai Luu (video_4.mov)", (30, 62),
                                 cv2.FONT_HERSHEY_SIMPLEX, 0.45, (148, 163, 184), 1, cv2.LINE_AA)
 
                     # Reps & Phase
                     phase_str = f"PHASE: {step['state']}"
-                    cv2.putText(frame, phase_str, (30, 95),
+                    put_text(frame, phase_str, (30, 95),
                                 cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2, cv2.LINE_AA)
-                    cv2.putText(frame, f"REPS: {step['completed_reps']}  (Chuan: {step['good_reps']} | Loi: {step['bad_reps']})", (30, 125),
+                    put_text(frame, f"REPS: {step['completed_reps']}  (Chuan: {step['good_reps']} | Loi: {step['bad_reps']})", (30, 125),
                                 cv2.FONT_HERSHEY_SIMPLEX, 0.6, (16, 185, 129), 2, cv2.LINE_AA)
 
                     # Angles row
-                    cv2.putText(frame, f"Khuyu: {cur_elbow:.1f} deg  |  Plank Than: {cur_spine:.1f} deg", (30, 155),
+                    put_text(frame, f"Khuyu: {cur_elbow:.1f} deg  |  Plank Than: {cur_spine:.1f} deg", (30, 155),
                                 cv2.FONT_HERSHEY_SIMPLEX, 0.52, (226, 232, 240), 1, cv2.LINE_AA)
 
                     # Engine badge
-                    cv2.putText(frame, f"Engine: {engine.upper()} (33 landmarks)", (30, 180),
+                    put_text(frame, "Sensor: " + engine_label(engine) + " (33 landmarks)", (30, 180),
                                 cv2.FONT_HERSHEY_SIMPLEX, 0.45, (148, 163, 184), 1, cv2.LINE_AA)
 
                     # 5. Bottom Feedback Banner
@@ -560,7 +565,7 @@ def analyze_push_up_video(video_path, out_video_path=None, report_path=None, eng
                         cv2.addWeighted(fb_overlay, 0.85, frame, 0.15, 0, frame)
                         border_col = feedback_display["color"]
                         cv2.rectangle(frame, (15, h - 65), (w - 15, h - 15), border_col, 2)
-                        cv2.putText(frame, feedback_display["text"], (35, h - 32),
+                        put_text(frame, feedback_display["text"], (35, h - 32),
                                     cv2.FONT_HERSHEY_SIMPLEX, 0.7, border_col, 2, cv2.LINE_AA)
                         feedback_display["timer"] -= 1
 
@@ -575,6 +580,7 @@ def analyze_push_up_video(video_path, out_video_path=None, report_path=None, eng
             writer.release()
 
     analyzer.finalize(frame_idx / fps)
+    scorer.update(analyzer)
 
     # Compute aggregate stats
     tot = analyzer.completed_reps
@@ -586,6 +592,7 @@ def analyze_push_up_video(video_path, out_video_path=None, report_path=None, eng
         "status": "ok",
         "exercise": "push_up",
         "video": video_path.name,
+        "ai_engine": engine_label(engine),
         "engine_type": engine,
         "model_path": loaded_model_path,
         "model_sha256": loaded_model_sha256,
@@ -597,6 +604,7 @@ def analyze_push_up_video(video_path, out_video_path=None, report_path=None, eng
         "form_score_pct": score_pct,
         "evaluation": "Form rất tốt" if score_pct >= 80 else ("Cần cải thiện" if score_pct >= 50 else "Form chưa chuẩn"),
         "reps_detail": analyzer.reps_data,
+        "ai_form": scorer.summary(),
         "standards": {
             "elbow_bottom_ideal": "70°-90°",
             "elbow_bottom_acceptable": "65°-95°",

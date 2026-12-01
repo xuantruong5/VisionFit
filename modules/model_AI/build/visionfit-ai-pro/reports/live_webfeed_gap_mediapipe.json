@@ -1,0 +1,272 @@
+[
+ {
+  "video": "squat/dung/person10_squat.mp4",
+  "offline": [
+   5,
+   5,
+   0
+  ],
+  "live_web": [
+   5,
+   5,
+   0
+  ],
+  "resolved": "squat",
+  "reps_equal": true,
+  "verdicts_equal": true,
+  "ai_form_offline": 99.9,
+  "ai_form_live": 100.0
+ },
+ {
+  "video": "squat/dung/squat_dung_nu_chuan_2.mp4",
+  "offline": [
+   3,
+   1,
+   2
+  ],
+  "live_web": [
+   3,
+   0,
+   3
+  ],
+  "resolved": "squat",
+  "reps_equal": true,
+  "verdicts_equal": false,
+  "ai_form_offline": 32.7,
+  "ai_form_live": 32.7
+ },
+ {
+  "video": "squat/dung/squat_dung_nu_45do_chuan.mp4",
+  "offline": [
+   3,
+   3,
+   0
+  ],
+  "live_web": [
+   3,
+   3,
+   0
+  ],
+  "resolved": "squat",
+  "reps_equal": true,
+  "verdicts_equal": true,
+  "ai_form_offline": 100.0,
+  "ai_form_live": 100.0
+ },
+ {
+  "video": "squat/sai/squat_sai_ha_nong_doc_1080p.mp4",
+  "offline": [
+   0,
+   0,
+   0
+  ],
+  "live_web": [
+   0,
+   0,
+   0
+  ],
+  "resolved": "squat",
+  "reps_equal": true,
+  "verdicts_equal": true,
+  "ai_form_offline": null,
+  "ai_form_live": null
+ },
+ {
+  "video": "push_up/dung/pushup_dung_nu_chuan_10reps.mp4",
+  "offline": [
+   10,
+   9,
+   1
+  ],
+  "live_web": [
+   10,
+   9,
+   1
+  ],
+  "resolved": "push_up",
+  "reps_equal": true,
+  "verdicts_equal": true,
+  "ai_form_offline": 88.7,
+  "ai_form_live": 88.7
+ },
+ {
+  "video": "holdout/a.mp4",
+  "offline": [
+   5,
+   2,
+   3
+  ],
+  "live_web": [
+   5,
+   1,
+   4
+  ],
+  "resolved": "squat",
+  "reps_equal": true,
+  "verdicts_equal": false,
+  "ai_form_offline": 32.6,
+  "ai_form_live": 27.6
+ },
+ {
+  "video": "squat/dung/person11_squat.mp4",
+  "offline": [
+   3,
+   3,
+   0
+  ],
+  "live_web": [
+   3,
+   3,
+   0
+  ],
+  "resolved": "squat",
+  "reps_equal": true,
+  "verdicts_equal": true,
+  "ai_form_offline": 100.0,
+  "ai_form_live": 100.0
+ },
+ {
+  "video": "squat/dung/person12_squat.mp4",
+  "offline": [
+   0,
+   0,
+   0
+  ],
+  "live_web": [
+   0,
+   0,
+   0
+  ],
+  "resolved": "squat",
+  "reps_equal": true,
+  "verdicts_equal": true,
+  "ai_form_offline": null,
+  "ai_form_live": null
+ },
+ {
+  "video": "squat/sai/person13_squat.mp4",
+  "offline": [
+   2,
+   2,
+   0
+  ],
+  "live_web": [
+   2,
+   2,
+   0
+  ],
+  "resolved": "squat",
+  "reps_equal": true,
+  "verdicts_equal": true,
+  "ai_form_offline": 99.2,
+  "ai_form_live": 99.3
+ },
+ {
+  "video": "squat/sai/person14_squat.mp4",
+  "offline": [
+   4,
+   2,
+   2
+  ],
+  "live_web": [
+   3,
+   2,
+   1
+  ],
+  "resolved": "squat",
+  "reps_equal": false,
+  "verdicts_equal": false,
+  "ai_form_offline": 97.2,
+  "ai_form_live": 77.3
+ },
+ {
+  "video": "push_up/dung/pushup_nam_dung_chuan_1.mp4",
+  "offline": [
+   2,
+   2,
+   0
+  ],
+  "live_web": [
+   2,
+   2,
+   0
+  ],
+  "resolved": "push_up",
+  "reps_equal": true,
+  "verdicts_equal": true,
+  "ai_form_offline": 98.3,
+  "ai_form_live": 98.4
+ },
+ {
+  "video": "push_up/dung/pushup_nam_dung_chuan_2.mp4",
+  "offline": [
+   2,
+   1,
+   1
+  ],
+  "live_web": [
+   2,
+   2,
+   0
+  ],
+  "resolved": "push_up",
+  "reps_equal": true,
+  "verdicts_equal": false,
+  "ai_form_offline": 33.4,
+  "ai_form_live": 46.5
+ },
+ {
+  "video": "push_up/dung/pushup_nam_dung_chuan_3.mp4",
+  "offline": [
+   1,
+   1,
+   0
+  ],
+  "live_web": [
+   1,
+   1,
+   0
+  ],
+  "resolved": "push_up",
+  "reps_equal": true,
+  "verdicts_equal": true,
+  "ai_form_offline": 96.2,
+  "ai_form_live": 97.5
+ },
+ {
+  "video": "push_up/dung/pushup_nu_dung_chuan.mp4",
+  "offline": [
+   5,
+   4,
+   1
+  ],
+  "live_web": [
+   5,
+   4,
+   1
+  ],
+  "resolved": "push_up",
+  "reps_equal": true,
+  "verdicts_equal": true,
+  "ai_form_offline": 58.8,
+  "ai_form_live": 53.4
+ },
+ {
+  "video": "push_up/sai/pushup_sai_ha_nong.mp4",
+  "offline": [
+   2,
+   0,
+   2
+  ],
+  "live_web": [
+   2,
+   0,
+   2
+  ],
+  "resolved": "push_up",
+  "reps_equal": true,
+  "verdicts_equal": true,
+  "ai_form_offline": 0.8,
+  "ai_form_live": 0.3
+ }
+]
