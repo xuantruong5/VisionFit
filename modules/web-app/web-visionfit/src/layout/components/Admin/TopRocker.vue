@@ -16,7 +16,7 @@
             <div class="divider"></div>
             <div class="notification-wrapper">
                 <button class="notification-button" @click="toggleNotifications">
-                    <span class="notification-icon">🔔</span>
+                    <span class="notification-icon"><i class="bi bi-bell-fill"></i></span>
 
                     <span v-if="unreadCount > 0" class="notification-badge">
                         {{ unreadCount > 99 ? '99+' : unreadCount }}
@@ -81,7 +81,7 @@
                     </div>
 
                     <span class="arrow" :class="{ active: showMenu }">
-                        ▾
+                        <i class="bi bi-chevron-down"></i>
                     </span>
                 </button>
 
@@ -100,7 +100,7 @@
                     <div class="menu-divider"></div>
 
                     <button class="menu-item" @click="goAccount">
-                        <span class="menu-icon">A</span>
+                        <span class="menu-icon"><i class="bi bi-person-gear"></i></span>
 
                         <div>
                             <strong>Tài khoản</strong>
@@ -109,7 +109,7 @@
                     </button>
 
                     <button class="menu-item logout" @click="logout">
-                        <span class="menu-icon">↪</span>
+                        <span class="menu-icon"><i class="bi bi-box-arrow-right"></i></span>
 
                         <div>
                             <strong>Đăng xuất</strong>
@@ -244,9 +244,12 @@ export default {
         },
         // XÓA MỘT THÔNG BÁO
         async deleteNotification(item) {
-            const confirmed = window.confirm(
-                "Bạn có chắc chắn muốn xóa thông báo này không?"
-            );
+            const confirmed = await this.$notify.confirm({
+                title: 'Xóa thông báo',
+                message: 'Bạn có chắc chắn muốn xóa thông báo này không?',
+                confirmText: 'Xóa',
+                type: 'danger',
+            });
 
             if (!confirmed) return;
 
@@ -267,22 +270,25 @@ export default {
                         );
                     }
 
-                    toaster.success("Đã xóa thông báo");
+                    this.$notify.success('Đã xóa thông báo');
                 } else {
-                    toaster.error(res.message || "Không thể xóa thông báo");
+                    this.$notify.error(res.message || 'Không thể xóa thông báo');
                 }
 
             } catch (error) {
                 console.error("Lỗi xóa thông báo:", error);
-                toaster.error("Không thể xóa thông báo");
+                this.$notify.error('Không thể xóa thông báo');
             }
         },
 
         // XÓA TẤT CẢ THÔNG BÁO
         async deleteAllNotifications() {
-            const confirmed = window.confirm(
-                "Bạn có chắc chắn muốn xóa tất cả thông báo không?"
-            );
+            const confirmed = await this.$notify.confirm({
+                title: 'Xóa tất cả thông báo',
+                message: 'Bạn có chắc chắn muốn xóa toàn bộ danh sách thông báo không?',
+                confirmText: 'Xóa tất cả',
+                type: 'danger',
+            });
 
             if (!confirmed) return;
 
@@ -293,14 +299,14 @@ export default {
                     this.notifications = [];
                     this.unreadCount = 0;
 
-                    toaster.success("Đã xóa tất cả thông báo");
+                    this.$notify.success('Đã xóa tất cả thông báo');
                 } else {
-                    toaster.error(res.message || "Không thể xóa thông báo");
+                    this.$notify.error(res.message || 'Không thể xóa thông báo');
                 }
 
             } catch (error) {
                 console.error("Lỗi xóa tất cả thông báo:", error);
-                toaster.error("Không thể xóa tất cả thông báo");
+                this.$notify.error('Không thể xóa tất cả thông báo');
             }
         },
 
@@ -570,11 +576,14 @@ export default {
     position: relative;
     width: 40px;
     height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     border: none;
     border-radius: 11px;
     background: #edf8f9;
     color: #0d7f8d;
-    font-size: 23px;
+    font-size: 18px;
     cursor: pointer;
 }
 
@@ -583,8 +592,11 @@ export default {
 }
 
 .notification-icon {
-    display: block;
-    font-size: 21px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    line-height: 1;
 }
 
 .notification-badge {

@@ -18,14 +18,14 @@
                 :class="{ active: currentTab === 'classes' }"
                 @click="currentTab = 'classes'"
             >
-                📅 Lớp tập & Thời khóa biểu
+                <i class="bi bi-calendar3"></i> Lớp tập & Thời khóa biểu
             </button>
             <button
                 class="schedule-nav-tab"
                 :class="{ active: currentTab === 'change_requests' }"
                 @click="currentTab = 'change_requests'"
             >
-                🟠 Duyệt yêu cầu đổi lịch của Trainer
+                <i class="bi bi-clock-history"></i> Duyệt yêu cầu đổi lịch của Trainer
                 <span class="badge-count" v-if="pendingRequestsCount > 0">{{ pendingRequestsCount }}</span>
             </button>
         </div>
@@ -56,7 +56,7 @@
         <div class="content-card">
             <div class="toolbar">
                 <div class="search-box">
-                    <span>⌕</span>
+                    <span><i class="bi bi-search"></i></span>
 
                     <input
                         v-model="search"
@@ -239,8 +239,8 @@
 
                                 <td>
                                     <div class="schedule-new-box">
-                                        <strong>🕒 {{ req.new_schedule }}</strong>
-                                        <small>📍 {{ req.new_place }}</small>
+                                        <strong><i class="bi bi-clock"></i> {{ req.new_schedule }}</strong>
+                                        <small><i class="bi bi-geo-alt-fill"></i> {{ req.new_place }}</small>
                                     </div>
                                 </td>
 
@@ -271,7 +271,7 @@
                                             @click="approveScheduleChange(req)"
                                             title="Phê duyệt đổi lịch"
                                         >
-                                            ✓ Duyệt
+                                            <i class="bi bi-check-lg"></i> Duyệt
                                         </button>
                                         <button
                                             v-if="req.status === 'pending'"
@@ -279,14 +279,14 @@
                                             @click="rejectScheduleChange(req)"
                                             title="Từ chối yêu cầu"
                                         >
-                                            ✗ Từ chối
+                                            <i class="bi bi-x-lg"></i> Từ chối
                                         </button>
                                         <button
                                             class="btn-email"
                                             @click="openSendEmailScheduleModal(req)"
                                             title="Gửi email thông báo cho học viên và HLV"
                                         >
-                                            ✉️ Gửi mail
+                                            <i class="bi bi-envelope-fill"></i> Gửi mail
                                         </button>
                                     </div>
                                 </td>
@@ -302,7 +302,7 @@
             <div class="modal-box modal-email-box">
                 <div class="modal-header">
                     <div>
-                        <h3>✉️ Gửi email xác nhận lịch tập cho Học viên & HLV</h3>
+                        <h3><i class="bi bi-envelope-fill"></i> Gửi email xác nhận lịch tập cho Học viên & HLV</h3>
                         <p>Mẫu thư có sẵn: Bạn có thể sửa nhanh giờ tập và địa chỉ trước khi gửi</p>
                     </div>
                     <button class="btn-close" @click="showEmailScheduleModal = false">×</button>
@@ -325,12 +325,12 @@
                     </div>
 
                     <div class="form-group">
-                        <label>🕒 Thời gian buổi tập mới (Sửa nhanh)</label>
+                        <label><i class="bi bi-clock"></i> Thời gian buổi tập mới (Sửa nhanh)</label>
                         <input type="text" v-model="emailScheduleForm.time" />
                     </div>
 
                     <div class="form-group">
-                        <label>📍 Địa chỉ phòng tập / Cơ sở (Sửa nhanh)</label>
+                        <label><i class="bi bi-geo-alt-fill"></i> Địa chỉ phòng tập / Cơ sở (Sửa nhanh)</label>
                         <input type="text" v-model="emailScheduleForm.location" />
                     </div>
 
@@ -341,7 +341,7 @@
 
                     <!-- PREVIEW EMAIL -->
                     <div class="form-group full">
-                        <label style="color: #0d7f8d; font-weight: 800;">👁️ Xem trước nội dung thư gửi đi:</label>
+                        <label style="color: #0d7f8d; font-weight: 800;"><i class="bi bi-eye"></i> Xem trước nội dung thư gửi đi:</label>
                         <div class="email-preview-box">
                             <p><strong>Kính gửi bạn {{ emailScheduleForm.studentName }} và HLV {{ emailScheduleForm.trainerName }},</strong></p>
                             <p>Yêu cầu điều chỉnh ca tập luyện cá nhân tại VisionFit đã được Ban quản trị phê duyệt và cập nhật thành công:</p>
@@ -358,7 +358,7 @@
                 <div class="modal-actions">
                     <button class="btn-cancel" @click="showEmailScheduleModal = false">Đóng</button>
                     <button class="btn-send-email" @click="sendEmailScheduleConfirmation">
-                        🚀 BẤM GỬI EMAIL NGAY
+                        <i class="bi bi-send-fill"></i> BẤM GỬI EMAIL NGAY
                     </button>
                 </div>
             </div>
@@ -743,15 +743,25 @@ export default {
     methods: {
         approveScheduleChange(req) {
             req.status = 'approved';
-            alert(`Đã duyệt yêu cầu đổi lịch ca dạy của HLV ${req.trainer_name} và Học viên ${req.member_name}!\n\nLịch mới: ${req.new_schedule}\nĐịa điểm: ${req.new_place}\n\nThời khóa biểu của cả hai bên đã được tự động cập nhật.`);
+            this.$notify.success(
+                `HLV ${req.trainer_name} & ${req.member_name}\nLịch mới: ${req.new_schedule} • ${req.new_place}`,
+                { title: 'Đã duyệt yêu cầu đổi lịch' }
+            );
         },
 
-        rejectScheduleChange(req) {
-            const reason = prompt('Nhập lý do từ chối yêu cầu đổi lịch:', 'Khung giờ mới phòng tập bị quá tải');
-            if (reason) {
+        async rejectScheduleChange(req) {
+            const reason = await this.$notify.prompt({
+                title: 'Từ chối yêu cầu đổi lịch',
+                message: `Nhập lý do từ chối yêu cầu đổi lịch của HLV ${req.trainer_name}:`,
+                defaultValue: 'Khung giờ mới phòng tập bị quá tải',
+                placeholder: 'Nhập lý do từ chối...',
+                confirmText: 'Xác nhận từ chối',
+                type: 'danger',
+            });
+            if (reason && reason.trim()) {
                 req.status = 'rejected';
-                req.rejectReason = reason;
-                alert(`Đã từ chối yêu cầu đổi lịch. Lý do: "${reason}".`);
+                req.rejectReason = reason.trim();
+                this.$notify.warning(`Lý do: "${reason.trim()}"`, { title: 'Đã từ chối yêu cầu đổi lịch' });
             }
         },
 
@@ -769,11 +779,14 @@ export default {
 
         sendEmailScheduleConfirmation() {
             if (!this.emailScheduleForm.time || !this.emailScheduleForm.location) {
-                alert('Vui lòng nhập đầy đủ thời gian và địa điểm tập.');
+                this.$notify.warning('Vui lòng nhập đầy đủ thời gian và địa điểm tập.');
                 return;
             }
             this.showEmailScheduleModal = false;
-            alert(`Đã gửi email thông báo cập nhật lịch tập thành công qua SMTP!\n\n• Học viên: ${this.emailScheduleForm.recipient}\n• Huấn luyện viên: ${this.emailScheduleForm.trainerEmail}\n• Thời gian: ${this.emailScheduleForm.time}\n• Địa điểm: ${this.emailScheduleForm.location}`);
+            this.$notify.success(
+                `Học viên: ${this.emailScheduleForm.recipient}\nHLV: ${this.emailScheduleForm.trainerEmail}`,
+                { title: 'Đã gửi email cập nhật lịch tập' }
+            );
         },
 
         getCapacity(item) {
@@ -847,7 +860,7 @@ export default {
                 !this.form.gio_bat_dau ||
                 !this.form.gio_ket_thuc
             ) {
-                alert('Vui lòng nhập đầy đủ thông tin lớp');
+                this.$notify.warning('Vui lòng nhập đầy đủ thông tin lớp');
                 return;
             }
 

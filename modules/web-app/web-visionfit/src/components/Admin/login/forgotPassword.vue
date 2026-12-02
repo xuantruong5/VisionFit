@@ -4,7 +4,9 @@
         <div class="page-orb page-orb-two"></div>
 
         <div class="forgot-card">
-            <div class="logo">VF</div>
+            <div class="logo" style="background: transparent; border: none; box-shadow: none; padding: 0;">
+                <img src="../../../assets/logo_visionfit.png" alt="VisionFit Logo" style="width: 100%; height: 100%; object-fit: contain; display: block;" />
+            </div>
 
             <!-- BƯỚC 1: NHẬP EMAIL -->
             <template v-if="!sent">
@@ -17,7 +19,7 @@
                 <form @submit.prevent="sent = true">
                     <label>Email quản trị</label>
                     <div class="input-box">
-                        <span class="input-icon">@</span>
+                        <span class="input-icon"><i class="bi bi-envelope"></i></span>
                         <input v-model="email" type="email" placeholder="admin@visionfit.vn">
                     </div>
 
@@ -29,7 +31,7 @@
 
             <!-- BƯỚC 2: ĐÃ GỬI -->
             <template v-else>
-                <div class="success-icon">✓</div>
+                <div class="success-icon"><i class="bi bi-check-lg"></i></div>
                 <h2>Kiểm tra email của bạn</h2>
                 <p class="desc">
                     Chúng tôi đã gửi liên kết đặt lại mật khẩu tới

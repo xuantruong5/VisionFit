@@ -7,7 +7,7 @@
             </div>
 
             <button class="btn-refresh" @click="refreshData">
-                ↻ Làm mới
+                <i class="bi bi-arrow-clockwise"></i> Làm mới
             </button>
         </div>
 
@@ -36,7 +36,7 @@
         <div class="content-card">
             <div class="filter-bar">
                 <div class="search-box">
-                    <span>⌕</span>
+                    <span><i class="bi bi-search"></i></span>
 
                     <input
                         v-model="search"
@@ -48,7 +48,6 @@
                 <select v-model="exerciseFilter">
                     <option value="">Tất cả bài tập</option>
                     <option value="Squat">Squat</option>
-                    <option value="Deadlift">Deadlift</option>
                     <option value="Push-up">Push-up</option>
                 </select>
 
@@ -77,7 +76,7 @@
                     </thead>
 
                     <tbody>
-                        <tr v-for="session in filteredSessions" :key="session.id">
+                        <tr v-for="session in paginatedSessions" :key="session.id">
                             <td>
                                 <div class="session-cell">
                                     <strong>#AI{{ session.id }}</strong>
@@ -179,6 +178,23 @@
                     </tbody>
                 </table>
             </div>
+
+            <div v-if="totalPages > 1" class="pagination-bar">
+                <span class="pagination-info">
+                    Hiển thị {{ pageStart }}–{{ pageEnd }} / {{ filteredSessions.length }} phiên
+                </span>
+                <div class="pagination-controls">
+                    <button class="page-btn" :disabled="currentPage <= 1" @click="currentPage--"><i class="bi bi-chevron-left"></i> Trước</button>
+                    <button
+                        v-for="p in totalPages"
+                        :key="p"
+                        class="page-btn"
+                        :class="{ active: p === currentPage }"
+                        @click="currentPage = p"
+                    >{{ p }}</button>
+                    <button class="page-btn" :disabled="currentPage >= totalPages" @click="currentPage++">Sau <i class="bi bi-chevron-right"></i></button>
+                </div>
+            </div>
         </div>
 
         <div
@@ -226,6 +242,15 @@
                             <span>Cần chú ý</span>
                             <strong>{{ selectedSession?.rep_loi }}</strong>
                         </div>
+                    </div>
+
+                    <div v-if="selectedSession?.video_full_url" class="section">
+                        <h4>Video khung xương (Object Storage)</h4>
+                        <video
+                            :src="selectedSession.video_full_url"
+                            controls
+                            style="width: 100%; max-height: 320px; border-radius: 12px; background: #000;"
+                        ></video>
                     </div>
 
                     <div class="section">
@@ -279,7 +304,7 @@
                         <h4>AI Summary</h4>
 
                         <div class="ai-summary">
-                            <div class="summary-icon">✦</div>
+                            <div class="summary-icon"><i class="bi bi-stars"></i></div>
 
                             <div>
                                 <strong>
@@ -302,12 +327,17 @@
                             class="trainer-review"
                         >
                             <div class="trainer-avatar">
-                                TH
+                                {{ getInitial(selectedSession.trainer_name || 'HLV') }}
                             </div>
 
                             <div>
-                                <strong>Trần Quốc Huy</strong>
-                                <span>Đã xác nhận kết quả AI</span>
+                                <strong>{{ selectedSession.trainer_name || 'Huấn luyện viên' }}</strong>
+                                <span>
+                                    {{ selectedSession.trainer_status_label }}
+                                    <template v-if="selectedSession.diem_trainer !== null">
+                                        · Điểm chốt: {{ selectedSession.diem_trainer }}/100
+                                    </template>
+                                </span>
 
                                 <p>
                                     {{ selectedSession.trainer_feedback }}
@@ -367,6 +397,8 @@
 </template>
 
 <script>
+import baseRequestAdmin from "../../../core/baseRequestAdmin";
+
 export default {
     name: "AdminPhanTichAI",
 
@@ -375,136 +407,22 @@ export default {
             search: '',
             exerciseFilter: '',
             statusFilter: '',
+            currentPage: 1,
+            pageSize: 8,
             showDetail: false,
             selectedSession: null,
-
-            list_session: [
-                {
-                    id: '02046',
-                    gymmer_id: '00128',
-                    gymmer: 'Nguyễn Minh Anh',
-                    bai_tap: 'Squat',
-                    thoi_gian: '02/09/2026 · 10:27',
-                    trang_thai: 'completed',
-                    trainer_review: 'reviewed',
-                    confidence: 94,
-                    tong_rep: 12,
-                    rep_tot: 10,
-                    rep_loi: 2,
-                    ai_summary: 'Phần lớn repetitions đạt yêu cầu, 2 reps có độ sâu squat chưa ổn định.',
-                    trainer_feedback: 'Giữ đầu gối ổn định hơn và hạ hông sâu thêm ở những reps cuối.',
-                    repetitions: [
-                        {
-                            rep: 1,
-                            result: 'good',
-                            confidence: 96,
-                            feedback: 'Góc gối và độ sâu squat đạt yêu cầu.'
-                        },
-                        {
-                            rep: 2,
-                            result: 'good',
-                            confidence: 95,
-                            feedback: 'Chuyển động ổn định.'
-                        },
-                        {
-                            rep: 3,
-                            result: 'bad',
-                            confidence: 89,
-                            feedback: 'Độ sâu chưa đạt mức khuyến nghị.'
-                        },
-                        {
-                            rep: 4,
-                            result: 'good',
-                            confidence: 94,
-                            feedback: 'Tư thế ổn định.'
-                        },
-                        {
-                            rep: 5,
-                            result: 'bad',
-                            confidence: 88,
-                            feedback: 'Đầu gối có xu hướng lệch vào trong.'
-                        }
-                    ]
-                },
-                {
-                    id: '02045',
-                    gymmer_id: '00127',
-                    gymmer: 'Phạm Gia Hân',
-                    bai_tap: 'Deadlift',
-                    thoi_gian: '02/09/2026 · 09:52',
-                    trang_thai: 'completed',
-                    trainer_review: 'waiting',
-                    confidence: 89,
-                    tong_rep: 8,
-                    rep_tot: 6,
-                    rep_loi: 2,
-                    ai_summary: 'Phát hiện 2 repetitions có góc thân người cần chú ý.',
-                    trainer_feedback: '',
-                    repetitions: [
-                        {
-                            rep: 1,
-                            result: 'good',
-                            confidence: 92,
-                            feedback: 'Tư thế deadlift ổn định.'
-                        },
-                        {
-                            rep: 2,
-                            result: 'bad',
-                            confidence: 86,
-                            feedback: 'Góc lưng thay đổi nhiều khi kéo lên.'
-                        },
-                        {
-                            rep: 3,
-                            result: 'good',
-                            confidence: 90,
-                            feedback: 'Chuyển động đạt yêu cầu.'
-                        }
-                    ]
-                },
-                {
-                    id: '02044',
-                    gymmer_id: '00122',
-                    gymmer: 'Võ Thanh Tùng',
-                    bai_tap: 'Push-up',
-                    thoi_gian: '02/09/2026 · 09:48',
-                    trang_thai: 'processing',
-                    trainer_review: 'unavailable',
-                    confidence: null,
-                    tong_rep: 0,
-                    rep_tot: 0,
-                    rep_loi: 0,
-                    repetitions: []
-                },
-                {
-                    id: '02043',
-                    gymmer_id: '00119',
-                    gymmer: 'Hoàng Ngọc Vy',
-                    bai_tap: 'Squat',
-                    thoi_gian: '01/09/2026 · 17:43',
-                    trang_thai: 'insufficient',
-                    trainer_review: 'unavailable',
-                    confidence: null,
-                    tong_rep: 0,
-                    rep_tot: 0,
-                    rep_loi: 0,
-                    repetitions: []
-                },
-                {
-                    id: '02042',
-                    gymmer_id: '00121',
-                    gymmer: 'Lê Gia Bảo',
-                    bai_tap: 'Deadlift',
-                    thoi_gian: '31/08/2026 · 18:23',
-                    trang_thai: 'failed',
-                    trainer_review: 'unavailable',
-                    confidence: null,
-                    tong_rep: 0,
-                    rep_tot: 0,
-                    rep_loi: 0,
-                    repetitions: []
-                }
-            ]
+            list_session: []
         }
+    },
+
+    watch: {
+        search() { this.currentPage = 1; },
+        exerciseFilter() { this.currentPage = 1; },
+        statusFilter() { this.currentPage = 1; }
+    },
+
+    mounted() {
+        this.loadData();
     },
 
     computed: {
@@ -513,8 +431,8 @@ export default {
                 const keyword = this.search.toLowerCase();
 
                 const matchSearch =
-                    session.gymmer.toLowerCase().includes(keyword) ||
-                    session.id.includes(keyword);
+                    (session.gymmer || '').toLowerCase().includes(keyword) ||
+                    String(session.id).includes(keyword);
 
                 const matchExercise =
                     !this.exerciseFilter ||
@@ -526,6 +444,23 @@ export default {
 
                 return matchSearch && matchExercise && matchStatus;
             });
+        },
+
+        totalPages() {
+            return Math.max(1, Math.ceil(this.filteredSessions.length / this.pageSize));
+        },
+
+        paginatedSessions() {
+            const start = (this.currentPage - 1) * this.pageSize;
+            return this.filteredSessions.slice(start, start + this.pageSize);
+        },
+
+        pageStart() {
+            return this.filteredSessions.length === 0 ? 0 : (this.currentPage - 1) * this.pageSize + 1;
+        },
+
+        pageEnd() {
+            return Math.min(this.currentPage * this.pageSize, this.filteredSessions.length);
         },
 
         countCompleted() {
@@ -548,7 +483,63 @@ export default {
     },
 
     methods: {
+        loadData() {
+            baseRequestAdmin
+                .get('admin/ai-phan-tich/danh-sach')
+                .then((res) => {
+                    if (res.data && res.data.status) {
+                        const rows = res.data.data || [];
+                        this.list_session = rows.map((r) => {
+                            const tong = Number(r.tong_rep || 0);
+                            const dat = Number(r.rep_dat || 0);
+                            const baiTap = String(r.bai_tap || '').toLowerCase() === 'push_up' ? 'Push-up' : 'Squat';
+                            const daDuyet = r.trang_thai && r.trang_thai !== 'cho_duyet';
+                            const tomTat = r.tom_tat_ai || {};
+                            const reps = Array.isArray(tomTat.chi_tiet_rep)
+                                ? tomTat.chi_tiet_rep.map((rep) => ({
+                                    rep: rep.rep,
+                                    result: rep.dat ? 'good' : 'bad',
+                                    confidence: r.diem_ai || 0,
+                                    feedback: `${rep.thong_so} — ${rep.nhan_xet}` + (rep.goi_y ? ` (${rep.goi_y})` : '')
+                                }))
+                                : [];
+
+                            return {
+                                id: String(r.id),
+                                gymmer_id: String(r.id_client || ''),
+                                gymmer: r.ten_hoc_vien || 'Học viên VisionFit',
+                                bai_tap: baiTap,
+                                thoi_gian: r.ngay_gui || '',
+                                trang_thai: tong > 0 ? 'completed' : 'insufficient',
+                                trainer_review: daDuyet ? 'reviewed' : 'waiting',
+                                trainer_name: r.ten_trainer || 'Huấn luyện viên',
+                                trainer_status_label:
+                                    r.trang_thai === 'da_dieu_chinh'
+                                        ? 'Đã điều chỉnh kết quả AI'
+                                        : r.trang_thai === 'tu_choi'
+                                            ? 'Đề nghị quay lại video'
+                                            : 'Đã xác nhận kết quả AI',
+                                diem_trainer: r.diem_trainer,
+                                confidence: Number(r.diem_ai || 0),
+                                tong_rep: tong,
+                                rep_tot: dat,
+                                rep_loi: Math.max(0, tong - dat),
+                                ai_summary: tomTat.nhan_xet_ngan || 'Đã hoàn tất phân tích khung xương.',
+                                trainer_feedback: r.nhan_xet_trainer || '',
+                                video_full_url: r.video_full_url || null,
+                                repetitions: reps
+                            };
+                        });
+                        this.openFromQuery();
+                    }
+                })
+                .catch((err) => {
+                    console.log('Lỗi tải phân tích AI:', err);
+                });
+        },
+
         getInitial(name) {
+            if (!name) return '';
             return name
                 .trim()
                 .split(' ')
@@ -575,6 +566,16 @@ export default {
             return status;
         },
 
+        openFromQuery() {
+            const targetId = this.$route?.query?.sessionId;
+            if (!targetId) return;
+            const idx = this.list_ai.findIndex((s) => String(s.id) === String(targetId));
+            if (idx !== -1) {
+                this.currentPage = Math.floor(idx / this.pageSize) + 1;
+                this.openDetail(this.list_ai[idx]);
+            }
+        },
+
         openDetail(session) {
             this.selectedSession = session;
             this.showDetail = true;
@@ -583,15 +584,23 @@ export default {
         closeDetail() {
             this.showDetail = false;
             this.selectedSession = null;
+            if (this.$route?.query?.sessionId) {
+                this.$router.replace({ query: {} });
+            }
         },
 
         refreshData() {
-            console.log('Refresh AI sessions');
+            this.loadData();
         },
 
         goTrainerReview() {
+            const reviewId = this.selectedSession?.id;
             this.closeDetail();
-            this.$router.push('/admin/trainer-review');
+            this.$router.push(
+                reviewId
+                    ? { path: '/admin/trainer-review', query: { reviewId: String(reviewId) } }
+                    : '/admin/trainer-review'
+            );
         }
     }
 }
@@ -666,7 +675,8 @@ export default {
     display: block;
     margin-top: 6px;
     color: #11343a;
-    font-size: 26px;
+    font-size: clamp(20px, 1.7vw, 25px);
+    white-space: nowrap;
 }
 
 .content-card {
@@ -897,18 +907,43 @@ export default {
 }
 
 .btn-detail {
-    padding: 6px 9px;
+    padding: 6px 10px;
     border: 1px solid #9ed9df;
     border-radius: 8px;
     background: white;
     color: #0d7f8d;
     font-size: 13px;
     font-weight: 700;
+    white-space: nowrap;
 }
 
 .btn-detail:hover {
     background: #dff6f8;
 }
+
+.pagination-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid #eef6f7;
+}
+.pagination-info { font-size: 13.5px; color: #71949a; }
+.pagination-controls { display: flex; align-items: center; gap: 6px; }
+.page-btn {
+    padding: 6px 11px;
+    border: 1px solid #d3e9ec;
+    border-radius: 8px;
+    background: white;
+    color: #34585d;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.page-btn.active { background: #0d7f8d; border-color: #0d7f8d; color: white; }
+.page-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
 .muted {
     color: #a8babc;

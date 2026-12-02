@@ -32,7 +32,7 @@
             <!-- BỘ LỌC TÌM KIẾM -->
             <div class="filter-bar">
                 <div class="search-box">
-                    <span>⌕</span>
+                    <span><i class="bi bi-search"></i></span>
                     <input v-model="search" type="text" placeholder="Tìm Gymmer hoặc Trainer..." @input="debouncedSearch">
                 </div>
                 <select v-model="statusFilter" @change="layDanhSachPhanCong">
@@ -134,7 +134,7 @@
                         </select>
                     </div>
 
-                    <div class="flow-arrow">→</div>
+                    <div class="flow-arrow"><i class="bi bi-arrow-right"></i></div>
 
                     <div class="flow-card">
                         <div class="flow-label">TRAINER PHỤ TRÁCH</div>
@@ -179,7 +179,7 @@
         <div v-if="confirmModal.show" class="modal-overlay" @click.self="confirmModal.show = false">
             <div class="confirm-box">
                 <div class="confirm-icon" :class="confirmModal.item?.trang_thai === 'active' ? 'lock' : 'unlock'">
-                    {{ confirmModal.item?.trang_thai === 'active' ? '⏸️' : '▶️' }}
+                    <i :class="confirmModal.item?.trang_thai === 'active' ? 'bi bi-pause-fill' : 'bi bi-play-fill'"></i>
                 </div>
                 <h3>{{ confirmModal.title }}</h3>
                 <p>{{ confirmModal.message }}</p>
@@ -310,13 +310,11 @@ export default {
         },
         async saveAssignment() {
             if (!this.editingAssignment && !this.form.client_id) {
-                if (this.$toast) this.$toast.error('Vui lòng chọn Gymmer cần phân công!');
-                else alert('Vui lòng chọn Gymmer cần phân công!');
+                this.$notify.warning('Vui lòng chọn Gymmer cần phân công!');
                 return;
             }
             if (!this.form.trainer_id) {
-                if (this.$toast) this.$toast.error('Vui lòng chọn Trainer phụ trách!');
-                else alert('Vui lòng chọn Trainer phụ trách!');
+                this.$notify.warning('Vui lòng chọn Trainer phụ trách!');
                 return;
             }
 
@@ -347,8 +345,7 @@ export default {
                 }
             } catch (err) {
                 const msg = err.response?.data?.message || 'Lỗi kết nối máy chủ';
-                if (this.$toast) this.$toast.error(msg);
-                else alert(msg);
+                this.$notify.error(msg);
             } finally {
                 this.isSaving = false;
             }

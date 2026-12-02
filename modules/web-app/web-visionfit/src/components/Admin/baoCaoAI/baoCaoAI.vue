@@ -14,7 +14,7 @@
                 </select>
 
                 <button class="btn-export" @click="exportReport">
-                    ↓ Xuất báo cáo
+                    <i class="bi bi-download"></i> Xuất báo cáo
                 </button>
             </div>
         </div>
@@ -22,26 +22,26 @@
         <div class="stat-row">
             <div class="mini-card">
                 <span>Tổng phiên AI</span>
-                <strong>1.284</strong>
-                <small class="up">↑ 12.6% so với kỳ trước</small>
+                <strong>{{ summary.tong_phien }}</strong>
+                <small class="up">Trong {{ period }} ngày gần đây</small>
             </div>
 
             <div class="mini-card">
                 <span>Tỷ lệ hoàn tất</span>
-                <strong>96.2%</strong>
-                <small class="up">↑ 1.8%</small>
+                <strong>{{ summary.ty_le_hoan_tat }}%</strong>
+                <small class="up">{{ summary.hoan_tat }}/{{ summary.tong_phien }} phiên đủ rep</small>
             </div>
 
             <div class="mini-card">
-                <span>Confidence trung bình</span>
-                <strong>91.4%</strong>
-                <small class="up">↑ 2.1%</small>
+                <span>Điểm kỹ thuật trung bình</span>
+                <strong>{{ summary.diem_trung_binh }}%</strong>
+                <small class="up">VisionFit AI</small>
             </div>
 
             <div class="mini-card">
-                <span>Insufficient Data</span>
-                <strong>7.8%</strong>
-                <small class="down">↓ 1.2%</small>
+                <span>Chưa đủ dữ liệu</span>
+                <strong>{{ summary.ty_le_thieu_du_lieu }}%</strong>
+                <small class="down">{{ summary.thieu_du_lieu }} phiên</small>
             </div>
         </div>
 
@@ -89,9 +89,9 @@
                 </div>
 
                 <div class="donut-wrap">
-                    <div class="donut">
+                    <div class="donut" :style="donutStyle">
                         <div class="donut-center">
-                            <strong>1.284</strong>
+                            <strong>{{ summary.tong_phien }}</strong>
                             <span>Sessions</span>
                         </div>
                     </div>
@@ -101,25 +101,25 @@
                     <div>
                         <span class="legend-dot completed"></span>
                         <span>Hoàn tất</span>
-                        <strong>96.2%</strong>
+                        <strong>{{ summary.ty_le_hoan_tat }}%</strong>
                     </div>
 
                     <div>
                         <span class="legend-dot processing"></span>
                         <span>Đang xử lý</span>
-                        <strong>2.1%</strong>
+                        <strong>0%</strong>
                     </div>
 
                     <div>
                         <span class="legend-dot insufficient"></span>
                         <span>Không đủ dữ liệu</span>
-                        <strong>1.2%</strong>
+                        <strong>{{ summary.ty_le_thieu_du_lieu }}%</strong>
                     </div>
 
                     <div>
                         <span class="legend-dot failed"></span>
                         <span>Lỗi</span>
-                        <strong>0.5%</strong>
+                        <strong>0%</strong>
                     </div>
                 </div>
             </div>
@@ -204,7 +204,6 @@
                 <select v-model="exerciseFilter">
                     <option value="">Tất cả bài tập</option>
                     <option value="Squat">Squat</option>
-                    <option value="Deadlift">Deadlift</option>
                     <option value="Push-up">Push-up</option>
                 </select>
             </div>
@@ -260,6 +259,11 @@
                                 </span>
                             </td>
                         </tr>
+                        <tr v-if="filteredIssues.length === 0">
+                            <td colspan="5" style="text-align: center; color: #71949a; padding: 20px;">
+                                Chưa ghi nhận lỗi kỹ thuật nào trong kỳ này.
+                            </td>
+                        </tr>
                     </tbody>
                 </table>
             </div>
@@ -276,28 +280,28 @@
 
                 <div class="review-summary">
                     <div class="big-percent">
-                        88.4%
+                        {{ trainerReview.confirmed_pct }}%
                     </div>
 
                     <span>
-                        kết quả AI được Trainer xác nhận
+                        kết quả AI được Trainer xác nhận ({{ trainerReview.tong_review }} lượt duyệt)
                     </span>
                 </div>
 
                 <div class="review-row">
                     <div>
                         <span>Confirmed</span>
-                        <strong>88.4%</strong>
+                        <strong>{{ trainerReview.confirmed_pct }}%</strong>
                     </div>
 
                     <div>
                         <span>Adjusted</span>
-                        <strong>8.9%</strong>
+                        <strong>{{ trainerReview.adjusted_pct }}%</strong>
                     </div>
 
                     <div>
                         <span>Rejected</span>
-                        <strong>2.7%</strong>
+                        <strong>{{ trainerReview.rejected_pct }}%</strong>
                     </div>
                 </div>
             </div>
@@ -305,30 +309,30 @@
             <div class="content-card">
                 <div class="card-header">
                     <div>
-                        <h3>Input Quality</h3>
-                        <p>Nguyên nhân video không đủ dữ liệu</p>
+                        <h3>Lưu trữ & Hàng chờ duyệt</h3>
+                        <p>Thống kê thực tế từ Object Storage (MinIO S3) & MySQL</p>
                     </div>
                 </div>
 
                 <div class="reason-list">
                     <div>
-                        <span>Góc quay không phù hợp</span>
-                        <strong>42%</strong>
+                        <span>Video lưu trên MinIO (S3)</span>
+                        <strong>{{ storageStats.video_minio }} video</strong>
                     </div>
 
                     <div>
-                        <span>Bị che khuất cơ thể</span>
-                        <strong>27%</strong>
+                        <span>Video lưu trên Storage Local</span>
+                        <strong>{{ storageStats.video_local }} video</strong>
                     </div>
 
                     <div>
-                        <span>Ánh sáng yếu</span>
-                        <strong>18%</strong>
+                        <span>Tổng dung lượng video</span>
+                        <strong>{{ storageStats.tong_dung_luong_mb }} MB</strong>
                     </div>
 
                     <div>
-                        <span>Video quá ngắn</span>
-                        <strong>13%</strong>
+                        <span>Video đang chờ HLV duyệt</span>
+                        <strong>{{ storageStats.cho_trainer_duyet }} video</strong>
                     </div>
                 </div>
             </div>
@@ -337,6 +341,8 @@
 </template>
 
 <script>
+import baseRequestAdmin from "../../../core/baseRequestAdmin";
+
 export default {
     name: "AdminBaoCaoAI",
 
@@ -345,134 +351,57 @@ export default {
             period: '7',
             exerciseFilter: '',
 
-            sessionChart: [
-                {
-                    day: 'T2',
-                    value: 132,
-                    height: 58
-                },
-                {
-                    day: 'T3',
-                    value: 168,
-                    height: 72
-                },
-                {
-                    day: 'T4',
-                    value: 156,
-                    height: 67
-                },
-                {
-                    day: 'T5',
-                    value: 205,
-                    height: 88
-                },
-                {
-                    day: 'T6',
-                    value: 188,
-                    height: 81
-                },
-                {
-                    day: 'T7',
-                    value: 230,
-                    height: 100
-                },
-                {
-                    day: 'CN',
-                    value: 205,
-                    height: 88
-                }
-            ],
+            summary: {
+                tong_phien: 0,
+                hoan_tat: 0,
+                thieu_du_lieu: 0,
+                ty_le_hoan_tat: 0,
+                ty_le_thieu_du_lieu: 0,
+                diem_trung_binh: 0
+            },
 
-            exerciseData: [
-                {
-                    name: 'Squat',
-                    icon: 'S',
-                    count: 524,
-                    percent: 41
-                },
-                {
-                    name: 'Deadlift',
-                    icon: 'D',
-                    count: 418,
-                    percent: 33
-                },
-                {
-                    name: 'Push-up',
-                    icon: 'P',
-                    count: 342,
-                    percent: 26
-                }
-            ],
+            trainerReview: {
+                tong_review: 0,
+                confirmed_pct: 0,
+                adjusted_pct: 0,
+                rejected_pct: 0
+            },
 
-            qualityData: [
-                {
-                    name: 'Squat',
-                    value: 93
-                },
-                {
-                    name: 'Deadlift',
-                    value: 90
-                },
-                {
-                    name: 'Push-up',
-                    value: 91
-                }
-            ],
+            storageStats: {
+                video_minio: 0,
+                video_local: 0,
+                tong_dung_luong_mb: 0,
+                cho_trainer_duyet: 0
+            },
 
-            list_issues: [
-                {
-                    id: 1,
-                    issue: 'Độ sâu squat chưa đạt',
-                    exercise: 'Squat',
-                    count: 148,
-                    percent: 28,
-                    level: 'medium'
-                },
-                {
-                    id: 2,
-                    issue: 'Đầu gối lệch vào trong',
-                    exercise: 'Squat',
-                    count: 112,
-                    percent: 21,
-                    level: 'high'
-                },
-                {
-                    id: 3,
-                    issue: 'Góc lưng chưa ổn định',
-                    exercise: 'Deadlift',
-                    count: 96,
-                    percent: 23,
-                    level: 'high'
-                },
-                {
-                    id: 4,
-                    issue: 'Hông nâng quá sớm',
-                    exercise: 'Deadlift',
-                    count: 68,
-                    percent: 16,
-                    level: 'medium'
-                },
-                {
-                    id: 5,
-                    issue: 'Thân người không thẳng',
-                    exercise: 'Push-up',
-                    count: 84,
-                    percent: 25,
-                    level: 'medium'
-                },
-                {
-                    id: 6,
-                    issue: 'Biên độ xuống chưa đủ',
-                    exercise: 'Push-up',
-                    count: 61,
-                    percent: 18,
-                    level: 'low'
-                }
-            ]
+            sessionChart: [],
+            exerciseData: [],
+            qualityData: [],
+            list_issues: []
+        }
+    },
+
+    mounted() {
+        this.loadReport();
+    },
+
+    watch: {
+        period() {
+            this.loadReport();
         }
     },
 
     computed: {
+        donutStyle() {
+            const done = Math.min(100, Math.max(0, Number(this.summary.ty_le_hoan_tat || 0)));
+            if (this.summary.tong_phien === 0) {
+                return { background: 'conic-gradient(#e2f1f3 0% 100%)' };
+            }
+            return {
+                background: `conic-gradient(#0d7f8d 0% ${done}%, #f0b429 ${done}% 100%)`
+            };
+        },
+
         filteredIssues() {
             return this.list_issues.filter((item) => {
                 if (!this.exerciseFilter) {
@@ -485,6 +414,33 @@ export default {
     },
 
     methods: {
+        loadReport() {
+            baseRequestAdmin
+                .get('admin/ai-phan-tich/bao-cao?days=' + this.period)
+                .then((res) => {
+                    if (res.data && res.data.status && res.data.data) {
+                        const d = res.data.data;
+                        this.summary = {
+                            tong_phien: d.tong_phien || 0,
+                            hoan_tat: d.hoan_tat || 0,
+                            thieu_du_lieu: d.thieu_du_lieu || 0,
+                            ty_le_hoan_tat: d.ty_le_hoan_tat || 0,
+                            ty_le_thieu_du_lieu: d.ty_le_thieu_du_lieu || 0,
+                            diem_trung_binh: d.diem_trung_binh || 0
+                        };
+                        this.trainerReview = d.trainer_review || this.trainerReview;
+                        this.storageStats = d.storage_stats || this.storageStats;
+                        this.sessionChart = d.session_chart || [];
+                        this.exerciseData = d.exercise_data || [];
+                        this.qualityData = d.quality_data || [];
+                        this.list_issues = d.issues || [];
+                    }
+                })
+                .catch((err) => {
+                    console.log('Lỗi tải báo cáo AI:', err);
+                });
+        },
+
         getLevelName(level) {
             if (level === 'high') return 'Cao';
             if (level === 'medium') return 'Trung bình';
@@ -494,7 +450,20 @@ export default {
         },
 
         exportReport() {
-            alert('Demo: Xuất báo cáo AI');
+            const payload = {
+                ky_bao_cao_ngay: Number(this.period),
+                tong_quan: this.summary,
+                trainer_review: this.trainerReview,
+                bai_tap: this.exerciseData,
+                van_de_ky_thuat: this.list_issues
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `bao_cao_ai_${this.period}ngay.json`;
+            a.click();
+            URL.revokeObjectURL(url);
         }
     }
 }
@@ -578,7 +547,8 @@ export default {
     display: block;
     margin-top: 6px;
     color: #11343a;
-    font-size: 26px;
+    font-size: clamp(20px, 1.7vw, 25px);
+    white-space: nowrap;
 }
 
 .mini-card small {

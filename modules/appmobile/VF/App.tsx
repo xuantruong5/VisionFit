@@ -65,6 +65,7 @@ import OnboardingScreen2 from "./src/page/screens/OnboardingScreen2";
 import OnboardingScreen3 from "./src/page/screens/OnboardingScreen3";
 import ExerciseDetailScreen from "./src/page/member/TrainingPlan/Tab/ExerciseDetailScreen";
 import AiConsultationScreen from "./src/page/member/AiConsultationScreen";
+import AiVideoAnalysisScreen from "./src/page/member/AiVideoAnalysis/AiVideoAnalysisScreen";
 import PTListScreen from "./src/page/member/PTListScreen";
 import WorkoutSelectionScreen from "./src/page/member/WorkoutSelectionScreen";
 import RegistrationReviewScreen from "./src/page/member/RegistrationReviewScreen";
@@ -80,6 +81,7 @@ import TrainerNotifications from "./src/page/trainners/TrainerNotifications";
 import EditTrainerProfile from "./src/page/trainners/EditTrainerProfile";
 import AddMember from "./src/page/trainners/AddMember";
 import TrainerSettings from "./src/page/trainners/TrainerSettings";
+import TrainerAiReview from "./src/page/trainners/TrainerAiReview";
 import selectcalendar from "./src/page/trainners/SelectCalendar";
 
 
@@ -348,6 +350,7 @@ const App = () => {
           screenOptions={{ headerShown: false }}
         >
           <Stack.Screen name="AiConsultationScreen" component={AiConsultationScreen} />
+          <Stack.Screen name="AiVideoAnalysisScreen" component={AiVideoAnalysisScreen} />
           <Stack.Screen name="Onloading" component={Onloading} />
           <Stack.Screen name="MemberTabs" component={MemberTabs} options={{ contentStyle: { backgroundColor: "#F4FAFB" } }} />
           <Stack.Screen name="MemberHome" component={MemberHome} />
@@ -419,6 +422,7 @@ const App = () => {
           <Stack.Screen name="EditTrainerProfile" component={EditTrainerProfile} />
           <Stack.Screen name="AddMember" component={AddMember} />
           <Stack.Screen name="TrainerSettings" component={TrainerSettings} />
+          <Stack.Screen name="TrainerAiReview" component={TrainerAiReview} />
           <Stack.Screen name="MemberProfile" component={MemberProfile} />
           <Stack.Screen name="selectcalendar" component={selectcalendar}/>
 

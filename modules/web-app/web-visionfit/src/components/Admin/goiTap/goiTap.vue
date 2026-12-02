@@ -36,7 +36,7 @@
         <div class="content-card">
             <div class="filter-bar">
                 <div class="search-box">
-                    <span>⌕</span>
+                    <span><i class="bi bi-search"></i></span>
                     <input
                         v-model="search"
                         type="text"
@@ -90,27 +90,27 @@
 
                     <div class="benefit-list">
                         <div>
-                            <span class="check">✓</span>
+                            <span class="check"><i class="bi bi-check-lg"></i></span>
                             Tập luyện tại phòng Gym
                         </div>
 
                         <div v-if="goi.co_ai">
-                            <span class="check">✓</span>
+                            <span class="check"><i class="bi bi-check-lg"></i></span>
                             Phân tích tư thế bằng AI
                         </div>
 
                         <div v-if="goi.so_buoi_pt > 0">
-                            <span class="check">✓</span>
+                            <span class="check"><i class="bi bi-check-lg"></i></span>
                             {{ goi.so_buoi_pt }} buổi với Trainer
                         </div>
 
                         <div v-if="goi.co_trainer_review">
-                            <span class="check">✓</span>
+                            <span class="check"><i class="bi bi-check-lg"></i></span>
                             Trainer Review kết quả AI
                         </div>
 
                         <div>
-                            <span class="check">✓</span>
+                            <span class="check"><i class="bi bi-check-lg"></i></span>
                             Theo dõi lịch sử tập luyện
                         </div>
                     </div>
@@ -136,7 +136,7 @@
                             </button>
 
                             <button class="btn-delete" title="Xóa gói tập" @click="deletePackage(goi)">
-                                ✕
+                                <i class="bi bi-x-lg"></i>
                             </button>
                         </div>
                     </div>
@@ -422,7 +422,7 @@ export default {
 
         async savePackage() {
             if (!this.form.ten_goi || !this.form.gia) {
-                alert('Vui lòng nhập tên gói và giá bán');
+                this.$notify.warning('Vui lòng nhập tên gói và giá bán');
                 return;
             }
 
@@ -430,50 +430,62 @@ export default {
                 if (this.editingPackage) {
                     const res = await baseRequestAdmin.put(`admin/goi-tap/${this.editingPackage.id}`, this.form);
                     if (res.data && (res.data.status || res.data.success)) {
-                        alert(res.data.message || 'Cập nhật gói tập thành công');
+                        this.$notify.success(res.data.message || 'Cập nhật gói tập thành công');
                         this.closeModal();
                         this.loadPackages();
                     }
                 } else {
                     const res = await baseRequestAdmin.post('admin/goi-tap', this.form);
                     if (res.data && (res.data.status || res.data.success)) {
-                        alert(res.data.message || 'Thêm mới gói tập thành công');
+                        this.$notify.success(res.data.message || 'Thêm mới gói tập thành công');
                         this.closeModal();
                         this.loadPackages();
                     }
                 }
             } catch (error) {
                 const msg = error.response?.data?.message || 'Có lỗi xảy ra khi lưu gói tập';
-                alert(msg);
+                this.$notify.error(msg);
             }
         },
 
         async toggleStatus(goi) {
             const actionText = goi.trang_thai === 'active' ? 'ngừng bán' : 'mở bán lại';
-            if (!confirm(`Bạn có chắc muốn ${actionText} gói "${goi.ten_goi}"?`)) return;
+            const ok = await this.$notify.confirm({
+                title: goi.trang_thai === 'active' ? 'Ngừng bán gói tập?' : 'Mở bán lại gói tập?',
+                message: `Bạn có chắc muốn ${actionText} gói "${goi.ten_goi}"?`,
+                confirmText: goi.trang_thai === 'active' ? 'Ngừng bán' : 'Mở bán lại',
+                type: 'warning',
+            });
+            if (!ok) return;
 
             try {
                 const res = await baseRequestAdmin.post(`admin/goi-tap/${goi.id}/trang-thai`);
                 if (res.data && (res.data.status || res.data.success)) {
-                    alert(res.data.message);
+                    this.$notify.success(res.data.message || 'Đã cập nhật trạng thái gói tập');
                     this.loadPackages();
                 }
             } catch (error) {
-                alert(error.response?.data?.message || 'Lỗi khi đổi trạng thái');
+                this.$notify.error(error.response?.data?.message || 'Lỗi khi đổi trạng thái');
             }
         },
 
         async deletePackage(goi) {
-            if (!confirm(`Bạn có chắc chắn muốn xóa gói tập "${goi.ten_goi}"?`)) return;
+            const ok = await this.$notify.confirm({
+                title: 'Xóa gói tập',
+                message: `Bạn có chắc chắn muốn xóa gói tập "${goi.ten_goi}"? Thao tác này không thể hoàn tác.`,
+                confirmText: 'Xóa gói tập',
+                type: 'danger',
+            });
+            if (!ok) return;
 
             try {
                 const res = await baseRequestAdmin.delete(`admin/goi-tap/${goi.id}`);
                 if (res.data && (res.data.status || res.data.success)) {
-                    alert(res.data.message);
+                    this.$notify.success(res.data.message || 'Đã xóa gói tập');
                     this.loadPackages();
                 }
             } catch (error) {
-                alert(error.response?.data?.message || 'Lỗi khi xóa gói tập');
+                this.$notify.error(error.response?.data?.message || 'Lỗi khi xóa gói tập');
             }
         }
     }

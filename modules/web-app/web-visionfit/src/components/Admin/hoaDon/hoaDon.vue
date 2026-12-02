@@ -36,7 +36,7 @@
         <div class="content-card">
             <div class="filter-bar">
                 <div class="search-box">
-                    <span>⌕</span>
+                    <span><i class="bi bi-search"></i></span>
 
                     <input
                         v-model="search"
@@ -78,7 +78,7 @@
 
                     <tbody>
                         <tr
-                            v-for="invoice in filteredInvoices"
+                            v-for="invoice in paginatedInvoices"
                             :key="invoice.id"
                         >
                             <td>
@@ -155,6 +155,23 @@
                         </tr>
                     </tbody>
                 </table>
+            </div>
+
+            <div v-if="totalPages > 1" class="pagination-bar">
+                <span class="pagination-info">
+                    Hiển thị {{ pageStart }}–{{ pageEnd }} / {{ filteredInvoices.length }} hóa đơn
+                </span>
+                <div class="pagination-controls">
+                    <button class="page-btn" :disabled="currentPage <= 1" @click="currentPage--"><i class="bi bi-chevron-left"></i> Trước</button>
+                    <button
+                        v-for="p in totalPages"
+                        :key="p"
+                        class="page-btn"
+                        :class="{ active: p === currentPage }"
+                        @click="currentPage = p"
+                    >{{ p }}</button>
+                    <button class="page-btn" :disabled="currentPage >= totalPages" @click="currentPage++">Sau <i class="bi bi-chevron-right"></i></button>
+                </div>
             </div>
         </div>
 
@@ -288,15 +305,26 @@
                     </button>
 
                     <button class="btn-print" @click="printInvoice">
-                        🖨 In hóa đơn
+                        <i class="bi bi-printer"></i> In hóa đơn
+                    </button>
+
+                    <button
+                        v-if="selectedInvoice?.status === 'pending'"
+                        class="btn-cancel"
+                        style="color: #dc2626; border-color: #fecaca;"
+                        :disabled="isConfirming"
+                        @click="cancelInvoice"
+                    >
+                        Hủy hóa đơn
                     </button>
 
                     <button
                         v-if="selectedInvoice?.status === 'pending'"
                         class="btn-paid"
+                        :disabled="isConfirming"
                         @click="markPaid"
                     >
-                        Demo: Xác nhận đã thanh toán
+                        {{ isConfirming ? 'Đang xác nhận...' : 'Xác nhận đã thanh toán' }}
                     </button>
                 </div>
             </div>
@@ -305,6 +333,8 @@
 </template>
 
 <script>
+import baseRequestAdmin from "../../../core/baseRequestAdmin";
+
 export default {
     name: "AdminHoaDon",
 
@@ -313,102 +343,23 @@ export default {
             search: '',
             statusFilter: '',
             packageFilter: '',
+            currentPage: 1,
+            pageSize: 8,
             showDetail: false,
             selectedInvoice: null,
-
-            list_invoice: [
-                {
-                    id: 'INV102845',
-                    gymmer: 'Nguyễn Minh Anh',
-                    phone: '0905 221 889',
-                    package_name: 'Gym + AI 3 tháng',
-                    package_type: 'GYM + AI',
-                    duration: 90,
-                    amount: 2200000,
-                    created_date: '02/09/2026',
-                    created_time: '10:45',
-                    transfer_code: 'VF102845',
-                    status: 'paid',
-                    transaction_id: 'VCB260902102845',
-                    paid_at: '02/09/2026 · 10:48'
-                },
-                {
-                    id: 'INV102844',
-                    gymmer: 'Võ Thanh Tùng',
-                    phone: '0777 109 333',
-                    package_name: 'Gym + AI 1 tháng',
-                    package_type: 'GYM + AI',
-                    duration: 30,
-                    amount: 850000,
-                    created_date: '02/09/2026',
-                    created_time: '09:30',
-                    transfer_code: 'VF102844',
-                    status: 'pending',
-                    transaction_id: '',
-                    paid_at: ''
-                },
-                {
-                    id: 'INV102840',
-                    gymmer: 'Phạm Gia Hân',
-                    phone: '0935 440 120',
-                    package_name: 'Personal Trainer 12 buổi',
-                    package_type: 'PT',
-                    duration: 60,
-                    amount: 3600000,
-                    created_date: '01/09/2026',
-                    created_time: '18:20',
-                    transfer_code: 'VF102840',
-                    status: 'paid',
-                    transaction_id: 'VCB260901182042',
-                    paid_at: '01/09/2026 · 18:24'
-                },
-                {
-                    id: 'INV102831',
-                    gymmer: 'Hoàng Ngọc Vy',
-                    phone: '0914 672 018',
-                    package_name: 'Gym Cơ bản 1 tháng',
-                    package_type: 'GYM',
-                    duration: 30,
-                    amount: 500000,
-                    created_date: '30/08/2026',
-                    created_time: '14:10',
-                    transfer_code: 'VF102831',
-                    status: 'overdue',
-                    transaction_id: '',
-                    paid_at: ''
-                },
-                {
-                    id: 'INV102826',
-                    gymmer: 'Lê Gia Bảo',
-                    phone: '0901 826 221',
-                    package_name: 'Gym + AI 1 tháng',
-                    package_type: 'GYM + AI',
-                    duration: 30,
-                    amount: 850000,
-                    created_date: '29/08/2026',
-                    created_time: '11:15',
-                    transfer_code: 'VF102826',
-                    status: 'cancelled',
-                    transaction_id: '',
-                    paid_at: ''
-                },
-                {
-                    id: 'INV102814',
-                    gymmer: 'Trần Minh Khang',
-                    phone: '0934 991 220',
-                    package_name: 'Gym Cơ bản 1 tháng',
-                    package_type: 'GYM',
-                    duration: 30,
-                    amount: 500000,
-                    created_date: '26/08/2026',
-                    created_time: '16:45',
-                    transfer_code: 'VF102814',
-                    status: 'refunded',
-                    transaction_id: 'VCB260826164545',
-                    paid_at: '26/08/2026 · 16:48'
-                }
-            ]
+            isConfirming: false,
+            list_invoice: []
         }
+    },
+
+    watch: {
+        search() { this.currentPage = 1; },
+        statusFilter() { this.currentPage = 1; },
+        packageFilter() { this.currentPage = 1; }
+    },
+
+    mounted() {
+        this.loadData();
     },
 
     computed: {
@@ -417,9 +368,9 @@ export default {
                 const keyword = this.search.toLowerCase();
 
                 const matchSearch =
-                    invoice.id.toLowerCase().includes(keyword) ||
-                    invoice.gymmer.toLowerCase().includes(keyword) ||
-                    invoice.phone.includes(keyword);
+                    (invoice.id || '').toLowerCase().includes(keyword) ||
+                    (invoice.gymmer || '').toLowerCase().includes(keyword) ||
+                    (invoice.phone || '').includes(keyword);
 
                 const matchStatus =
                     !this.statusFilter ||
@@ -431,6 +382,23 @@ export default {
 
                 return matchSearch && matchStatus && matchPackage;
             });
+        },
+
+        totalPages() {
+            return Math.max(1, Math.ceil(this.filteredInvoices.length / this.pageSize));
+        },
+
+        paginatedInvoices() {
+            const start = (this.currentPage - 1) * this.pageSize;
+            return this.filteredInvoices.slice(start, start + this.pageSize);
+        },
+
+        pageStart() {
+            return this.filteredInvoices.length === 0 ? 0 : (this.currentPage - 1) * this.pageSize + 1;
+        },
+
+        pageEnd() {
+            return Math.min(this.currentPage * this.pageSize, this.filteredInvoices.length);
         },
 
         countPaid() {
@@ -448,11 +416,23 @@ export default {
         totalRevenue() {
             return this.list_invoice
                 .filter(item => item.status === 'paid')
-                .reduce((total, item) => total + item.amount, 0);
+                .reduce((total, item) => total + Number(item.amount || 0), 0);
         }
     },
 
     methods: {
+        loadData() {
+            baseRequestAdmin
+                .get('admin/hoa-don')
+                .then((res) => {
+                    if (res.data?.status) {
+                        this.list_invoice = res.data.data || [];
+                        this.openFromQuery();
+                    }
+                })
+                .catch((err) => console.log('Lỗi tải hóa đơn:', err));
+        },
+
         getInitial(name) {
             if (!name) {
                 return '';
@@ -489,6 +469,18 @@ export default {
             return this.formatMoney(value);
         },
 
+        openFromQuery() {
+            const targetId = this.$route?.query?.invoiceId;
+            if (!targetId) return;
+            const idx = this.list_invoice.findIndex(
+                (inv) => String(inv.id) === String(targetId) || String(inv.raw_id) === String(targetId)
+            );
+            if (idx !== -1) {
+                this.currentPage = Math.floor(idx / this.pageSize) + 1;
+                this.openDetail(this.list_invoice[idx]);
+            }
+        },
+
         openDetail(invoice) {
             this.selectedInvoice = invoice;
             this.showDetail = true;
@@ -497,19 +489,66 @@ export default {
         closeDetail() {
             this.showDetail = false;
             this.selectedInvoice = null;
+            if (this.$route?.query?.invoiceId) {
+                this.$router.replace({ query: {} });
+            }
         },
 
         markPaid() {
-            if (!this.selectedInvoice) {
+            if (!this.selectedInvoice || this.isConfirming) {
                 return;
             }
 
-            this.selectedInvoice.status = 'paid';
-            this.selectedInvoice.transaction_id =
-                'VCB' + Date.now().toString().slice(-12);
+            this.isConfirming = true;
+            baseRequestAdmin
+                .post(`admin/hoa-don/${this.selectedInvoice.raw_id}/xac-nhan-thanh-toan`, {})
+                .then((res) => {
+                    if (res.data?.status && res.data?.data) {
+                        this.selectedInvoice.status = 'paid';
+                        this.selectedInvoice.transaction_id = res.data.data.transaction_id;
+                        this.selectedInvoice.paid_at = res.data.data.paid_at;
+                        this.loadData();
+                        this.$notify.success('Đã xác nhận thanh toán hóa đơn!');
+                    } else {
+                        this.$notify.error(res.data?.message || 'Không thể xác nhận thanh toán.');
+                    }
+                })
+                .catch((err) => {
+                    this.$notify.error(err?.response?.data?.message || 'Lỗi xác nhận thanh toán.');
+                })
+                .finally(() => {
+                    this.isConfirming = false;
+                });
+        },
 
-            this.selectedInvoice.paid_at =
-                '02/09/2026 · 11:50';
+        async cancelInvoice() {
+            if (!this.selectedInvoice || this.isConfirming) return;
+            const ok = await this.$notify.confirm({
+                title: 'Hủy hóa đơn',
+                message: `Bạn có chắc muốn hủy hóa đơn #${this.selectedInvoice.id}?`,
+                confirmText: 'Hủy hóa đơn',
+                type: 'danger',
+            });
+            if (!ok) return;
+
+            this.isConfirming = true;
+            baseRequestAdmin
+                .post(`admin/hoa-don/${this.selectedInvoice.raw_id}/huy`, {})
+                .then((res) => {
+                    if (res.data?.status) {
+                        this.selectedInvoice.status = 'cancelled';
+                        this.loadData();
+                        this.$notify.success(`Đã hủy hóa đơn #${this.selectedInvoice.id}`);
+                    } else {
+                        this.$notify.error(res.data?.message || 'Không thể hủy hóa đơn.');
+                    }
+                })
+                .catch((err) => {
+                    this.$notify.error(err?.response?.data?.message || 'Lỗi khi hủy hóa đơn.');
+                })
+                .finally(() => {
+                    this.isConfirming = false;
+                });
         },
 
         printInvoice() {
@@ -580,7 +619,8 @@ export default {
     display: block;
     margin-top: 6px;
     color: #11343a;
-    font-size: 26px;
+    font-size: clamp(20px, 1.7vw, 25px);
+    white-space: nowrap;
 }
 
 .content-card {
@@ -736,6 +776,7 @@ export default {
 .amount {
     color: #075e68;
     font-size: 14.5px;
+    white-space: nowrap;
 }
 
 .date-cell strong,
@@ -798,18 +839,43 @@ export default {
 }
 
 .btn-detail {
-    padding: 6px 9px;
+    padding: 6px 10px;
     border: 1px solid #9ed9df;
     border-radius: 8px;
     background: white;
     color: #0d7f8d;
     font-size: 13px;
     font-weight: 700;
+    white-space: nowrap;
 }
 
 .btn-detail:hover {
     background: #dff6f8;
 }
+
+.pagination-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid #eef6f7;
+}
+.pagination-info { font-size: 13.5px; color: #71949a; }
+.pagination-controls { display: flex; align-items: center; gap: 6px; }
+.page-btn {
+    padding: 6px 11px;
+    border: 1px solid #d3e9ec;
+    border-radius: 8px;
+    background: white;
+    color: #34585d;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.page-btn.active { background: #0d7f8d; border-color: #0d7f8d; color: white; }
+.page-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
 .empty-state {
     padding: 40px;

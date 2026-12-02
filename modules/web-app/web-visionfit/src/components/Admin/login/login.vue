@@ -17,8 +17,8 @@
                     VISIONFIT AI
                 </div>
 
-                <div class="brand-logo">
-                    VF
+                <div class="brand-logo" style="background: transparent; border: none; box-shadow: none; padding: 0;">
+                    <img src="../../../assets/logo_visionfit.png" alt="VisionFit Logo" style="width: 100%; height: 100%; object-fit: contain; display: block; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.28));" />
                 </div>
 
                 <div class="brand-content">
@@ -47,7 +47,7 @@
                             <small>Phân tích kỹ thuật tập luyện bằng AI.</small>
                         </span>
 
-                        <span class="feature-arrow">↗</span>
+                        <span class="feature-arrow"><i class="bi bi-arrow-up-right"></i></span>
                     </button>
 
                     <button class="feature-item" type="button">
@@ -58,7 +58,7 @@
                             <small>Trainer xác nhận và phản hồi kết quả AI.</small>
                         </span>
 
-                        <span class="feature-arrow">↗</span>
+                        <span class="feature-arrow"><i class="bi bi-arrow-up-right"></i></span>
                     </button>
 
                     <button class="feature-item" type="button">
@@ -69,7 +69,7 @@
                             <small>Quản lý Gymmer, Trainer, gói tập và tài chính.</small>
                         </span>
 
-                        <span class="feature-arrow">↗</span>
+                        <span class="feature-arrow"><i class="bi bi-arrow-up-right"></i></span>
                     </button>
                 </div>
 
@@ -85,8 +85,8 @@
             <!-- ================= RIGHT LOGIN ================= -->
             <section class="login-panel">
                 <div class="login-card">
-                    <div class="mobile-logo">
-                        VF
+                    <div class="mobile-logo" style="background: transparent; border: none; box-shadow: none; padding: 0;">
+                        <img src="../../../assets/logo_visionfit.png" alt="VisionFit Logo" style="width: 100%; height: 100%; object-fit: contain; display: block;" />
                     </div>
 
                     <div class="login-header">
@@ -106,7 +106,7 @@
                             <label>Email hoặc tên đăng nhập</label>
 
                             <div class="input-box">
-                                <span class="input-icon">@</span>
+                                <span class="input-icon"><i class="bi bi-envelope"></i></span>
 
                                 <input v-model="form.username" type="text" placeholder="admin@visionfit.vn">
                             </div>
@@ -122,7 +122,7 @@
                             </div>
 
                             <div class="input-box">
-                                <span class="input-icon"></span>
+                                <span class="input-icon"><i class="bi bi-lock"></i></span>
 
                                 <input v-model="form.password" :type="showPassword ? 'text' : 'password'"
                                     placeholder="Nhập mật khẩu">
@@ -154,7 +154,7 @@
                             </span>
 
                             <span v-if="!loading" class="login-arrow">
-                                →
+                                <i class="bi bi-arrow-right"></i>
                             </span>
                         </button>
 

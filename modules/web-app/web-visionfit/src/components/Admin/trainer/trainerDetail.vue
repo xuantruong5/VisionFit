@@ -31,7 +31,7 @@
                     >
                         ● {{ trainer.trang_thai === 'active' ? 'Đang làm việc' : 'Đã nghỉ' }}
                     </span>
-                    <span v-if="trainer.bi_khoa" class="status-pill inactive">🔒 Đã khóa tài khoản</span>
+                    <span v-if="trainer.bi_khoa" class="status-pill inactive"><i class="bi bi-lock-fill"></i> Đã khóa tài khoản</span>
                 </div>
                 <p class="code">{{ trainer.code }} • {{ trainer.role }}</p>
                 <p v-if="trainer.mo_ta" class="muted">{{ trainer.mo_ta }}</p>
@@ -55,7 +55,7 @@
                             <strong>{{ cert.name }}</strong>
                             <small class="muted"> {{ cert.issuer }}</small>
                         </div>
-                        <span class="status-pill" :class="cert.verified ? 'active' : 'inactive'">{{ cert.verified ? '✓ Đã xác minh' : 'Chưa xác minh' }}</span>
+                        <span class="status-pill" :class="cert.verified ? 'active' : 'inactive'"><i v-if="cert.verified" class="bi bi-check-lg"></i> {{ cert.verified ? 'Đã xác minh' : 'Chưa xác minh' }}</span>
                         <button class="btn-outline small" @click="cert.verified = !cert.verified">{{ cert.verified ? 'Bỏ xác minh' : 'Xác minh' }}</button>
                     </div>
                 </div>
@@ -198,7 +198,7 @@
                     class="confirm-icon"
                     :class="confirmModal.isLock ? 'lock' : 'unlock'"
                 >
-                    {{ confirmModal.isLock ? '🔒' : '🔓' }}
+                    <i :class="confirmModal.isLock ? 'bi bi-lock-fill' : 'bi bi-unlock-fill'"></i>
                 </div>
                 <h3>{{ confirmModal.isLock ? 'Khóa tài khoản' : 'Mở khóa tài khoản' }}</h3>
                 <p>
@@ -351,7 +351,7 @@ export default {
 
         async saveEdit() {
             if (!this.editForm.ho_ten?.trim()) {
-                alert('Vui lòng nhập họ và tên Trainer!');
+                this.$notify.warning('Vui lòng nhập họ và tên Trainer!');
                 return;
             }
             try {
@@ -367,12 +367,12 @@ export default {
                 };
                 const res = await baseRequestAdmin.put(`admin/trainers/${id}`, payload);
                 if (res.data.status || res.data.success) {
-                    alert('Cập nhật thông tin Huấn luyện viên thành công!');
+                    this.$notify.success('Cập nhật thông tin Huấn luyện viên thành công!');
                     this.showEditModal = false;
                     this.layChiTietTrainer();
                 }
             } catch (error) {
-                alert(error.response?.data?.message || 'Có lỗi xảy ra khi cập nhật!');
+                this.$notify.error(error.response?.data?.message || 'Có lỗi xảy ra khi cập nhật!');
             } finally {
                 this.saving = false;
             }
@@ -397,7 +397,7 @@ export default {
                     this.confirmModal.show = false;
                 }
             } catch (error) {
-                alert(error.response?.data?.message || 'Không thể cập nhật trạng thái!');
+                this.$notify.error(error.response?.data?.message || 'Không thể cập nhật trạng thái!');
             } finally {
                 this.confirmModal.loading = false;
             }
