@@ -23,7 +23,7 @@
                     </div>
 
                     <div class="search-box">
-                        <span>⌕</span>
+                        <span><i class="bi bi-search"></i></span>
                         <input
                             v-model="gymmerSearch"
                             type="text"
@@ -79,7 +79,7 @@
                                     v-if="selectedPackage?.id === goi.id"
                                     class="selected-check"
                                 >
-                                    ✓
+                                    <i class="bi bi-check-lg"></i>
                                 </div>
                             </div>
 
@@ -93,10 +93,10 @@
                             <p>{{ goi.thoi_han }} ngày sử dụng</p>
 
                             <div class="benefits">
-                                <span>✓ Tập tại phòng Gym</span>
-                                <span v-if="goi.co_ai">✓ Phân tích AI</span>
+                                <span><i class="bi bi-check-lg"></i> Tập tại phòng Gym</span>
+                                <span v-if="goi.co_ai"><i class="bi bi-check-lg"></i> Phân tích AI</span>
                                 <span v-if="goi.so_buoi_pt">
-                                    ✓ {{ goi.so_buoi_pt }} buổi PT
+                                    <i class="bi bi-check-lg"></i> {{ goi.so_buoi_pt }} buổi PT
                                 </span>
                             </div>
                         </button>
@@ -168,6 +168,24 @@
                     >
                 </div>
 
+                <div v-if="selectedPackage?.so_buoi_pt > 0" class="price-row" style="margin-top: 10px;">
+                    <span>HLV phụ trách</span>
+                    <select v-model="selectedTrainerId" style="padding: 6px 10px; border: 1px solid #d3e9ec; border-radius: 8px; color: #11343a; max-width: 185px;">
+                        <option value="">Chưa chọn HLV</option>
+                        <option v-for="pt in list_trainer" :key="pt.id" :value="pt.id">
+                            {{ pt.ho_ten }}
+                        </option>
+                    </select>
+                </div>
+
+                <div class="price-row" style="margin-top: 10px;">
+                    <span>Phương thức</span>
+                    <select v-model="paymentMethod" style="padding: 6px 10px; border: 1px solid #d3e9ec; border-radius: 8px; color: #11343a;">
+                        <option value="bank">Chuyển khoản</option>
+                        <option value="cash">Tiền mặt</option>
+                    </select>
+                </div>
+
                 <div class="total-row">
                     <span>Tổng thanh toán</span>
                     <strong>{{ formatMoney(total) }}đ</strong>
@@ -175,10 +193,10 @@
 
                 <button
                     class="btn-create"
-                    :disabled="!canCreateInvoice"
+                    :disabled="!canCreateInvoice || isSubmitting"
                     @click="createInvoice"
                 >
-                    Tạo hóa đơn & QR
+                    {{ isSubmitting ? 'Đang tạo hóa đơn...' : 'Tạo hóa đơn & QR' }}
                 </button>
             </div>
         </div>
@@ -260,15 +278,16 @@
 
                 <div class="modal-actions">
                     <button class="btn-cancel" @click="printInvoice">
-                        🖨 In phiếu
+                        <i class="bi bi-printer"></i> In phiếu
                     </button>
 
                     <button
                         v-if="invoice.status === 'pending'"
                         class="btn-payment"
+                        :disabled="isConfirming"
                         @click="simulatePayment"
                     >
-                        Demo: Xác nhận đã thanh toán
+                        {{ isConfirming ? 'Đang xác nhận...' : 'Xác nhận đã thanh toán' }}
                     </button>
 
                     <button
@@ -285,6 +304,8 @@
 </template>
 
 <script>
+import baseRequestAdmin from "../../../core/baseRequestAdmin";
+
 export default {
     name: "AdminBanGoi",
 
@@ -294,77 +315,28 @@ export default {
             selectedGymmer: null,
             selectedPackage: null,
             discount: 0,
+            paymentMethod: 'bank',
+            selectedTrainerId: '',
             showInvoice: false,
+            isSubmitting: false,
+            isConfirming: false,
 
             invoice: {
+                raw_id: null,
                 id: '',
                 amount: 0,
                 transfer_code: '',
                 status: 'pending'
             },
 
-            list_gymmer: [
-                {
-                    id: '00128',
-                    ho_ten: 'Nguyễn Minh Anh',
-                    so_dien_thoai: '0905 221 889'
-                },
-                {
-                    id: '00127',
-                    ho_ten: 'Phạm Gia Hân',
-                    so_dien_thoai: '0935 440 120'
-                },
-                {
-                    id: '00122',
-                    ho_ten: 'Võ Thanh Tùng',
-                    so_dien_thoai: '0777 109 333'
-                },
-                {
-                    id: '00119',
-                    ho_ten: 'Hoàng Ngọc Vy',
-                    so_dien_thoai: '0914 672 018'
-                }
-            ],
-
-            list_goi_tap: [
-                {
-                    id: 1,
-                    ten_goi: 'Gym Cơ bản 1 tháng',
-                    loai: 'GYM',
-                    gia: 500000,
-                    thoi_han: 30,
-                    co_ai: false,
-                    so_buoi_pt: 0
-                },
-                {
-                    id: 2,
-                    ten_goi: 'Gym + AI 1 tháng',
-                    loai: 'GYM + AI',
-                    gia: 850000,
-                    thoi_han: 30,
-                    co_ai: true,
-                    so_buoi_pt: 0
-                },
-                {
-                    id: 3,
-                    ten_goi: 'Gym + AI 3 tháng',
-                    loai: 'GYM + AI',
-                    gia: 2200000,
-                    thoi_han: 90,
-                    co_ai: true,
-                    so_buoi_pt: 0
-                },
-                {
-                    id: 4,
-                    ten_goi: 'Personal Trainer 12 buổi',
-                    loai: 'PT',
-                    gia: 3600000,
-                    thoi_han: 60,
-                    co_ai: true,
-                    so_buoi_pt: 12
-                }
-            ]
+            list_gymmer: [],
+            list_goi_tap: [],
+            list_trainer: []
         }
+    },
+
+    mounted() {
+        this.loadInitialData();
     },
 
     computed: {
@@ -373,14 +345,14 @@ export default {
 
             return this.list_gymmer.filter((gymmer) => {
                 return (
-                    gymmer.ho_ten.toLowerCase().includes(keyword) ||
-                    gymmer.so_dien_thoai.includes(keyword)
+                    (gymmer.ho_ten || '').toLowerCase().includes(keyword) ||
+                    (gymmer.so_dien_thoai || '').includes(keyword)
                 );
             });
         },
 
         subtotal() {
-            return this.selectedPackage?.gia || 0;
+            return Number(this.selectedPackage?.gia || 0);
         },
 
         total() {
@@ -396,6 +368,52 @@ export default {
     },
 
     methods: {
+        loadInitialData() {
+            baseRequestAdmin
+                .get('admin/gymmers')
+                .then((res) => {
+                    const rows = res.data?.data || [];
+                    this.list_gymmer = rows.map((g) => ({
+                        id: g.id,
+                        ho_ten: g.ho_ten || g.name || 'Hội viên',
+                        so_dien_thoai: g.so_dien_thoai || g.phone || '—'
+                    }));
+                })
+                .catch((err) => console.log('Lỗi tải Gymmer:', err));
+
+            baseRequestAdmin
+                .get('admin/goi-tap')
+                .then((res) => {
+                    const rows = res.data?.data || [];
+                    this.list_goi_tap = rows
+                        .filter((p) => Number(p.tinh_trang ?? 1) === 1)
+                        .map((p) => {
+                            const soBuoiPt = Number(p.so_buoi_pt || 0);
+                            const coAi = Number(p.co_ai || 0) === 1;
+                            return {
+                                id: p.id,
+                                ten_goi: p.ten_goi_tap || 'Gói tập',
+                                loai: soBuoiPt > 0 ? 'PT' : (coAi ? 'GYM + AI' : 'GYM'),
+                                gia: Number(p.gia || 0),
+                                thoi_han: Number(p.thoi_han_ngay || 30),
+                                co_ai: coAi,
+                                so_buoi_pt: soBuoiPt
+                            };
+                        });
+                })
+                .catch((err) => console.log('Lỗi tải gói tập:', err));
+
+            baseRequestAdmin
+                .get('admin/trainers')
+                .then((res) => {
+                    const rows = res.data?.data || [];
+                    this.list_trainer = rows
+                        .filter((t) => Number(t.tinh_trang ?? 1) === 1)
+                        .map((t) => ({ id: t.id, ho_ten: t.ho_ten || 'HLV' }));
+                })
+                .catch((err) => console.log('Lỗi tải HLV:', err));
+        },
+
         getInitial(name) {
             if (!name) {
                 return '';
@@ -415,24 +433,65 @@ export default {
         },
 
         createInvoice() {
-            if (!this.canCreateInvoice) {
+            if (!this.canCreateInvoice || this.isSubmitting) {
                 return;
             }
 
-            const id = Date.now().toString().slice(-6);
-
-            this.invoice = {
-                id: `INV${id}`,
-                amount: this.total,
-                transfer_code: `VF${id}`,
-                status: 'pending'
-            };
-
-            this.showInvoice = true;
+            this.isSubmitting = true;
+            baseRequestAdmin
+                .post('admin/hoa-don', {
+                    id_hoi_vien: this.selectedGymmer.id,
+                    id_goi_tap: this.selectedPackage.id,
+                    id_trainer: this.selectedPackage.so_buoi_pt > 0 && this.selectedTrainerId ? this.selectedTrainerId : null,
+                    giam_gia: Number(this.discount || 0),
+                    phuong_thuc_thanh_toan: this.paymentMethod
+                })
+                .then((res) => {
+                    if (res.data?.status && res.data?.data) {
+                        const d = res.data.data;
+                        this.invoice = {
+                            raw_id: d.raw_id,
+                            id: d.id,
+                            amount: d.amount,
+                            transfer_code: d.transfer_code,
+                            status: d.status
+                        };
+                        this.showInvoice = true;
+                        this.$notify.success('Đã tạo hóa đơn bán gói thành công');
+                    } else {
+                        this.$notify.error(res.data?.message || 'Không thể tạo hóa đơn.');
+                    }
+                })
+                .catch((err) => {
+                    this.$notify.error(err?.response?.data?.message || 'Lỗi kết nối khi tạo hóa đơn.');
+                })
+                .finally(() => {
+                    this.isSubmitting = false;
+                });
         },
 
         simulatePayment() {
-            this.invoice.status = 'paid';
+            if (!this.invoice.raw_id || this.isConfirming) {
+                return;
+            }
+
+            this.isConfirming = true;
+            baseRequestAdmin
+                .post(`admin/hoa-don/${this.invoice.raw_id}/xac-nhan-thanh-toan`, {})
+                .then((res) => {
+                    if (res.data?.status) {
+                        this.invoice.status = 'paid';
+                        this.$notify.success('Đã xác nhận thanh toán thành công!');
+                    } else {
+                        this.$notify.error(res.data?.message || 'Không thể xác nhận thanh toán.');
+                    }
+                })
+                .catch((err) => {
+                    this.$notify.error(err?.response?.data?.message || 'Lỗi xác nhận thanh toán.');
+                })
+                .finally(() => {
+                    this.isConfirming = false;
+                });
         },
 
         closeInvoice() {

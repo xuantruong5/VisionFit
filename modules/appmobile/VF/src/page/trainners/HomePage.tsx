@@ -25,6 +25,7 @@ const RECENT_MEMBERS = [
 
 const HomePage = ({ navigation }: any) => {
   const [unreadCount, setUnreadCount] = useState(0);
+  const [pendingAiCount, setPendingAiCount] = useState(0);
   const [dashboard, setDashboard] = useState<any>(null);
   const hocVienGanDay = dashboard?.hoc_vien_gan_day || [];
   const fetchDashboard = async () => {
@@ -58,11 +59,21 @@ const HomePage = ({ navigation }: any) => {
   const todaySessions = dashboard?.lich_day_hom_nay || [];
   const nextSession = dashboard?.ca_tiep_theo;
 
+  const fetchPendingAiCount = () => {
+    apiFitlife
+      .get('/trainer/ai-phan-tich/danh-sach', { params: { trang_thai: 'cho_duyet' } })
+      .then((res) => {
+        if (res.data?.status) setPendingAiCount(res.data.so_cho_duyet || 0);
+      })
+      .catch(() => {});
+  };
+
   // Mỗi lần quay lại HomePage sẽ cập nhật số thông bá
   useFocusEffect(
     useCallback(() => {
       fetchDashboard();
       fetchUnreadCount();
+      fetchPendingAiCount();
     }, [])
   );
 
@@ -83,6 +94,16 @@ const HomePage = ({ navigation }: any) => {
             </View>
             <Text style={styles.name}>{trainer?.ho_ten || 'Huấn luyện viên'}</Text>
           </View>
+          <TouchableOpacity style={styles.roundBtn} activeOpacity={0.7} onPress={() => navigation?.navigate('TrainerAiReview')}>
+            <Ionicons name="videocam-outline" size={19} color={PASTEL.teal} />
+            {pendingAiCount > 0 && (
+              <View style={styles.notiBadge}>
+                <Text style={styles.notiBadgeText}>
+                  {pendingAiCount > 99 ? '99+' : pendingAiCount}
+                </Text>
+              </View>
+            )}
+          </TouchableOpacity>
           <TouchableOpacity style={styles.roundBtn} activeOpacity={0.7} onPress={() => navigation?.navigate('TrainerChat')}>
             <Ionicons name="chatbubble-outline" size={19} color={PASTEL.ink} />
           </TouchableOpacity>

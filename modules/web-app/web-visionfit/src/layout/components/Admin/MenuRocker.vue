@@ -3,7 +3,7 @@
         <!-- LOGO -->
         <div class="brand">
             <div class="brand-logo">
-                VF
+                <img src="../../../assets/logo_visionfit.png" alt="VisionFit Logo" class="brand-logo-img" />
             </div>
 
             <div class="brand-info">
@@ -23,7 +23,7 @@
                 </span>
 
                 <router-link to="/admin/dashboard" class="menu-item main-item">
-                    <span class="menu-icon">▦</span>
+                    <span class="menu-icon"><i class="bi bi-grid-1x2-fill"></i></span>
                     <span>Bảng điều khiển</span>
                 </router-link>
             </div>
@@ -36,12 +36,12 @@
 
                 <button class="menu-group" :class="{ active: isManagementActive }" @click="toggleGroup('management')">
                     <div class="group-left">
-                        <span class="menu-icon">◎</span>
+                        <span class="menu-icon"><i class="bi bi-people-fill"></i></span>
                         <span>Hội viên & HLV</span>
                     </div>
 
                     <span class="chevron" :class="{ open: openGroup.management }">
-                        ›
+                        <i class="bi bi-chevron-right"></i>
                     </span>
                 </button>
 
@@ -66,12 +66,12 @@
 
                 <button class="menu-group" :class="{ active: isServiceActive }" @click="toggleGroup('service')">
                     <div class="group-left">
-                        <span class="menu-icon">▤</span>
+                        <span class="menu-icon"><i class="bi bi-calendar2-week-fill"></i></span>
                         <span>Gói & Lịch tập</span>
                     </div>
 
                     <span class="chevron" :class="{ open: openGroup.service }">
-                        ›
+                        <i class="bi bi-chevron-right"></i>
                     </span>
                 </button>
 
@@ -98,7 +98,7 @@
 
                 <!-- QUAN TRỌNG NÊN ĐỂ RIÊNG -->
                 <router-link to="/admin/phan-tich-ai" class="menu-item important-item">
-                    <span class="menu-icon ai-icon">✦</span>
+                    <span class="menu-icon ai-icon"><i class="bi bi-stars"></i></span>
 
                     <div class="menu-text">
                         <span>Phân tích AI</span>
@@ -110,12 +110,12 @@
 
                 <button class="menu-group" :class="{ active: isAIActive }" @click="toggleGroup('ai')">
                     <div class="group-left">
-                        <span class="menu-icon">▷</span>
+                        <span class="menu-icon"><i class="bi bi-camera-video-fill"></i></span>
                         <span>Dữ liệu AI</span>
                     </div>
 
                     <span class="chevron" :class="{ open: openGroup.ai }">
-                        ›
+                        <i class="bi bi-chevron-right"></i>
                     </span>
                 </button>
 
@@ -147,7 +147,7 @@
 
                 <!-- CHỨC NĂNG HAY DÙNG -->
                 <router-link to="/admin/ban-goi" class="menu-item sale-item">
-                    <span class="menu-icon">＋</span>
+                    <span class="menu-icon"><i class="bi bi-bag-plus-fill"></i></span>
 
                     <div class="menu-text">
                         <span>Bán gói tại quầy</span>
@@ -157,12 +157,12 @@
 
                 <button class="menu-group" :class="{ active: isFinanceActive }" @click="toggleGroup('finance')">
                     <div class="group-left">
-                        <span class="menu-icon">₫</span>
+                        <span class="menu-icon"><i class="bi bi-wallet2"></i></span>
                         <span>Thanh toán & Báo cáo</span>
                     </div>
 
                     <span class="chevron" :class="{ open: openGroup.finance }">
-                        ›
+                        <i class="bi bi-chevron-right"></i>
                     </span>
                 </button>
 
@@ -193,7 +193,7 @@
                 </span>
 
                 <router-link to="/admin/phan-quyen" class="menu-item">
-                    <span class="menu-icon">⚙</span>
+                    <span class="menu-icon"><i class="bi bi-shield-lock-fill"></i></span>
                     <span>Tài khoản & Phân quyền</span>
                 </router-link>
             </div>
@@ -203,7 +203,7 @@
         <div class="sidebar-bottom">
             <div class="admin-mini">
                 <div class="admin-avatar">
-                    AD
+                    <img src="../../../assets/logo_visionfit.png" alt="Admin" class="brand-logo-img" />
                 </div>
 
                 <div class="admin-text">
@@ -214,7 +214,7 @@
 
             <button class="logout-button" @click="logout">
                 <span class="logout-icon">
-                    ↪
+                    <i class="bi bi-box-arrow-right"></i>
                 </span>
 
                 <span>Đăng xuất</span>
@@ -357,8 +357,8 @@ export default {
 }
 
 .brand-logo {
-    width: 45px;
-    height: 45px;
+    width: 46px;
+    height: 46px;
 
     display: flex;
     align-items: center;
@@ -366,20 +366,17 @@ export default {
 
     flex-shrink: 0;
 
-    border-radius: 15px;
+    border-radius: 13px;
+    background: transparent;
 
-    background:
-        linear-gradient(135deg,
-            #0d7f8d,
-            #118d9b);
+    filter: drop-shadow(0 4px 10px rgba(4, 28, 36, 0.16));
+}
 
-    color: white;
-
-    font-size: 16.5px;
-    font-weight: 800;
-
-    box-shadow:
-        0 8px 18px rgba(13, 127, 141, 0.18);
+.brand-logo-img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
 }
 
 .brand-info strong,
@@ -724,8 +721,8 @@ export default {
 }
 
 .admin-avatar {
-    width: 33px;
-    height: 33px;
+    width: 34px;
+    height: 34px;
 
     display: flex;
     align-items: center;
@@ -734,13 +731,7 @@ export default {
     flex-shrink: 0;
 
     border-radius: 10px;
-
-    background: #dff6f8;
-
-    color: #075e68;
-
-    font-size: 11.5px;
-    font-weight: 800;
+    background: transparent;
 }
 
 .admin-text strong,
