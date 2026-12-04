@@ -4,7 +4,7 @@ import { notify } from './notification';
 
 
 
-export const BASE_URL = "http://192.168.1.244:8000";
+export const BASE_URL = "http://172.29.192.1:8000";
 
 // export const BASE_URL = "http://172.29.192.1:8000";
 

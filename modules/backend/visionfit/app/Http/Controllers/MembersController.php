@@ -35,6 +35,7 @@ class MembersController extends Controller
             'password' => Hash::make($data['password']),
             'ma_gioi_thieu' => $maGioiThieu,
             'tinh_trang' => 1,
+            'id_phong_tap' => 1,
             'is_active' => 1,
             'is_block' => 0,
         ]);
