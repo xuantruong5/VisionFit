@@ -36,7 +36,7 @@
         <div class="content-card">
             <div class="filter-bar">
                 <div class="search-box">
-                    <span>⌕</span>
+                    <span><i class="bi bi-search"></i></span>
 
                     <input
                         v-model="search"
@@ -251,7 +251,7 @@
                     class="confirm-icon"
                     :class="confirmModal.isLock ? 'lock' : 'unlock'"
                 >
-                    {{ confirmModal.isLock ? '🔒' : '🔓' }}
+                    <i :class="confirmModal.isLock ? 'bi bi-lock-fill' : 'bi bi-unlock-fill'"></i>
                 </div>
                 <h3>{{ confirmModal.isLock ? 'Khóa tài khoản' : 'Mở khóa tài khoản' }}</h3>
                 <p>
@@ -401,11 +401,11 @@ export default {
 
         async luuGymmer() {
             if (!this.form_gymmer.ho_ten.trim()) {
-                alert('Vui lòng nhập họ và tên Gymmer!');
+                this.$notify.warning('Vui lòng nhập họ và tên Gymmer!');
                 return;
             }
             if (!this.form_gymmer.email.trim()) {
-                alert('Vui lòng nhập địa chỉ email!');
+                this.$notify.warning('Vui lòng nhập địa chỉ email!');
                 return;
             }
 
@@ -419,12 +419,12 @@ export default {
                 }
 
                 if (res.data.status || res.data.success) {
-                    alert(this.isEdit ? 'Cập nhật Gymmer thành công!' : 'Thêm Gymmer thành công!\nMật khẩu mặc định là: 123456');
+                    this.$notify.success(this.isEdit ? 'Cập nhật Gymmer thành công!' : 'Thêm Gymmer thành công!\nMật khẩu mặc định là: 123456');
                     this.closeModal();
                     this.layDanhSachGymmer();
                 }
             } catch (error) {
-                alert(error.response?.data?.message || 'Có lỗi xảy ra!');
+                this.$notify.error(error.response?.data?.message || 'Có lỗi xảy ra!');
             } finally {
                 this.loading = false;
             }
@@ -451,7 +451,7 @@ export default {
                     this.confirmModal.show = false;
                 }
             } catch (error) {
-                alert(error.response?.data?.message || 'Không thể cập nhật trạng thái!');
+                this.$notify.error(error.response?.data?.message || 'Không thể cập nhật trạng thái!');
             } finally {
                 this.confirmModal.loading = false;
             }

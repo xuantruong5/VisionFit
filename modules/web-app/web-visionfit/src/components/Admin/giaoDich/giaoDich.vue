@@ -7,7 +7,7 @@
             </div>
 
             <button class="btn-refresh" @click="refreshData">
-                ↻ Làm mới
+                <i class="bi bi-arrow-clockwise"></i> Làm mới
             </button>
         </div>
 
@@ -36,7 +36,7 @@
         <div class="content-card">
             <div class="filter-bar">
                 <div class="search-box">
-                    <span>⌕</span>
+                    <span><i class="bi bi-search"></i></span>
 
                     <input
                         v-model="search"
@@ -77,7 +77,7 @@
 
                     <tbody>
                         <tr
-                            v-for="item in filteredTransactions"
+                            v-for="item in paginatedTransactions"
                             :key="item.id"
                         >
                             <td>
@@ -157,6 +157,23 @@
                         </tr>
                     </tbody>
                 </table>
+            </div>
+
+            <div v-if="totalPages > 1" class="pagination-bar">
+                <span class="pagination-info">
+                    Hiển thị {{ pageStart }}–{{ pageEnd }} / {{ filteredTransactions.length }} giao dịch
+                </span>
+                <div class="pagination-controls">
+                    <button class="page-btn" :disabled="currentPage <= 1" @click="currentPage--"><i class="bi bi-chevron-left"></i> Trước</button>
+                    <button
+                        v-for="p in totalPages"
+                        :key="p"
+                        class="page-btn"
+                        :class="{ active: p === currentPage }"
+                        @click="currentPage = p"
+                    >{{ p }}</button>
+                    <button class="page-btn" :disabled="currentPage >= totalPages" @click="currentPage++">Sau <i class="bi bi-chevron-right"></i></button>
+                </div>
             </div>
         </div>
 
@@ -321,7 +338,7 @@
                     v-if="selectedTransaction?.status === 'success'"
                     class="success-box"
                 >
-                    <span>✓</span>
+                    <span><i class="bi bi-check-lg"></i></span>
 
                     <div>
                         <strong>Thanh toán đã được ghi nhận</strong>
@@ -349,6 +366,8 @@
 </template>
 
 <script>
+import baseRequestAdmin from "../../../core/baseRequestAdmin";
+
 export default {
     name: "AdminGiaoDich",
 
@@ -357,102 +376,22 @@ export default {
             search: '',
             statusFilter: '',
             methodFilter: '',
+            currentPage: 1,
+            pageSize: 8,
             showDetail: false,
             selectedTransaction: null,
-
-            list_transaction: [
-                {
-                    id: 'PAY260902001',
-                    invoice_id: 'INV102845',
-                    gymmer_id: '00128',
-                    gymmer: 'Nguyễn Minh Anh',
-                    method: 'bank',
-                    amount: 2200000,
-                    date: '02/09/2026',
-                    time: '10:48',
-                    status: 'success',
-                    bank: 'Vietcombank',
-                    bank_reference: 'VCB260902102845',
-                    transfer_code: 'VF102845',
-                    invoice_created: '02/09/2026 · 10:45'
-                },
-                {
-                    id: 'PAY260902002',
-                    invoice_id: 'INV102844',
-                    gymmer_id: '00122',
-                    gymmer: 'Võ Thanh Tùng',
-                    method: 'bank',
-                    amount: 850000,
-                    date: '02/09/2026',
-                    time: '09:32',
-                    status: 'pending',
-                    bank: 'Vietcombank',
-                    bank_reference: 'VCB260902093214',
-                    transfer_code: 'VF102844',
-                    invoice_created: '02/09/2026 · 09:30'
-                },
-                {
-                    id: 'PAY260901014',
-                    invoice_id: 'INV102840',
-                    gymmer_id: '00127',
-                    gymmer: 'Phạm Gia Hân',
-                    method: 'bank',
-                    amount: 3600000,
-                    date: '01/09/2026',
-                    time: '18:24',
-                    status: 'success',
-                    bank: 'Vietcombank',
-                    bank_reference: 'VCB260901182042',
-                    transfer_code: 'VF102840',
-                    invoice_created: '01/09/2026 · 18:20'
-                },
-                {
-                    id: 'PAY260901010',
-                    invoice_id: 'INV102837',
-                    gymmer_id: '00116',
-                    gymmer: 'Đỗ Minh Thư',
-                    method: 'cash',
-                    amount: 500000,
-                    date: '01/09/2026',
-                    time: '15:15',
-                    status: 'success',
-                    bank: '',
-                    bank_reference: 'CASH-260901-010',
-                    transfer_code: '',
-                    invoice_created: '01/09/2026 · 15:10'
-                },
-                {
-                    id: 'PAY260831021',
-                    invoice_id: 'INV102829',
-                    gymmer_id: '00125',
-                    gymmer: 'Nguyễn Gia Long',
-                    method: 'bank',
-                    amount: 850000,
-                    date: '31/08/2026',
-                    time: '20:35',
-                    status: 'failed',
-                    bank: 'Vietcombank',
-                    bank_reference: 'VCB260831203522',
-                    transfer_code: 'VF102829',
-                    invoice_created: '31/08/2026 · 20:31'
-                },
-                {
-                    id: 'PAY260826008',
-                    invoice_id: 'INV102814',
-                    gymmer_id: '00108',
-                    gymmer: 'Trần Minh Khang',
-                    method: 'bank',
-                    amount: 500000,
-                    date: '26/08/2026',
-                    time: '16:48',
-                    status: 'refunded',
-                    bank: 'Vietcombank',
-                    bank_reference: 'VCB260826164545',
-                    transfer_code: 'VF102814',
-                    invoice_created: '26/08/2026 · 16:45'
-                }
-            ]
+            list_transaction: []
         }
+    },
+
+    watch: {
+        search() { this.currentPage = 1; },
+        statusFilter() { this.currentPage = 1; },
+        methodFilter() { this.currentPage = 1; }
+    },
+
+    mounted() {
+        this.loadData();
     },
 
     computed: {
@@ -461,9 +400,9 @@ export default {
                 const keyword = this.search.toLowerCase();
 
                 const matchSearch =
-                    item.id.toLowerCase().includes(keyword) ||
-                    item.invoice_id.toLowerCase().includes(keyword) ||
-                    item.gymmer.toLowerCase().includes(keyword);
+                    (item.id || '').toLowerCase().includes(keyword) ||
+                    (item.invoice_id || '').toLowerCase().includes(keyword) ||
+                    (item.gymmer || '').toLowerCase().includes(keyword);
 
                 const matchStatus =
                     !this.statusFilter ||
@@ -475,6 +414,23 @@ export default {
 
                 return matchSearch && matchStatus && matchMethod;
             });
+        },
+
+        totalPages() {
+            return Math.max(1, Math.ceil(this.filteredTransactions.length / this.pageSize));
+        },
+
+        paginatedTransactions() {
+            const start = (this.currentPage - 1) * this.pageSize;
+            return this.filteredTransactions.slice(start, start + this.pageSize);
+        },
+
+        pageStart() {
+            return this.filteredTransactions.length === 0 ? 0 : (this.currentPage - 1) * this.pageSize + 1;
+        },
+
+        pageEnd() {
+            return Math.min(this.currentPage * this.pageSize, this.filteredTransactions.length);
         },
 
         countSuccess() {
@@ -492,11 +448,22 @@ export default {
         totalReceived() {
             return this.list_transaction
                 .filter(item => item.status === 'success')
-                .reduce((total, item) => total + item.amount, 0);
+                .reduce((total, item) => total + Number(item.amount || 0), 0);
         }
     },
 
     methods: {
+        loadData() {
+            baseRequestAdmin
+                .get('admin/giao-dich')
+                .then((res) => {
+                    if (res.data?.status) {
+                        this.list_transaction = res.data.data || [];
+                    }
+                })
+                .catch((err) => console.log('Lỗi tải giao dịch:', err));
+        },
+
         getInitial(name) {
             if (!name) {
                 return '';
@@ -550,12 +517,17 @@ export default {
         },
 
         refreshData() {
-            console.log('Refresh payment transactions');
+            this.loadData();
         },
 
         goInvoice() {
+            const invoiceId = this.selectedTransaction?.invoice_id;
             this.closeDetail();
-            this.$router.push('/admin/hoa-don');
+            this.$router.push(
+                invoiceId
+                    ? { path: '/admin/hoa-don', query: { invoiceId: String(invoiceId) } }
+                    : '/admin/hoa-don'
+            );
         }
     }
 }
@@ -622,7 +594,8 @@ export default {
     display: block;
     margin-top: 6px;
     color: #11343a;
-    font-size: 26px;
+    font-size: clamp(20px, 1.7vw, 25px);
+    white-space: nowrap;
 }
 
 .content-card {
@@ -786,6 +759,7 @@ export default {
 .amount {
     color: #075e68;
     font-size: 14px;
+    white-space: nowrap;
 }
 
 .date-cell strong,
@@ -843,18 +817,43 @@ export default {
 }
 
 .btn-detail {
-    padding: 6px 9px;
+    padding: 6px 10px;
     border: 1px solid #9ed9df;
     border-radius: 8px;
     background: white;
     color: #0d7f8d;
     font-size: 13px;
     font-weight: 700;
+    white-space: nowrap;
 }
 
 .btn-detail:hover {
     background: #dff6f8;
 }
+
+.pagination-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid #eef6f7;
+}
+.pagination-info { font-size: 13.5px; color: #71949a; }
+.pagination-controls { display: flex; align-items: center; gap: 6px; }
+.page-btn {
+    padding: 6px 11px;
+    border: 1px solid #d3e9ec;
+    border-radius: 8px;
+    background: white;
+    color: #34585d;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.page-btn.active { background: #0d7f8d; border-color: #0d7f8d; color: white; }
+.page-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
 .empty-state {
     padding: 40px;

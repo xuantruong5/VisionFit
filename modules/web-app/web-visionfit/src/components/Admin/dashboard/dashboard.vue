@@ -7,10 +7,10 @@
             </div>
             <div class="actions">
                 <button class="btn-refresh" :class="{ loading: isLoading }" @click="refreshData">
-                    <span>↻</span> Làm mới
+                    <i class="bi bi-arrow-clockwise"></i> Làm mới
                 </button>
                 <div class="date-picker">
-                    <button class="btn-primary" @click="showRange = !showRange">📅 {{ selectedRange }}</button>
+                    <button class="btn-primary" @click="showRange = !showRange"><i class="bi bi-calendar3"></i> {{ selectedRange }}</button>
                     <div v-if="showRange" class="range-menu">
                         <button v-for="item in ranges" :key="item" class="range-item" :class="{ active: item === selectedRange }" @click="chonKhoangNgay(item)">{{ item }}</button>
                         <div class="range-custom">
@@ -31,15 +31,15 @@
         <div class="row g-4">
             <div class="col-xl-3 col-md-6">
                 <div class="stat-card">
-                    <div class="stat-icon">👥</div>
+                    <div class="stat-icon"><i class="bi bi-people-fill"></i></div>
                     <div class="stat-label">Gymmer (Hội viên)</div>
                     <div class="stat-number">{{ stats.total_gymmers }}</div>
-                    <div class="stat-footer">↑ {{ stats.new_gymmers_this_month }} người mới tháng này</div>
+                    <div class="stat-footer"><i class="bi bi-arrow-up-short"></i> {{ stats.new_gymmers_this_month }} người mới tháng này</div>
                 </div>
             </div>
             <div class="col-xl-3 col-md-6">
                 <div class="stat-card">
-                    <div class="stat-icon">🥋</div>
+                    <div class="stat-icon"><i class="bi bi-person-badge-fill"></i></div>
                     <div class="stat-label">Huấn luyện viên</div>
                     <div class="stat-number">{{ stats.total_trainers }}</div>
                     <div class="stat-footer">{{ stats.active_trainers }} đang hoạt động</div>
@@ -47,7 +47,7 @@
             </div>
             <div class="col-xl-3 col-md-6">
                 <div class="stat-card">
-                    <div class="stat-icon money">💰</div>
+                    <div class="stat-icon money"><i class="bi bi-cash-stack"></i></div>
                     <div class="stat-label">Tổng doanh thu gói tập</div>
                     <div class="stat-number">{{ formatCurrency(stats.total_revenue) }}</div>
                     <div class="stat-footer">{{ stats.total_subscriptions }} lượt đăng ký thành công</div>
@@ -55,7 +55,7 @@
             </div>
             <div class="col-xl-3 col-md-6">
                 <div class="stat-card">
-                    <div class="stat-icon ai">⚡</div>
+                    <div class="stat-icon ai"><i class="bi bi-lightning-charge-fill"></i></div>
                     <div class="stat-label">Gói tập & Bài tập</div>
                     <div class="stat-number">{{ stats.total_packages }} gói tập</div>
                     <div class="stat-footer">{{ stats.total_exercises }} bài tập trong hệ thống</div>
@@ -196,7 +196,7 @@ export default {
         },
         apDungTuyChonNgay() {
             if (!this.tu_ngay || !this.den_ngay) {
-                alert("Vui lòng chọn đầy đủ từ ngày và đến ngày");
+                this.$notify.warning("Vui lòng chọn đầy đủ từ ngày và đến ngày");
                 return;
             }
             this.selectedRange = `${this.tu_ngay} → ${this.den_ngay}`;
@@ -204,8 +204,8 @@ export default {
             this.layThongKeDashboard();
         },
         formatCurrency(num) {
-            if (!num || isNaN(num)) return '0 đ';
-            return new Intl.NumberFormat('vi-VN').format(Math.round(num)) + ' đ';
+            if (!num || isNaN(num)) return '0đ';
+            return new Intl.NumberFormat('vi-VN').format(Math.round(num)) + 'đ';
         },
         getInitial(name) {
             if (!name) return 'VF';
@@ -233,8 +233,8 @@ export default {
 }
 .btn-refresh { border: 1.5px solid #0d7f8d; background: white; color: #0d7f8d; }
 .btn-refresh:hover { background: #dff6f8; transform: translateY(-1px); }
-.btn-refresh span { display: inline-block; }
-.btn-refresh.loading span { animation: spin 0.7s linear infinite; }
+.btn-refresh i { display: inline-block; }
+.btn-refresh.loading i { animation: spin 0.7s linear infinite; }
 .btn-primary { border: 1.5px solid #0d7f8d; background: #0d7f8d; color: white; }
 .btn-primary:hover { background: #075e68; transform: translateY(-1px); }
 
@@ -301,6 +301,9 @@ export default {
     border-radius: 18px;
     box-shadow: 0 7px 18px rgba(13, 127, 141, 0.06);
     transition: 0.18s ease;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
 }
 .stat-card:hover {
     transform: translateY(-3px);
@@ -308,27 +311,40 @@ export default {
     box-shadow: 0 12px 22px rgba(13, 127, 141, 0.10);
 }
 .stat-icon {
-    float: right;
-    width: 44px;
-    height: 44px;
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    width: 40px;
+    height: 40px;
     display: flex;
     align-items: center;
     justify-content: center;
     border-radius: 12px;
     background: #dff6f8;
     color: #075e68;
-    font-size: 20px;
+    font-size: 18px;
 }
+.stat-card { position: relative; }
 .stat-icon.money { background: #e8f7f0; color: #1a8754; }
 .stat-icon.ai { background: #eef2ff; color: #4f46e5; }
-.stat-label { color: #71949a; font-size: 14.5px; font-weight: 600; }
-.stat-number { margin-top: 8px; color: #11343a; font-size: 26px; font-weight: 800; }
+.stat-label { color: #71949a; font-size: 13.5px; font-weight: 600; padding-right: 46px; }
+.stat-number {
+    margin-top: 10px;
+    color: #11343a;
+    font-size: clamp(19px, 1.55vw, 24px);
+    font-weight: 800;
+    line-height: 1.25;
+    white-space: nowrap;
+}
 .stat-footer {
     margin-top: 12px;
     padding-top: 10px;
     border-top: 1px solid #edf6f7;
     color: #4f7f84;
-    font-size: 14px;
+    font-size: 13px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .content-card {
@@ -351,8 +367,8 @@ export default {
 }
 
 .table { margin: 0; }
-.table th { color: #84a5aa; font-size: 13px; font-weight: 700; text-transform: uppercase; }
-.table td { padding: 12px 8px; border-color: #eef6f7; color: #34585d; font-size: 15px; }
+.table th { color: #84a5aa; font-size: 12.5px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+.table td { padding: 12px 8px; border-color: #eef6f7; color: #34585d; font-size: 14px; vertical-align: middle; }
 
 .user-cell { display: flex; align-items: center; gap: 10px; }
 .user-avatar {
@@ -362,32 +378,35 @@ export default {
     background: #e6f5f6;
     color: #0d7f8d;
     font-weight: 700;
-    font-size: 13.5px;
+    font-size: 13px;
     display: flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
 }
-.user-info strong { display: block; color: #11343a; font-size: 14.5px; }
-.user-info span { font-size: 12px; color: #84a5aa; }
-.package-name { color: #11343a; font-size: 14.5px; }
+.user-info strong { display: block; color: #11343a; font-size: 14px; white-space: nowrap; }
+.user-info span { font-size: 12px; color: #84a5aa; white-space: nowrap; }
+.package-name { color: #11343a; font-size: 14px; white-space: nowrap; }
 .trainer-tag {
     display: inline-block;
-    padding: 3px 8px;
+    padding: 4px 9px;
     border-radius: 6px;
     background: #f0f7f8;
     color: #0d7f8d;
-    font-size: 13px;
+    font-size: 12.5px;
     font-weight: 600;
+    white-space: nowrap;
 }
-.price-text { color: #0d7f8d; font-size: 14.5px; }
+.price-text { color: #0d7f8d; font-size: 14px; white-space: nowrap; }
 
 .badge-success, .badge-warning, .badge-ai {
     display: inline-flex;
+    align-items: center;
     padding: 5px 10px;
     border-radius: 999px;
-    font-size: 12.5px;
+    font-size: 12px;
     font-weight: 700;
+    white-space: nowrap;
 }
 .badge-success { background: #e4f7ef; color: #2c7c60; }
 .badge-warning { background: #fff4df; color: #a76b1d; }

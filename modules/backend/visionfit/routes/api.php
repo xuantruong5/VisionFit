@@ -19,6 +19,12 @@ use App\Http\Controllers\ThanhToanController;
 use App\Http\Controllers\TrainersController;
 use App\Http\Controllers\TanSuatThuongController;
 use App\Http\Controllers\ThongBaoController;
+use App\Http\Controllers\LichTapController;
+use App\Http\Controllers\BangLuongController;
+use App\Http\Controllers\PhanTichAiController;
+
+
+
 
 
 
@@ -97,7 +103,6 @@ Route::get('/phong-gym', [PhongGymController::class,'danhSach']);
 
 Route::post('client/login', [MembersController::class, 'login']);
 Route::post('client/register', [MembersController::class, 'register']);
-Route::post('client/dang-ky', [MembersController::class, 'register']);
 Route::post('client/quen-mat-khau', [MembersController::class, 'forgotPassword']);
 Route::post('client/dat-lai-mat-khau', [MembersController::class, 'resetPassword']);
 Route::group(['prefix' => 'client','middleware' => 'ClientMiddleware'], function () {
@@ -217,6 +222,15 @@ Route::group(['prefix' => 'client','middleware' => 'ClientMiddleware'], function
     Route::get('/check-cap-nhat-chi-so', [MembersController::class, 'checkCapNhatChiSo']);
 
 
+    Route::get('/lich-pt', [MembersController::class, 'getLichTapPT']);
+    Route::get('/lich-ban-trainer', [ LichTapController::class, 'getLichBanTrainer']);
+    Route::post('/doi-lich-pt', [LichTapController::class, 'doiLichPT']);
+
+    // Lịch sử phân tích video AI của học viên
+    Route::get('/ai-phan-tich/lich-su', [PhanTichAiController::class, 'lichSuHocVien']);
+    Route::delete('/ai-phan-tich/{id}', [PhanTichAiController::class, 'xoaBanGhiHocVien']);
+
+
 
 
 
@@ -303,6 +317,22 @@ Route::group(['prefix' => '/trainer','middleware' => 'TrainerMiddleware'], funct
 
     // tạo lịch pt với member 
     Route::post('/tao-lich-pt', [TrainerController::class, 'taoLichPT']);
+    Route::get('/lich-pt', [TrainerController::class, 'getLichTapPT']);
+    Route::put('/lich-pt/{id}/trang-thai', [TrainerController::class, 'capNhatTrangThai']);
+    Route::get('/lich-pt/{id}/bai-tap',[TrainerController::class, 'getBaiTapBuoiPT']);
+
+
+    Route::get('/dashboard', [TrainerController::class, 'getDashboard']);
+    Route::get('/yeu-cau-doi-lich-pt', [TrainerController::class, 'getDoiLichMember']);
+    Route::get('/lich-ban', [LichTapController::class, 'getLichBan']);
+    Route::post('/doi-lich', [LichTapController::class, 'doiLich']);
+
+    // Trainer kiểm tra & duyệt video phân tích AI của học viên
+    Route::get('/ai-phan-tich/danh-sach', [PhanTichAiController::class, 'danhSachChoTrainer']);
+    Route::post('/ai-phan-tich/{id}/duyet', [PhanTichAiController::class, 'trainerDuyetVideo']);
+    
+
+    
     
 });
 
@@ -348,11 +378,47 @@ Route::group(['prefix' => 'admin', 'middleware' => 'AdminMiddleware'], function 
     Route::match(['put', 'post'], '/goi-tap/{id}', [GoiTapController::class, 'capNhatGoiTapAdmin']);
     Route::delete('/goi-tap/{id}', [GoiTapController::class, 'xoaGoiTapAdmin']);
     Route::post('/goi-tap/{id}/trang-thai', [GoiTapController::class, 'doiTrangThaiGoiTapAdmin']);
+
+
+
+    Route::get('/notifications', [ ThongBaoController::class, 'AdminGetAll']);
+    Route::get('/notifications/unread-count', [ ThongBaoController::class,'AdminUnreadCount']);
+    Route::post('/notifications/{id}/read', [ ThongBaoController::class, 'AdminDaDoc']);
+    Route::post('/notifications/read-all', [ ThongBaoController::class, 'AdminTatCaDaDoc']);
+    Route::delete('/thong-bao/{id}', [ThongBaoController::class, 'AdminXoa']);
+    Route::delete('/thong-bao', [ThongBaoController::class, 'AdminXoaTatCa']);
+
+
+    Route::post('/bang-luong', [BangLuongController::class, 'tinhBangLuong']);
+    Route::post('/bang-luong/chot', [BangLuongController::class, 'chotLuong']);
+    Route::post('/bang-luong/thanh-toan', [BangLuongController::class, 'thanhToanLuong']);
+
+    // Quản lý & báo cáo phân tích video AI (Admin)
+    Route::get('/ai-phan-tich/danh-sach', [PhanTichAiController::class, 'danhSachAdmin']);
+    Route::get('/ai-phan-tich/bao-cao', [PhanTichAiController::class, 'baoCaoAdmin']);
+    Route::delete('/ai-phan-tich/{id}', [PhanTichAiController::class, 'xoaBanGhiAdmin']);
+
+    // Bán gói, Hóa đơn, Giao dịch & Báo cáo doanh thu (Admin)
+    Route::get('/hoa-don', [AdminController::class, 'danhSachHoaDon']);
+    Route::post('/hoa-don', [AdminController::class, 'taoHoaDonBanGoi']);
+    Route::post('/hoa-don/{id}/xac-nhan-thanh-toan', [AdminController::class, 'xacNhanThanhToanHoaDon']);
+    Route::post('/hoa-don/{id}/huy', [AdminController::class, 'huyHoaDon']);
+    Route::get('/giao-dich', [AdminController::class, 'danhSachGiaoDich']);
+    Route::get('/bao-cao-doanh-thu', [AdminController::class, 'baoCaoDoanhThu']);
 });
 
 
 
 
+
+// Phân tích động tác AI (tích hợp trực tiếp trong BE, tự bật ngầm Python AI nội bộ)
+Route::prefix('/ai-phan-tich')->group(function () {
+    Route::get('/trang-thai', [PhanTichAiController::class, 'kiemTraTrangThai']);
+    Route::post('/tai-manh-video', [PhanTichAiController::class, 'taiManhVideo']);
+    Route::post('/phan-tich-video', [PhanTichAiController::class, 'phanTichVideoDaTai']);
+    Route::post('/phan-tich-truc-tiep', [PhanTichAiController::class, 'phanTichVideoTrucTiep']);
+    Route::get('/xem-video', [PhanTichAiController::class, 'xemVideoKetQua']);
+});
 
 // VisionFit Assistant integration
 require __DIR__ . '/assistant.php';

@@ -80,6 +80,8 @@ class ThanhToanController extends Controller
             'is_thanh_toan' => 0,
             'id_gioi_thieu' => $request->id_gioi_thieu,
             'tong_tien' => $thanhTien,
+            'nguon_dang_ky' => 'member',
+            'id_trainer_dang_ky' => null,
         ]);
 
         // 5. Tạo chi tiết đăng ký

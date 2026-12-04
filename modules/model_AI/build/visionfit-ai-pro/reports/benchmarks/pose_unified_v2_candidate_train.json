@@ -1,0 +1,596 @@
+{
+ "meta": {
+  "model_name": "VisionFit PoseNet Unified v2 candidate",
+  "version": "2.0.0-candidate",
+  "architecture": "ResNetPoseNet (torchvision ResNet18 backbone + DualHead)",
+  "pretrained_init": "torchvision ResNet18_Weights.IMAGENET1K_V1",
+  "input_resolution": [
+   128,
+   128,
+   3
+  ],
+  "output_heads": {
+   "coords": 66,
+   "visibility": 33
+  },
+  "preprocessing": "letterbox 128x128, black bars, RGB [0,1]; ImageNet mean/std applied inside the model",
+  "dataset": {
+   "path": "data/pose_unified_v2.npz",
+   "sha256": "04fa59c71b26864d4c310b5b97bb3aa563001e5b7daa9a339b63896feca730ff",
+   "labels": "MediaPipe pose_landmarker_full (offline reference proxy)",
+   "frames_train": 9967,
+   "frames_val": 2377,
+   "train_groups": [
+    "incline_press_1",
+    "person10_squat",
+    "person15_squat",
+    "person_push_nhomong",
+    "person_push_vonglung",
+    "push_up_dung_chuan",
+    "pushup_dung_nu_chuan_10reps",
+    "pushup_dung_nu_met4_chuan",
+    "squat_dung_nu_45do_chuan",
+    "squat_dung_nu_chuan_1",
+    "squat_dung_nu_chuan_2",
+    "squat_sai",
+    "squat_sai_ha_nong",
+    "squat_sai_ha_nong_doc_1080p",
+    "squatnuw",
+    "squatsai",
+    "suqtanam"
+   ],
+   "val_groups": [
+    "person11_squat",
+    "person12_squat",
+    "person13_squat",
+    "person14_squat",
+    "person_push_nam",
+    "pushup_nu_dung_chuan",
+    "pushup_sai_ha_nong"
+   ]
+  },
+  "hyperparameters": {
+   "epochs": 30,
+   "samples_per_epoch": 10000,
+   "batch": 64,
+   "lr_backbone": 0.0004,
+   "lr_head": 0.0012000000000000001,
+   "weight_decay": 0.0001,
+   "seed": 42,
+   "loss": "Wing + 0.5*bone + 2.0*angle(knee,elbow) + 0.5*BCE(vis)"
+  },
+  "augmentation": "flip(L/R swap), scale 0.7-1.35, aspect 0.8-1.25, rot +-12deg, shift +-18%, brightness/contrast/saturation/gamma, noise, blur, erasing (train only)",
+  "selection": "lowest val NME (val = held-out person groups)",
+  "best_epoch": 2,
+  "val_metrics": {
+   "nme": 0.4221,
+   "pck20_pct": 26.62,
+   "knee_mae_deg": 30.56606674194336,
+   "elbow_mae_deg": 48.49464416503906,
+   "per_group_nme": {
+    "person11_squat": 0.411,
+    "person12_squat": 0.32,
+    "person13_squat": 0.453,
+    "person14_squat": 0.433,
+    "person_push_nam": 0.649,
+    "pushup_nu_dung_chuan": 0.73,
+    "pushup_sai_ha_nong": 0.183
+   }
+  },
+  "train_sec": 1542,
+  "timestamp": "2026-12-01 08:33:53",
+  "note": "CANDIDATE. Not promoted. val set was used for checkpoint selection (no separate test set)."
+ },
+ "history": [
+  {
+   "epoch": 1,
+   "train": {
+    "loss": 25.0324,
+    "coord": 23.7394,
+    "bone": 0.6597,
+    "ang": 0.4001,
+    "vis": 0.3261
+   },
+   "val": {
+    "nme": 0.5513,
+    "pck20": 14.57,
+    "knee_mae": 29.866275787353516,
+    "elbow_mae": 71.39513397216797
+   },
+   "sec": 52
+  },
+  {
+   "epoch": 2,
+   "train": {
+    "loss": 15.8688,
+    "coord": 15.2129,
+    "bone": 0.3859,
+    "ang": 0.1874,
+    "vis": 0.1763
+   },
+   "val": {
+    "nme": 0.4221,
+    "pck20": 26.62,
+    "knee_mae": 30.56606674194336,
+    "elbow_mae": 48.49464416503906
+   },
+   "sec": 103
+  },
+  {
+   "epoch": 3,
+   "train": {
+    "loss": 13.9801,
+    "coord": 13.4846,
+    "bone": 0.3024,
+    "ang": 0.1349,
+    "vis": 0.1492
+   },
+   "val": {
+    "nme": 0.4886,
+    "pck20": 32.29,
+    "knee_mae": 25.842138290405273,
+    "elbow_mae": 73.05631256103516
+   },
+   "sec": 154
+  },
+  {
+   "epoch": 4,
+   "train": {
+    "loss": 13.1682,
+    "coord": 12.7289,
+    "bone": 0.2737,
+    "ang": 0.1169,
+    "vis": 0.1373
+   },
+   "val": {
+    "nme": 0.454,
+    "pck20": 24.35,
+    "knee_mae": 20.4493465423584,
+    "elbow_mae": 67.83549499511719
+   },
+   "sec": 204
+  },
+  {
+   "epoch": 5,
+   "train": {
+    "loss": 12.4839,
+    "coord": 12.0752,
+    "bone": 0.2553,
+    "ang": 0.1076,
+    "vis": 0.1315
+   },
+   "val": {
+    "nme": 0.4457,
+    "pck20": 28.56,
+    "knee_mae": 17.913301467895508,
+    "elbow_mae": 68.9049301147461
+   },
+   "sec": 255
+  },
+  {
+   "epoch": 6,
+   "train": {
+    "loss": 12.0443,
+    "coord": 11.666,
+    "bone": 0.2369,
+    "ang": 0.0987,
+    "vis": 0.1248
+   },
+   "val": {
+    "nme": 0.4305,
+    "pck20": 27.39,
+    "knee_mae": 22.801834106445312,
+    "elbow_mae": 69.59452056884766
+   },
+   "sec": 306
+  },
+  {
+   "epoch": 7,
+   "train": {
+    "loss": 11.6766,
+    "coord": 11.3256,
+    "bone": 0.2278,
+    "ang": 0.0887,
+    "vis": 0.1193
+   },
+   "val": {
+    "nme": 0.5038,
+    "pck20": 23.52,
+    "knee_mae": 22.662269592285156,
+    "elbow_mae": 62.97639083862305
+   },
+   "sec": 357
+  },
+  {
+   "epoch": 8,
+   "train": {
+    "loss": 11.3428,
+    "coord": 11.0137,
+    "bone": 0.22,
+    "ang": 0.0804,
+    "vis": 0.1168
+   },
+   "val": {
+    "nme": 0.4901,
+    "pck20": 28.62,
+    "knee_mae": 25.15780258178711,
+    "elbow_mae": 65.0928955078125
+   },
+   "sec": 408
+  },
+  {
+   "epoch": 9,
+   "train": {
+    "loss": 11.0539,
+    "coord": 10.7452,
+    "bone": 0.2127,
+    "ang": 0.073,
+    "vis": 0.1125
+   },
+   "val": {
+    "nme": 0.5319,
+    "pck20": 24.83,
+    "knee_mae": 27.696147918701172,
+    "elbow_mae": 77.37257385253906
+   },
+   "sec": 459
+  },
+  {
+   "epoch": 10,
+   "train": {
+    "loss": 10.8407,
+    "coord": 10.5391,
+    "bone": 0.2058,
+    "ang": 0.0722,
+    "vis": 0.1087
+   },
+   "val": {
+    "nme": 0.5514,
+    "pck20": 19.43,
+    "knee_mae": 20.403759002685547,
+    "elbow_mae": 71.00265502929688
+   },
+   "sec": 509
+  },
+  {
+   "epoch": 11,
+   "train": {
+    "loss": 10.6741,
+    "coord": 10.3786,
+    "bone": 0.2036,
+    "ang": 0.0701,
+    "vis": 0.1071
+   },
+   "val": {
+    "nme": 0.5007,
+    "pck20": 26.12,
+    "knee_mae": 20.329856872558594,
+    "elbow_mae": 70.6984634399414
+   },
+   "sec": 561
+  },
+  {
+   "epoch": 12,
+   "train": {
+    "loss": 10.4088,
+    "coord": 10.1263,
+    "bone": 0.1988,
+    "ang": 0.0657,
+    "vis": 0.1033
+   },
+   "val": {
+    "nme": 0.4793,
+    "pck20": 23.85,
+    "knee_mae": 20.58378791809082,
+    "elbow_mae": 70.9759750366211
+   },
+   "sec": 612
+  },
+  {
+   "epoch": 13,
+   "train": {
+    "loss": 10.2822,
+    "coord": 10.0071,
+    "bone": 0.1939,
+    "ang": 0.0634,
+    "vis": 0.1028
+   },
+   "val": {
+    "nme": 0.4221,
+    "pck20": 26.47,
+    "knee_mae": 19.9555721282959,
+    "elbow_mae": 67.57460021972656
+   },
+   "sec": 663
+  },
+  {
+   "epoch": 14,
+   "train": {
+    "loss": 10.1304,
+    "coord": 9.8634,
+    "bone": 0.1911,
+    "ang": 0.0609,
+    "vis": 0.0993
+   },
+   "val": {
+    "nme": 0.4725,
+    "pck20": 23.27,
+    "knee_mae": 23.347864151000977,
+    "elbow_mae": 77.33544921875
+   },
+   "sec": 714
+  },
+  {
+   "epoch": 15,
+   "train": {
+    "loss": 9.8886,
+    "coord": 9.6286,
+    "bone": 0.1857,
+    "ang": 0.0591,
+    "vis": 0.0978
+   },
+   "val": {
+    "nme": 0.5179,
+    "pck20": 23.67,
+    "knee_mae": 21.000459671020508,
+    "elbow_mae": 74.97211456298828
+   },
+   "sec": 764
+  },
+  {
+   "epoch": 16,
+   "train": {
+    "loss": 9.8496,
+    "coord": 9.5982,
+    "bone": 0.1864,
+    "ang": 0.0551,
+    "vis": 0.096
+   },
+   "val": {
+    "nme": 0.4709,
+    "pck20": 23.36,
+    "knee_mae": 20.83499526977539,
+    "elbow_mae": 64.50765991210938
+   },
+   "sec": 815
+  },
+  {
+   "epoch": 17,
+   "train": {
+    "loss": 9.6434,
+    "coord": 9.3939,
+    "bone": 0.1817,
+    "ang": 0.0558,
+    "vis": 0.094
+   },
+   "val": {
+    "nme": 0.4947,
+    "pck20": 21.33,
+    "knee_mae": 23.737180709838867,
+    "elbow_mae": 70.71670532226562
+   },
+   "sec": 867
+  },
+  {
+   "epoch": 18,
+   "train": {
+    "loss": 9.5369,
+    "coord": 9.2911,
+    "bone": 0.1778,
+    "ang": 0.0553,
+    "vis": 0.0926
+   },
+   "val": {
+    "nme": 0.5156,
+    "pck20": 22.7,
+    "knee_mae": 18.41800880432129,
+    "elbow_mae": 65.42143249511719
+   },
+   "sec": 918
+  },
+  {
+   "epoch": 19,
+   "train": {
+    "loss": 9.3981,
+    "coord": 9.1582,
+    "bone": 0.1751,
+    "ang": 0.0531,
+    "vis": 0.092
+   },
+   "val": {
+    "nme": 0.5153,
+    "pck20": 20.6,
+    "knee_mae": 18.072175979614258,
+    "elbow_mae": 70.9526138305664
+   },
+   "sec": 969
+  },
+  {
+   "epoch": 20,
+   "train": {
+    "loss": 9.3356,
+    "coord": 9.1003,
+    "bone": 0.1752,
+    "ang": 0.0513,
+    "vis": 0.0903
+   },
+   "val": {
+    "nme": 0.4763,
+    "pck20": 25.32,
+    "knee_mae": 18.351421356201172,
+    "elbow_mae": 73.767333984375
+   },
+   "sec": 1020
+  },
+  {
+   "epoch": 21,
+   "train": {
+    "loss": 9.2173,
+    "coord": 8.9836,
+    "bone": 0.1719,
+    "ang": 0.0515,
+    "vis": 0.0895
+   },
+   "val": {
+    "nme": 0.4919,
+    "pck20": 22.09,
+    "knee_mae": 20.113300323486328,
+    "elbow_mae": 71.0455093383789
+   },
+   "sec": 1073
+  },
+  {
+   "epoch": 22,
+   "train": {
+    "loss": 9.0713,
+    "coord": 8.8481,
+    "bone": 0.1702,
+    "ang": 0.0466,
+    "vis": 0.0897
+   },
+   "val": {
+    "nme": 0.5099,
+    "pck20": 20.92,
+    "knee_mae": 19.80716896057129,
+    "elbow_mae": 69.57635498046875
+   },
+   "sec": 1124
+  },
+  {
+   "epoch": 23,
+   "train": {
+    "loss": 8.9666,
+    "coord": 8.7357,
+    "bone": 0.1669,
+    "ang": 0.0519,
+    "vis": 0.0874
+   },
+   "val": {
+    "nme": 0.5089,
+    "pck20": 22.91,
+    "knee_mae": 19.045372009277344,
+    "elbow_mae": 71.29418182373047
+   },
+   "sec": 1176
+  },
+  {
+   "epoch": 24,
+   "train": {
+    "loss": 8.9047,
+    "coord": 8.6807,
+    "bone": 0.1665,
+    "ang": 0.0487,
+    "vis": 0.0866
+   },
+   "val": {
+    "nme": 0.4957,
+    "pck20": 23.59,
+    "knee_mae": 17.51461410522461,
+    "elbow_mae": 71.55390930175781
+   },
+   "sec": 1228
+  },
+  {
+   "epoch": 25,
+   "train": {
+    "loss": 8.8082,
+    "coord": 8.5881,
+    "bone": 0.1663,
+    "ang": 0.0471,
+    "vis": 0.0855
+   },
+   "val": {
+    "nme": 0.5128,
+    "pck20": 22.68,
+    "knee_mae": 17.949125289916992,
+    "elbow_mae": 69.9339370727539
+   },
+   "sec": 1278
+  },
+  {
+   "epoch": 26,
+   "train": {
+    "loss": 8.7693,
+    "coord": 8.5504,
+    "bone": 0.1638,
+    "ang": 0.0469,
+    "vis": 0.0864
+   },
+   "val": {
+    "nme": 0.5136,
+    "pck20": 22.23,
+    "knee_mae": 18.364147186279297,
+    "elbow_mae": 71.77128601074219
+   },
+   "sec": 1330
+  },
+  {
+   "epoch": 27,
+   "train": {
+    "loss": 8.739,
+    "coord": 8.5216,
+    "bone": 0.1651,
+    "ang": 0.0463,
+    "vis": 0.0842
+   },
+   "val": {
+    "nme": 0.4942,
+    "pck20": 21.83,
+    "knee_mae": 16.935871124267578,
+    "elbow_mae": 70.36021423339844
+   },
+   "sec": 1381
+  },
+  {
+   "epoch": 28,
+   "train": {
+    "loss": 8.6921,
+    "coord": 8.4759,
+    "bone": 0.1621,
+    "ang": 0.0463,
+    "vis": 0.0849
+   },
+   "val": {
+    "nme": 0.5027,
+    "pck20": 21.41,
+    "knee_mae": 17.002885818481445,
+    "elbow_mae": 71.5920639038086
+   },
+   "sec": 1441
+  },
+  {
+   "epoch": 29,
+   "train": {
+    "loss": 8.6527,
+    "coord": 8.4367,
+    "bone": 0.1632,
+    "ang": 0.0465,
+    "vis": 0.083
+   },
+   "val": {
+    "nme": 0.5003,
+    "pck20": 21.32,
+    "knee_mae": 17.12696647644043,
+    "elbow_mae": 70.92894744873047
+   },
+   "sec": 1492
+  },
+  {
+   "epoch": 30,
+   "train": {
+    "loss": 8.5936,
+    "coord": 8.384,
+    "bone": 0.1615,
+    "ang": 0.0438,
+    "vis": 0.0824
+   },
+   "val": {
+    "nme": 0.5013,
+    "pck20": 21.52,
+    "knee_mae": 16.746049880981445,
+    "elbow_mae": 69.77354431152344
+   },
+   "sec": 1542
+  }
+ ]
+}

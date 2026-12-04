@@ -7,7 +7,7 @@
             </div>
 
             <button class="btn-refresh" @click="refreshData">
-                ↻ Làm mới
+                <i class="bi bi-arrow-clockwise"></i> Làm mới
             </button>
         </div>
 
@@ -36,7 +36,7 @@
         <div class="content-card">
             <div class="filter-bar">
                 <div class="search-box">
-                    <span>⌕</span>
+                    <span><i class="bi bi-search"></i></span>
 
                     <input
                         v-model="search"
@@ -48,7 +48,6 @@
                 <select v-model="exerciseFilter">
                     <option value="">Tất cả bài tập</option>
                     <option value="Squat">Squat</option>
-                    <option value="Deadlift">Deadlift</option>
                     <option value="Push-up">Push-up</option>
                 </select>
 
@@ -59,6 +58,32 @@
                     <option value="insufficient">Không đủ dữ liệu</option>
                     <option value="failed">Lỗi xử lý</option>
                 </select>
+
+                <select v-model="dateRangeFilter" @change="onDateRangeChange">
+                    <option value="">Tất cả thời gian</option>
+                    <option value="today">Hôm nay</option>
+                    <option value="7">7 ngày gần nhất</option>
+                    <option value="30">30 ngày gần nhất</option>
+                </select>
+
+                <div class="date-filter-box">
+                    <i class="bi bi-calendar3"></i>
+                    <input
+                        v-model="dateFilter"
+                        type="date"
+                        title="Lọc theo ngày tải lên"
+                        @change="onExactDateChange"
+                    >
+                    <button
+                        v-if="dateFilter"
+                        type="button"
+                        class="btn-clear-date"
+                        title="Bỏ lọc ngày"
+                        @click="dateFilter = ''"
+                    >
+                        <i class="bi bi-x-lg"></i>
+                    </button>
+                </div>
             </div>
 
             <div class="table-responsive">
@@ -78,7 +103,7 @@
 
                     <tbody>
                         <tr
-                            v-for="video in filteredVideos"
+                            v-for="video in paginatedVideos"
                             :key="video.id"
                         >
                             <td>
@@ -86,14 +111,25 @@
                                     <div
                                         class="video-thumb"
                                         @click="openPreview(video)"
+                                        title="Nhấn để xem video"
                                     >
+                                        <video
+                                            v-if="video.video_full_url"
+                                            :src="video.video_full_url + '#t=0.5'"
+                                            class="thumb-video"
+                                            muted
+                                            playsinline
+                                            preload="metadata"
+                                            @mouseenter="playMiniPreview($event)"
+                                            @mouseleave="stopMiniPreview($event)"
+                                        ></video>
                                         <div class="play-button">
-                                            ▶
+                                            <i class="bi bi-play-fill"></i>
                                         </div>
                                     </div>
 
-                                    <div>
-                                        <strong>#VD{{ video.id }}</strong>
+                                    <div class="video-meta">
+                                        <strong>{{ video.display_title }}</strong>
                                         <span>{{ video.file_name }}</span>
                                     </div>
                                 </div>
@@ -168,6 +204,23 @@
                     </tbody>
                 </table>
             </div>
+
+            <div v-if="totalPages > 1" class="pagination-bar">
+                <span class="pagination-info">
+                    Hiển thị {{ pageStart }}–{{ pageEnd }} / {{ filteredVideos.length }} video
+                </span>
+                <div class="pagination-controls">
+                    <button class="page-btn" :disabled="currentPage <= 1" @click="currentPage--"><i class="bi bi-chevron-left"></i> Trước</button>
+                    <button
+                        v-for="p in totalPages"
+                        :key="p"
+                        class="page-btn"
+                        :class="{ active: p === currentPage }"
+                        @click="currentPage = p"
+                    >{{ p }}</button>
+                    <button class="page-btn" :disabled="currentPage >= totalPages" @click="currentPage++">Sau <i class="bi bi-chevron-right"></i></button>
+                </div>
+            </div>
         </div>
 
         <div
@@ -178,10 +231,10 @@
             <div class="preview-modal">
                 <div class="modal-header">
                     <div>
-                        <h3>Video tập luyện</h3>
+                        <h3>{{ selectedVideo?.display_title || 'Video tập luyện' }}</h3>
                         <p>
-                            {{ selectedVideo?.gymmer }} ·
-                            {{ selectedVideo?.bai_tap }}
+                            {{ selectedVideo?.file_name }} ·
+                            {{ selectedVideo?.ngay_upload }} {{ selectedVideo?.gio_upload }}
                         </p>
                     </div>
 
@@ -194,18 +247,16 @@
                 </div>
 
                 <div class="video-player">
-                    <div class="fake-video">
-                        <div class="fake-icon">
-                            ▶
-                        </div>
-
-                        <strong>
-                            {{ selectedVideo?.file_name }}
-                        </strong>
-
-                        <span>
-                            Video demo frontend
-                        </span>
+                    <video
+                        v-if="selectedVideo?.video_full_url"
+                        :src="selectedVideo.video_full_url"
+                        controls
+                        style="width: 100%; max-height: 360px; border-radius: 12px; background: #000;"
+                    ></video>
+                    <div v-else class="fake-video">
+                        <div class="fake-icon"><i class="bi bi-play-fill"></i></div>
+                        <strong>{{ selectedVideo?.file_name }}</strong>
+                        <span>Video đã hết hạn lưu trữ</span>
                     </div>
                 </div>
 
@@ -226,7 +277,7 @@
                     </div>
 
                     <div>
-                        <span>Độ phân giải</span>
+                        <span>Lưu trữ / Dung lượng</span>
                         <strong>{{ selectedVideo?.do_phan_giai }}</strong>
                     </div>
                 </div>
@@ -267,6 +318,14 @@
                 <div class="modal-actions">
                     <button
                         class="btn-cancel"
+                        style="color: #dc2626; border-color: #fecaca;"
+                        @click="deleteVideo(selectedVideo)"
+                    >
+                        Xóa video
+                    </button>
+
+                    <button
+                        class="btn-cancel"
                         @click="closePreview"
                     >
                         Đóng
@@ -285,6 +344,8 @@
 </template>
 
 <script>
+import baseRequestAdmin from "../../../core/baseRequestAdmin";
+
 export default {
     name: "AdminVideo",
 
@@ -293,97 +354,26 @@ export default {
             search: '',
             exerciseFilter: '',
             statusFilter: '',
+            dateRangeFilter: '',
+            dateFilter: '',
+            currentPage: 1,
+            pageSize: 8,
             showPreview: false,
             selectedVideo: null,
-
-            list_video: [
-                {
-                    id: '01028',
-                    gymmer_id: '00128',
-                    gymmer: 'Nguyễn Minh Anh',
-                    bai_tap: 'Squat',
-                    file_name: 'squat_session_28.mp4',
-                    thoi_luong: '00:42',
-                    ngay_upload: '02/09/2026',
-                    gio_upload: '10:25',
-                    do_phan_giai: '1080p',
-                    trang_thai_ai: 'completed',
-                    trainer_review: 'reviewed',
-                    confidence: 94,
-                    reps: 12,
-                    good_reps: 10,
-                    bad_reps: 2
-                },
-                {
-                    id: '01027',
-                    gymmer_id: '00122',
-                    gymmer: 'Võ Thanh Tùng',
-                    bai_tap: 'Push-up',
-                    file_name: 'pushup_training.mp4',
-                    thoi_luong: '00:31',
-                    ngay_upload: '02/09/2026',
-                    gio_upload: '09:48',
-                    do_phan_giai: '720p',
-                    trang_thai_ai: 'processing',
-                    trainer_review: 'waiting',
-                    confidence: null,
-                    reps: 0,
-                    good_reps: 0,
-                    bad_reps: 0
-                },
-                {
-                    id: '01026',
-                    gymmer_id: '00127',
-                    gymmer: 'Phạm Gia Hân',
-                    bai_tap: 'Deadlift',
-                    file_name: 'deadlift_set_03.mp4',
-                    thoi_luong: '00:55',
-                    ngay_upload: '01/09/2026',
-                    gio_upload: '20:10',
-                    do_phan_giai: '1080p',
-                    trang_thai_ai: 'completed',
-                    trainer_review: 'waiting',
-                    confidence: 89,
-                    reps: 8,
-                    good_reps: 6,
-                    bad_reps: 2
-                },
-                {
-                    id: '01025',
-                    gymmer_id: '00119',
-                    gymmer: 'Hoàng Ngọc Vy',
-                    bai_tap: 'Squat',
-                    file_name: 'squat_test.mp4',
-                    thoi_luong: '00:18',
-                    ngay_upload: '01/09/2026',
-                    gio_upload: '17:42',
-                    do_phan_giai: '480p',
-                    trang_thai_ai: 'insufficient',
-                    trainer_review: 'not_available',
-                    confidence: null,
-                    reps: 0,
-                    good_reps: 0,
-                    bad_reps: 0
-                },
-                {
-                    id: '01024',
-                    gymmer_id: '00121',
-                    gymmer: 'Lê Gia Bảo',
-                    bai_tap: 'Deadlift',
-                    file_name: 'deadlift_camera_test.mp4',
-                    thoi_luong: '00:29',
-                    ngay_upload: '31/08/2026',
-                    gio_upload: '18:22',
-                    do_phan_giai: '720p',
-                    trang_thai_ai: 'failed',
-                    trainer_review: 'not_available',
-                    confidence: null,
-                    reps: 0,
-                    good_reps: 0,
-                    bad_reps: 0
-                }
-            ]
+            list_video: []
         }
+    },
+
+    watch: {
+        search() { this.currentPage = 1; },
+        exerciseFilter() { this.currentPage = 1; },
+        statusFilter() { this.currentPage = 1; },
+        dateRangeFilter() { this.currentPage = 1; },
+        dateFilter() { this.currentPage = 1; }
+    },
+
+    mounted() {
+        this.loadData();
     },
 
     computed: {
@@ -392,9 +382,11 @@ export default {
                 const keyword = this.search.toLowerCase();
 
                 const matchSearch =
-                    video.gymmer.toLowerCase().includes(keyword) ||
-                    video.bai_tap.toLowerCase().includes(keyword) ||
-                    video.id.includes(keyword);
+                    (video.gymmer || '').toLowerCase().includes(keyword) ||
+                    (video.bai_tap || '').toLowerCase().includes(keyword) ||
+                    (video.display_title || '').toLowerCase().includes(keyword) ||
+                    (video.file_name || '').toLowerCase().includes(keyword) ||
+                    String(video.id).includes(keyword);
 
                 const matchExercise =
                     !this.exerciseFilter ||
@@ -404,12 +396,47 @@ export default {
                     !this.statusFilter ||
                     video.trang_thai_ai === this.statusFilter;
 
+                let matchDate = true;
+                if (this.dateFilter) {
+                    matchDate = video.ngay_iso === this.dateFilter;
+                } else if (this.dateRangeFilter && video.ngay_iso) {
+                    const today = new Date();
+                    today.setHours(0, 0, 0, 0);
+                    const [yy, mm, dd] = video.ngay_iso.split('-').map(Number);
+                    const videoDate = new Date(yy, mm - 1, dd);
+                    const diffDays = Math.floor((today - videoDate) / 86400000);
+                    if (this.dateRangeFilter === 'today') {
+                        matchDate = diffDays === 0;
+                    } else {
+                        const maxDays = Number(this.dateRangeFilter);
+                        matchDate = diffDays >= 0 && diffDays <= maxDays;
+                    }
+                }
+
                 return (
                     matchSearch &&
                     matchExercise &&
-                    matchStatus
+                    matchStatus &&
+                    matchDate
                 );
             });
+        },
+
+        totalPages() {
+            return Math.max(1, Math.ceil(this.filteredVideos.length / this.pageSize));
+        },
+
+        paginatedVideos() {
+            const start = (this.currentPage - 1) * this.pageSize;
+            return this.filteredVideos.slice(start, start + this.pageSize);
+        },
+
+        pageStart() {
+            return this.filteredVideos.length === 0 ? 0 : (this.currentPage - 1) * this.pageSize + 1;
+        },
+
+        pageEnd() {
+            return Math.min(this.currentPage * this.pageSize, this.filteredVideos.length);
         },
 
         countCompleted() {
@@ -432,7 +459,99 @@ export default {
     },
 
     methods: {
+        formatDuration(sec) {
+            if (!sec && sec !== 0) return '—';
+            const total = Math.round(Number(sec));
+            const m = String(Math.floor(total / 60)).padStart(2, '0');
+            const s = String(total % 60).padStart(2, '0');
+            return `${m}:${s}`;
+        },
+
+        toIsoDate(dmy) {
+            if (!dmy) return '';
+            const parts = String(dmy).trim().split('/');
+            if (parts.length !== 3) return '';
+            const [d, m, y] = parts;
+            return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
+        },
+
+        onDateRangeChange() {
+            if (this.dateRangeFilter) {
+                this.dateFilter = '';
+            }
+        },
+
+        onExactDateChange() {
+            if (this.dateFilter) {
+                this.dateRangeFilter = '';
+            }
+        },
+
+        playMiniPreview(event) {
+            const el = event?.target;
+            if (!el) return;
+            const p = el.play();
+            if (p && typeof p.catch === 'function') {
+                p.catch(() => {});
+            }
+        },
+
+        stopMiniPreview(event) {
+            const el = event?.target;
+            if (!el) return;
+            el.pause();
+            try {
+                el.currentTime = 0.5;
+            } catch (e) {
+                // ignore seek errors when metadata not ready
+            }
+        },
+
+        loadData() {
+            baseRequestAdmin
+                .get('admin/ai-phan-tich/danh-sach')
+                .then((res) => {
+                    if (res.data && res.data.status) {
+                        const rows = res.data.data || [];
+                        this.list_video = rows.map((r) => {
+                            const tong = Number(r.tong_rep || 0);
+                            const dat = Number(r.rep_dat || 0);
+                            const baiTap = String(r.bai_tap || '').toLowerCase() === 'push_up' ? 'Push-up' : 'Squat';
+                            const daDuyet = r.trang_thai && r.trang_thai !== 'cho_duyet';
+                            const diskLabel = (r.o_dia_luu || 'local').toUpperCase();
+
+                            const tenGymmer = r.ten_hoc_vien || 'Học viên VisionFit';
+
+                            return {
+                                id: String(r.id),
+                                gymmer_id: String(r.id_client || ''),
+                                gymmer: tenGymmer,
+                                bai_tap: baiTap,
+                                display_title: `${baiTap} - ${tenGymmer} #${r.id}`,
+                                file_name: r.ten_video || `video_${r.id}.mp4`,
+                                thoi_luong: this.formatDuration(r.thoi_luong_giay),
+                                ngay_upload: r.ngay_upload || '',
+                                ngay_iso: this.toIsoDate(r.ngay_upload),
+                                gio_upload: r.gio_upload || '',
+                                do_phan_giai: `${diskLabel} • ${r.dung_luong_mb || 0} MB`,
+                                trang_thai_ai: tong > 0 ? 'completed' : 'insufficient',
+                                trainer_review: daDuyet ? 'reviewed' : 'waiting',
+                                confidence: Number(r.diem_ai || 0),
+                                reps: tong,
+                                good_reps: dat,
+                                bad_reps: Math.max(0, tong - dat),
+                                video_full_url: r.video_full_url || null
+                            };
+                        });
+                    }
+                })
+                .catch((err) => {
+                    console.log('Lỗi tải danh sách video AI:', err);
+                });
+        },
+
         getInitial(name) {
+            if (!name) return '';
             return name
                 .trim()
                 .split(' ')
@@ -474,7 +593,33 @@ export default {
         },
 
         refreshData() {
-            console.log('Refresh video data');
+            this.loadData();
+        },
+
+        async deleteVideo(video) {
+            if (!video) return;
+            const ok = await this.$notify.confirm({
+                title: 'Xóa video tập luyện',
+                message: `Bạn có chắc muốn xóa video "${video.display_title}" khỏi hệ thống và kho lưu trữ MinIO?`,
+                confirmText: 'Xóa video',
+                type: 'danger',
+            });
+            if (!ok) return;
+
+            baseRequestAdmin
+                .delete(`admin/ai-phan-tich/${video.id}`)
+                .then((res) => {
+                    if (res.data?.status) {
+                        this.closePreview();
+                        this.loadData();
+                        this.$notify.success(`Đã xóa video "${video.display_title}"`);
+                    } else {
+                        this.$notify.error(res.data?.message || 'Không thể xóa video.');
+                    }
+                })
+                .catch((err) => {
+                    this.$notify.error(err?.response?.data?.message || 'Lỗi khi xóa video.');
+                });
         },
 
         goToAI(video) {
@@ -483,11 +628,15 @@ export default {
             }
 
             if (video.trang_thai_ai !== 'completed') {
-                alert('Video này chưa có kết quả AI');
+                this.$notify.info('Video này chưa có kết quả phân tích AI');
                 return;
             }
 
-            this.$router.push('/admin/phan-tich-ai');
+            this.closePreview();
+            this.$router.push({
+                path: '/admin/phan-tich-ai',
+                query: { sessionId: String(video.id) }
+            });
         }
     }
 }
@@ -562,7 +711,8 @@ export default {
     display: block;
     margin-top: 6px;
     color: #11343a;
-    font-size: 26px;
+    font-size: clamp(20px, 1.7vw, 25px);
+    white-space: nowrap;
 }
 
 .content-card {
@@ -576,12 +726,14 @@ export default {
 .filter-bar {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: 10px;
     margin-bottom: 16px;
 }
 
 .search-box {
     flex: 1;
+    min-width: 220px;
     display: flex;
     align-items: center;
     gap: 8px;
@@ -602,11 +754,11 @@ export default {
     outline: none;
     background: transparent;
     color: #11343a;
-    font-size: 15px;
+    font-size: 14.5px;
 }
 
 .filter-bar select {
-    min-width: 170px;
+    min-width: 150px;
     height: 42px;
     padding: 0 10px;
     border: 1px solid #d3e9ec;
@@ -614,7 +766,54 @@ export default {
     outline: none;
     background: white;
     color: #51777d;
-    font-size: 14.5px;
+    font-size: 14px;
+}
+
+.date-filter-box {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 42px;
+    padding: 0 10px;
+    border: 1px solid #d3e9ec;
+    border-radius: 11px;
+    background: #ffffff;
+    color: #51777d;
+}
+
+.date-filter-box i {
+    color: #0d7f8d;
+    font-size: 14px;
+}
+
+.date-filter-box input[type="date"] {
+    border: none;
+    outline: none;
+    background: transparent;
+    color: #11343a;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.btn-clear-date {
+    border: none;
+    background: #eef6f7;
+    color: #51777d;
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    cursor: pointer;
+    transition: 0.15s ease;
+}
+
+.btn-clear-date:hover {
+    background: #fee2e2;
+    color: #dc2626;
 }
 
 .video-table {
@@ -655,33 +854,56 @@ export default {
 }
 
 .video-thumb {
-    width: 56px;
-    height: 38px;
+    position: relative;
+    width: 76px;
+    height: 48px;
     display: flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
     cursor: pointer;
-    border-radius: 9px;
-    background: linear-gradient(135deg, #075e68, #0d7f8d);
-    transition: 0.15s ease;
+    border-radius: 10px;
+    overflow: hidden;
+    background: linear-gradient(135deg, #0b2c33, #0d7f8d);
+    border: 1px solid #d3e9ec;
+    transition: 0.16s ease;
 }
 
 .video-thumb:hover {
-    transform: scale(1.04);
+    transform: scale(1.05);
+    box-shadow: 0 6px 14px rgba(13, 127, 141, 0.22);
+}
+
+.thumb-video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
 }
 
 .play-button {
-    width: 23px;
-    height: 23px;
+    position: relative;
+    z-index: 2;
+    width: 24px;
+    height: 24px;
     display: flex;
     align-items: center;
     justify-content: center;
     padding-left: 2px;
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.9);
-    color: #0d7f8d;
-    font-size: 11.5px;
+    background: rgba(17, 52, 58, 0.68);
+    backdrop-filter: blur(2px);
+    color: #ffffff;
+    font-size: 12px;
+    border: 1.5px solid rgba(255, 255, 255, 0.85);
+    transition: 0.16s ease;
+}
+
+.video-thumb:hover .play-button {
+    background: #0d7f8d;
+    transform: scale(1.08);
 }
 
 .video-cell strong,
@@ -802,18 +1024,43 @@ export default {
 }
 
 .btn-detail {
-    padding: 6px 9px;
+    padding: 6px 10px;
     border: 1px solid #9ed9df;
     border-radius: 8px;
     background: white;
     color: #0d7f8d;
     font-size: 13px;
     font-weight: 700;
+    white-space: nowrap;
 }
 
 .btn-detail:hover {
     background: #dff6f8;
 }
+
+.pagination-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid #eef6f7;
+}
+.pagination-info { font-size: 13.5px; color: #71949a; }
+.pagination-controls { display: flex; align-items: center; gap: 6px; }
+.page-btn {
+    padding: 6px 11px;
+    border: 1px solid #d3e9ec;
+    border-radius: 8px;
+    background: white;
+    color: #34585d;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.page-btn.active { background: #0d7f8d; border-color: #0d7f8d; color: white; }
+.page-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
 .empty-state {
     padding: 40px;

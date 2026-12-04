@@ -154,6 +154,15 @@ class AdminController extends Controller
                 'message' => 'Không tìm thấy ứng viên PT.'
             ], 404);
         }
+        // Chuyển đổi thời gian phỏng vấn
+        $ngayPhongVan = Carbon::createFromFormat( 'Y-m-d\TH:i', $validated['thoi_gian'] );
+        if ($ngayPhongVan->lessThanOrEqualTo(now())) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Thời gian phỏng vấn phải lớn hơn thời điểm hiện tại. Vui lòng chọn lại!'
+            ], 422);
+        }
+
         $ngayPhongVan = Carbon::createFromFormat('Y-m-d\TH:i', $validated['thoi_gian']);
 
 
@@ -1147,5 +1156,436 @@ class AdminController extends Controller
                 'message' => 'Có lỗi xảy ra: ' . $e->getMessage(),
             ], 500);
         }
+    }
+
+    // ==================== BÁN GÓI, HÓA ĐƠN, GIAO DỊCH & BÁO CÁO DOANH THU ====================
+
+    private function phanLoaiGoiTap($goi): string
+    {
+        if (!$goi) {
+            return 'GYM';
+        }
+        if ((int) ($goi->so_buoi_pt ?? 0) > 0) {
+            return 'PT';
+        }
+        if ((int) ($goi->co_ai ?? 0) === 1) {
+            return 'GYM + AI';
+        }
+        return 'GYM';
+    }
+
+    private function chuanHoaPhuongThuc($raw): string
+    {
+        $val = strtolower(trim((string) $raw));
+        if (in_array($val, ['cash', 'tien_mat', 'tiền mặt', '2'], true)) {
+            return 'cash';
+        }
+        return 'bank';
+    }
+
+    private function layDanhSachDonGoi()
+    {
+        return DB::table('dang_ky_goi as dk')
+            ->leftJoin('clients as c', 'dk.id_hoi_vien', '=', 'c.id')
+            ->leftJoin('chi_tiet_dang_ky_goi as ct', 'ct.id_dang_ky_goi', '=', 'dk.id')
+            ->leftJoin('goi_tap as g', 'ct.id_goi_tap', '=', 'g.id')
+            ->select(
+                'dk.id',
+                'dk.id_hoi_vien',
+                'dk.ngay_dang_ky',
+                'dk.tinh_trang',
+                'dk.phuong_thuc_thanh_toan',
+                'dk.is_thanh_toan',
+                'dk.tong_tien',
+                'dk.created_at',
+                'dk.updated_at',
+                'c.ho_ten as ten_gymmer',
+                'c.so_dien_thoai as sdt_gymmer',
+                'g.ten_goi_tap',
+                'g.thoi_han_ngay',
+                'g.so_buoi_pt',
+                'g.co_ai',
+                'ct.thanh_tien',
+                'ct.don_gia',
+                'ct.giam_gia'
+            )
+            ->orderByDesc('dk.id')
+            ->get();
+    }
+
+    /**
+     * Tạo hóa đơn bán gói tại quầy (Admin)
+     * POST /api/admin/hoa-don
+     */
+    public function taoHoaDonBanGoi(Request $request)
+    {
+        $idHoiVien = (int) $request->input('id_hoi_vien', 0);
+        $idGoiTap = (int) $request->input('id_goi_tap', 0);
+        $idTrainer = $request->filled('id_trainer') ? (int) $request->input('id_trainer') : null;
+        $giamGia = max(0, (float) $request->input('giam_gia', 0));
+        $phuongThuc = $this->chuanHoaPhuongThuc($request->input('phuong_thuc_thanh_toan', 'bank'));
+
+        $client = DB::table('clients')->where('id', $idHoiVien)->first();
+        $goi = DB::table('goi_tap')->where('id', $idGoiTap)->first();
+        if (!$client || !$goi) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Vui lòng chọn Gymmer và Gói tập hợp lệ.',
+            ], 422);
+        }
+
+        $donGia = (float) ($goi->gia ?? 0);
+        $giamThucTe = min($donGia, $giamGia);
+        $thanhTien = max(0, $donGia - $giamThucTe);
+        $thoiHan = max(1, (int) ($goi->thoi_han_ngay ?? 30));
+        $now = Carbon::now();
+
+        $dkId = DB::table('dang_ky_goi')->insertGetId([
+            'id_hoi_vien'            => $client->id,
+            'nguon_dang_ky'          => 'admin',
+            'ngay_dang_ky'           => $now->format('Y-m-d'),
+            'tinh_trang'             => 1,
+            'phuong_thuc_thanh_toan' => $phuongThuc,
+            'is_thanh_toan'          => 0,
+            'tong_tien'              => $thanhTien,
+            'created_at'             => $now,
+            'updated_at'             => $now,
+        ]);
+
+        DB::table('chi_tiet_dang_ky_goi')->insert([
+            'id_dang_ky_goi' => $dkId,
+            'id_goi_tap'     => $goi->id,
+            'id_trainer'     => $idTrainer ?: null,
+            'so_buoi'        => (int) ($goi->so_buoi ?? 0),
+            'so_buoi_pt'     => (int) ($goi->so_buoi_pt ?? 0),
+            'don_gia'        => $donGia,
+            'giam_gia'       => $giamThucTe,
+            'thanh_tien'     => $thanhTien,
+            'ngay_bat_dau'   => $now->format('Y-m-d'),
+            'ngay_ket_thuc'  => $now->copy()->addDays($thoiHan)->format('Y-m-d'),
+            'tinh_trang'     => 1,
+            'created_at'     => $now,
+            'updated_at'     => $now,
+        ]);
+
+        $maSo = str_pad((string) $dkId, 6, '0', STR_PAD_LEFT);
+
+        return response()->json([
+            'status'  => true,
+            'success' => true,
+            'message' => 'Tạo hóa đơn bán gói thành công.',
+            'data'    => [
+                'raw_id'        => $dkId,
+                'id'            => 'INV' . $maSo,
+                'transfer_code' => 'VF' . $maSo,
+                'amount'        => $thanhTien,
+                'method'        => $phuongThuc,
+                'status'        => 'pending',
+            ],
+        ]);
+    }
+
+    /**
+     * Xác nhận đã thanh toán hóa đơn
+     * POST /api/admin/hoa-don/{id}/xac-nhan-thanh-toan
+     */
+    public function xacNhanThanhToanHoaDon($id)
+    {
+        $rawId = (int) preg_replace('/[^0-9]/', '', (string) $id);
+        $don = DB::table('dang_ky_goi')->where('id', $rawId)->first();
+        if (!$don) {
+            return response()->json(['status' => false, 'message' => 'Không tìm thấy hóa đơn.'], 404);
+        }
+
+        $now = Carbon::now();
+        DB::table('dang_ky_goi')->where('id', $rawId)->update([
+            'is_thanh_toan' => 1,
+            'tinh_trang'    => 1,
+            'updated_at'    => $now,
+        ]);
+
+        DB::table('chi_tiet_dang_ky_goi')->where('id_dang_ky_goi', $rawId)->update([
+            'tinh_trang' => 1,
+            'updated_at' => $now,
+        ]);
+
+        $maSo = str_pad((string) $rawId, 6, '0', STR_PAD_LEFT);
+
+        return response()->json([
+            'status'  => true,
+            'success' => true,
+            'message' => 'Xác nhận thanh toán thành công.',
+            'data'    => [
+                'raw_id'         => $rawId,
+                'status'         => 'paid',
+                'transaction_id' => 'VCB' . $now->format('ymd') . $maSo,
+                'paid_at'        => $now->format('d/m/Y · H:i'),
+            ],
+        ]);
+    }
+
+    /**
+     * Hủy hóa đơn đang chờ thanh toán
+     * POST /api/admin/hoa-don/{id}/huy
+     */
+    public function huyHoaDon($id)
+    {
+        $rawId = (int) preg_replace('/[^0-9]/', '', (string) $id);
+        $don = DB::table('dang_ky_goi')->where('id', $rawId)->first();
+        if (!$don) {
+            return response()->json(['status' => false, 'message' => 'Không tìm thấy hóa đơn.'], 404);
+        }
+        if ((int) $don->is_thanh_toan === 1) {
+            return response()->json(['status' => false, 'message' => 'Hóa đơn đã thanh toán, không thể hủy.'], 422);
+        }
+
+        $now = Carbon::now();
+        DB::table('dang_ky_goi')->where('id', $rawId)->update([
+            'tinh_trang' => 0,
+            'updated_at' => $now,
+        ]);
+        DB::table('chi_tiet_dang_ky_goi')->where('id_dang_ky_goi', $rawId)->update([
+            'tinh_trang' => 0,
+            'updated_at' => $now,
+        ]);
+
+        return response()->json([
+            'status'  => true,
+            'success' => true,
+            'message' => 'Đã hủy hóa đơn thành công.',
+            'data'    => ['raw_id' => $rawId, 'status' => 'cancelled'],
+        ]);
+    }
+
+    /**
+     * Danh sách hóa đơn bán gói
+     * GET /api/admin/hoa-don
+     */
+    public function danhSachHoaDon()
+    {
+        $rows = $this->layDanhSachDonGoi()->map(function ($r) {
+            $maSo = str_pad((string) $r->id, 6, '0', STR_PAD_LEFT);
+            $created = $r->created_at ? Carbon::parse($r->created_at) : Carbon::now();
+            $updated = $r->updated_at ? Carbon::parse($r->updated_at) : $created;
+            $paid = (int) $r->is_thanh_toan === 1;
+            $status = $paid ? 'paid' : ((int) $r->tinh_trang === 0 ? 'cancelled' : 'pending');
+
+            return [
+                'raw_id'         => (int) $r->id,
+                'id'             => 'INV' . $maSo,
+                'gymmer'         => $r->ten_gymmer ?: 'Hội viên #' . $r->id_hoi_vien,
+                'phone'          => $r->sdt_gymmer ?: '—',
+                'package_name'   => $r->ten_goi_tap ?: 'Gói tập VisionFit',
+                'package_type'   => $this->phanLoaiGoiTap($r),
+                'duration'       => (int) ($r->thoi_han_ngay ?? 30),
+                'amount'         => (float) ($r->tong_tien ?? $r->thanh_tien ?? 0),
+                'created_date'   => $created->format('d/m/Y'),
+                'created_time'   => $created->format('H:i'),
+                'transfer_code'  => 'VF' . $maSo,
+                'status'         => $status,
+                'transaction_id' => $paid ? ('VCB' . $updated->format('ymd') . $maSo) : '',
+                'paid_at'        => $paid ? $updated->format('d/m/Y · H:i') : '',
+            ];
+        });
+
+        return response()->json([
+            'status'  => true,
+            'success' => true,
+            'data'    => $rows,
+        ]);
+    }
+
+    /**
+     * Danh sách giao dịch thanh toán
+     * GET /api/admin/giao-dich
+     */
+    public function danhSachGiaoDich()
+    {
+        $rows = $this->layDanhSachDonGoi()->map(function ($r) {
+            $maSo = str_pad((string) $r->id, 6, '0', STR_PAD_LEFT);
+            $created = $r->created_at ? Carbon::parse($r->created_at) : Carbon::now();
+            $updated = $r->updated_at ? Carbon::parse($r->updated_at) : $created;
+            $method = $this->chuanHoaPhuongThuc($r->phuong_thuc_thanh_toan);
+            $paid = (int) $r->is_thanh_toan === 1;
+            $status = $paid ? 'success' : ((int) $r->tinh_trang === 0 ? 'failed' : 'pending');
+
+            return [
+                'raw_id'          => (int) $r->id,
+                'id'              => 'PAY' . $created->format('ymd') . str_pad((string) $r->id, 3, '0', STR_PAD_LEFT),
+                'invoice_id'      => 'INV' . $maSo,
+                'gymmer_id'       => str_pad((string) $r->id_hoi_vien, 5, '0', STR_PAD_LEFT),
+                'gymmer'          => $r->ten_gymmer ?: 'Hội viên #' . $r->id_hoi_vien,
+                'method'          => $method,
+                'amount'          => (float) ($r->tong_tien ?? $r->thanh_tien ?? 0),
+                'date'            => $updated->format('d/m/Y'),
+                'time'            => $updated->format('H:i'),
+                'status'          => $status,
+                'bank'            => $method === 'bank' ? 'Vietcombank' : '',
+                'bank_reference'  => $method === 'bank'
+                    ? ('VCB' . $updated->format('ymd') . $maSo)
+                    : ('CASH-' . $updated->format('ymd') . '-' . $r->id),
+                'transfer_code'   => $method === 'bank' ? ('VF' . $maSo) : '',
+                'invoice_created' => $created->format('d/m/Y · H:i'),
+            ];
+        });
+
+        return response()->json([
+            'status'  => true,
+            'success' => true,
+            'data'    => $rows,
+        ]);
+    }
+
+    /**
+     * Báo cáo doanh thu thực nhận
+     * GET /api/admin/bao-cao-doanh-thu?days=7
+     */
+    public function baoCaoDoanhThu(Request $request)
+    {
+        $soNgay = max(1, min(365, (int) $request->query('days', 7)));
+        $tuNgay = Carbon::now()->subDays($soNgay - 1)->startOfDay();
+        $homNay = Carbon::today();
+        $dauThang = Carbon::now()->startOfMonth();
+
+        $tatCa = $this->layDanhSachDonGoi();
+        $trongKy = $tatCa->filter(fn ($r) => $r->created_at && Carbon::parse($r->created_at)->gte($tuNgay));
+
+        $daThanhToanKy = $trongKy->filter(fn ($r) => (int) $r->is_thanh_toan === 1);
+        $choXuLyKy = $trongKy->filter(fn ($r) => (int) $r->is_thanh_toan === 0 && (int) $r->tinh_trang !== 0);
+        $thatBaiKy = $trongKy->filter(fn ($r) => (int) $r->is_thanh_toan === 0 && (int) $r->tinh_trang === 0);
+
+        $todayRevenue = (float) $tatCa
+            ->filter(fn ($r) => (int) $r->is_thanh_toan === 1 && $r->updated_at && Carbon::parse($r->updated_at)->isSameDay($homNay))
+            ->sum('tong_tien');
+
+        $monthPaid = $tatCa->filter(fn ($r) => (int) $r->is_thanh_toan === 1 && $r->updated_at && Carbon::parse($r->updated_at)->gte($dauThang));
+        $monthRevenue = (float) $monthPaid->sum('tong_tien');
+        $tongKyPaid = (float) $daThanhToanKy->sum('tong_tien');
+        $soGiaoDichThanhCong = $daThanhToanKy->count();
+        $avgOrder = $soGiaoDichThanhCong > 0 ? round($tongKyPaid / $soGiaoDichThanhCong) : 0;
+
+        // Biểu đồ doanh thu theo kỳ lọc (7 ngày / 30 ngày / 90 ngày, đơn vị triệu VNĐ)
+        $chart = [];
+        $maxVal = 1.0;
+        if ($soNgay <= 7) {
+            for ($i = $soNgay - 1; $i >= 0; $i--) {
+                $ngay = Carbon::now()->subDays($i);
+                $key = $ngay->format('Y-m-d');
+                $tongNgay = (float) $daThanhToanKy
+                    ->filter(fn ($r) => $r->updated_at && Carbon::parse($r->updated_at)->format('Y-m-d') === $key)
+                    ->sum('tong_tien');
+                $trieu = round($tongNgay / 1000000, 2);
+                if ($trieu > $maxVal) {
+                    $maxVal = $trieu;
+                }
+                $chart[] = ['day' => $ngay->format('d/m'), 'value' => $trieu];
+            }
+        } else {
+            $soNhom = 6;
+            $buoc = (int) ceil($soNgay / $soNhom);
+            for ($i = $soNhom - 1; $i >= 0; $i--) {
+                $den = Carbon::now()->subDays($i * $buoc)->endOfDay();
+                $tu = Carbon::now()->subDays(($i + 1) * $buoc - 1)->startOfDay();
+                $tongNhom = (float) $daThanhToanKy
+                    ->filter(fn ($r) => $r->updated_at && Carbon::parse($r->updated_at)->between($tu, $den))
+                    ->sum('tong_tien');
+                $trieu = round($tongNhom / 1000000, 2);
+                if ($trieu > $maxVal) {
+                    $maxVal = $trieu;
+                }
+                $chart[] = ['day' => $tu->format('d/m'), 'value' => $trieu];
+            }
+        }
+        foreach ($chart as &$c) {
+            $c['height'] = $c['value'] > 0 ? max(12, (int) round(($c['value'] / $maxVal) * 100)) : 6;
+        }
+        unset($c);
+
+        // Phương thức thanh toán
+        $bankSum = (float) $daThanhToanKy->filter(fn ($r) => $this->chuanHoaPhuongThuc($r->phuong_thuc_thanh_toan) === 'bank')->sum('tong_tien');
+        $cashSum = (float) $daThanhToanKy->filter(fn ($r) => $this->chuanHoaPhuongThuc($r->phuong_thuc_thanh_toan) === 'cash')->sum('tong_tien');
+        $bankPct = $tongKyPaid > 0 ? (int) round(($bankSum / $tongKyPaid) * 100) : 0;
+        $cashPct = $tongKyPaid > 0 ? max(0, 100 - $bankPct) : 0;
+
+        // Doanh thu theo loại gói
+        $groups = [
+            'GYM + AI' => ['name' => 'Gym + AI', 'icon' => 'AI', 'sold' => 0, 'revenue' => 0.0],
+            'PT'       => ['name' => 'Personal Trainer', 'icon' => 'PT', 'sold' => 0, 'revenue' => 0.0],
+            'GYM'      => ['name' => 'Gym cơ bản', 'icon' => 'G', 'sold' => 0, 'revenue' => 0.0],
+        ];
+        foreach ($daThanhToanKy as $r) {
+            $loai = $this->phanLoaiGoiTap($r);
+            $groups[$loai]['sold']++;
+            $groups[$loai]['revenue'] += (float) ($r->tong_tien ?? 0);
+        }
+        $maxPkgRev = max(1.0, max(array_column($groups, 'revenue')));
+        $packageRevenue = [];
+        $typePercent = [];
+        foreach ($groups as $k => $g) {
+            $packageRevenue[] = [
+                'name'    => $g['name'],
+                'icon'    => $g['icon'],
+                'sold'    => $g['sold'],
+                'revenue' => $g['revenue'],
+                'percent' => $g['revenue'] > 0 ? (int) round(($g['revenue'] / $maxPkgRev) * 100) : 0,
+            ];
+            $typePercent[$k] = $tongKyPaid > 0 ? (int) round(($g['revenue'] / $tongKyPaid) * 100) : 0;
+        }
+
+        // Danh sách giao dịch thành công gần đây
+        $transactions = $daThanhToanKy->take(30)->values()->map(function ($r) {
+            $maSo = str_pad((string) $r->id, 6, '0', STR_PAD_LEFT);
+            $updated = $r->updated_at ? Carbon::parse($r->updated_at) : Carbon::now();
+            return [
+                'id'           => 'PAY' . $updated->format('ymd') . str_pad((string) $r->id, 3, '0', STR_PAD_LEFT),
+                'invoice_id'   => 'INV' . $maSo,
+                'gymmer_id'    => str_pad((string) $r->id_hoi_vien, 5, '0', STR_PAD_LEFT),
+                'gymmer'       => $r->ten_gymmer ?: 'Hội viên #' . $r->id_hoi_vien,
+                'package_name' => $r->ten_goi_tap ?: 'Gói tập VisionFit',
+                'package_type' => $this->phanLoaiGoiTap($r),
+                'method'       => $this->chuanHoaPhuongThuc($r->phuong_thuc_thanh_toan),
+                'amount'       => (float) ($r->tong_tien ?? 0),
+                'date'         => $updated->format('d/m/Y'),
+                'time'         => $updated->format('H:i'),
+                'status'       => 'success',
+            ];
+        });
+
+        return response()->json([
+            'status'  => true,
+            'success' => true,
+            'data'    => [
+                'today_revenue'        => $todayRevenue,
+                'month_revenue'        => $monthRevenue,
+                'period_revenue'       => $tongKyPaid,
+                'success_transactions' => $soGiaoDichThanhCong,
+                'average_order'        => $avgOrder,
+                'revenue_chart'        => $chart,
+                'payment_methods'      => [
+                    'bank_pct' => $bankPct,
+                    'cash_pct' => $cashPct,
+                ],
+                'package_revenue'      => $packageRevenue,
+                'type_percent'         => [
+                    'gym_ai' => $typePercent['GYM + AI'] ?? 0,
+                    'pt'     => $typePercent['PT'] ?? 0,
+                    'gym'    => $typePercent['GYM'] ?? 0,
+                ],
+                'money_status'         => [
+                    'paid'     => $tongKyPaid,
+                    'pending'  => (float) $choXuLyKy->sum('tong_tien'),
+                    'refunded' => 0,
+                    'failed'   => (float) $thatBaiKy->sum('tong_tien'),
+                ],
+                'month_summary'        => [
+                    'month_label'      => 'Tháng ' . Carbon::now()->format('m/Y'),
+                    'sold_packages'    => $monthPaid->count(),
+                    'paying_customers' => $monthPaid->pluck('id_hoi_vien')->unique()->count(),
+                    'month_revenue'    => $monthRevenue,
+                    'refunded_amount'  => 0,
+                ],
+                'transactions'         => $transactions,
+            ],
+        ]);
     }
 }

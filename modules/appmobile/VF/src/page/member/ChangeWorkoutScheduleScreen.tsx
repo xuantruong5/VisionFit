@@ -1,55 +1,127 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, StatusBar, Alert, } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import LinearGradient from 'react-native-linear-gradient';
 import { COLORS, SHADOWS } from '../../general/theme';
+import apiFitlife from '../../general/api';
+import { Calendar, LocaleConfig } from 'react-native-calendars';
+import DateTimePicker from '@react-native-community/datetimepicker';
 
-const DAYS_OF_WEEK = [
-  { id: 2, label: 'T2', full: 'Thứ Hai' },
-  { id: 3, label: 'T3', full: 'Thứ Ba' },
-  { id: 4, label: 'T4', full: 'Thứ Tư' },
-  { id: 5, label: 'T5', full: 'Thứ Năm' },
-  { id: 6, label: 'T6', full: 'Thứ Sáu' },
-  { id: 7, label: 'T7', full: 'Thứ Bảy' },
-  { id: 8, label: 'CN', full: 'Chủ Nhật' },
-];
-
-const TIME_SLOTS = [
-  '06:00 - 07:00 (Sáng sớm)',
-  '08:30 - 09:30 (Buổi sáng)',
-  '12:00 - 13:00 (Buổi trưa)',
-  '17:30 - 18:30 (Chiều tối)',
-  '19:00 - 20:00 (Tối muộn)',
-];
-
-const ChangeWorkoutScheduleScreen = ({ navigation }: any) => {
+LocaleConfig.locales['vi'] = {
+  monthNames: [
+    'Tháng 1', 'Tháng 2', 'Tháng 3', 'Tháng 4',
+    'Tháng 5', 'Tháng 6', 'Tháng 7', 'Tháng 8',
+    'Tháng 9', 'Tháng 10', 'Tháng 11', 'Tháng 12',
+  ],
+  monthNamesShort: [
+    'Thg 1', 'Thg 2', 'Thg 3', 'Thg 4',
+    'Thg 5', 'Thg 6', 'Thg 7', 'Thg 8',
+    'Thg 9', 'Thg 10', 'Thg 11', 'Thg 12',
+  ],
+  dayNames: [
+    'Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư',
+    'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy',
+  ],
+  dayNamesShort: ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'],
+  today: 'Hôm nay',
+};
+LocaleConfig.defaultLocale = 'vi';
+const ChangeWorkoutScheduleScreen = ({ navigation,route }: any) => {
   // Main Tab: 'auto_trainer' | 'custom'
-  const [activeTab, setActiveTab] = useState<'auto_trainer' | 'custom'>('auto_trainer');
-
-  // Custom sub-mode: 'fixed_days' | 'cycle'
-  const [customMode, setCustomMode] = useState<'fixed_days' | 'cycle'>('fixed_days');
-
-  // State cho chế độ ngày cố định
-  const [selectedDays, setSelectedDays] = useState<number[]>([2, 4, 6]);
-  const [selectedTimeSlot, setSelectedTimeSlot] = useState(TIME_SLOTS[3]);
-
+  const [activeTab, setActiveTab] = useState<'auto_trainer' | 'custom'>(
+  route.params?.id_buoi_tap_pt ? 'custom' : 'auto_trainer'
+);
   // State cho chế độ chu kỳ (Ngày tập liên tiếp & Ngày nghỉ liên tiếp)
   const [startDayOffset, setStartDayOffset] = useState(0); // 0 = Hôm nay, 1 = Ngày mai
   const [consecutiveWorkoutDays, setConsecutiveWorkoutDays] = useState(3);
   const [consecutiveRestDays, setConsecutiveRestDays] = useState(1);
+  const [lichTapPT, setLichTapPT] = useState<any[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [lichBanTrainer, setLichBanTrainer] = useState<any[]>([]);
 
-  const toggleDay = (dayId: number) => {
-    if (selectedDays.includes(dayId)) {
-      if (selectedDays.length === 1) {
-        Alert.alert('Lưu ý', 'Bạn cần chọn ít nhất 1 ngày tập trong tuần.');
-        return;
+  const [selectedDate, setSelectedDate] = useState(() => {
+  if (route.params?.ngay_tap) {
+    return String(route.params.ngay_tap).slice(0, 10);
+  }
+
+  const today = new Date();
+
+  return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+});
+  const [selectedSlot, setSelectedSlot] = useState<any>(null);
+  const [idLichCanDoi, setIdLichCanDoi] = useState<number | null>(
+  route.params?.id_buoi_tap_pt
+    ? Number(route.params.id_buoi_tap_pt)
+    : null
+);
+  const [gioBatDau, setGioBatDau] = useState(new Date(2000, 0, 1, 7, 30));
+  const [gioKetThuc, setGioKetThuc] = useState(new Date(2000, 0, 1, 8, 30));
+  const [showStartPicker, setShowStartPicker] = useState(false);
+  const [showEndPicker, setShowEndPicker] = useState(false);
+
+
+  const markedDates: any = {};
+  lichBanTrainer.forEach(item => {
+    // Đưa ngày về dạng YYYY-MM-DD
+    const date = item.ngay_tap.includes('/')
+      ? item.ngay_tap.split('/').reverse().join('-')
+      : item.ngay_tap.slice(0, 10);
+
+    if (Number(item.tinh_trang) !== 4) {
+      markedDates[date] = {
+        marked: true,
+        dotColor: '#EF4444',
+      };
+    }
+  });
+  if (selectedDate) {
+    markedDates[selectedDate] = {
+      ...markedDates[selectedDate],
+      selected: true,
+      selectedColor: '#0E6075',
+      selectedTextColor: '#FFFFFF',
+    };
+  }
+
+
+
+  // Lấy lịch tập PT từ Backend
+  const getLichTapPT = async () => {
+    try {
+      setLoading(true);
+
+      const response = await apiFitlife.get('/client/lich-pt');
+
+      if (response.data?.success) {
+        setLichTapPT(response.data.data || []);
+      } else {
+        setLichTapPT([]);
       }
-      setSelectedDays(selectedDays.filter((id) => id !== dayId));
-    } else {
-      setSelectedDays([...selectedDays, dayId].sort());
+    } catch (error: any) {
+      console.log('Lỗi lấy lịch tập PT:', error.response?.data || error.message);
+    } finally {
+      setLoading(false);
     }
   };
+  const getLichBanTrainer = async () => {
+    try {
+      const response = await apiFitlife.get('/client/lich-ban-trainer');
+
+      if (response.data?.success) {
+        setLichBanTrainer(response.data.data.lich_ban || []);
+      }
+    } catch (error: any) {
+      console.log('Lỗi lấy lịch bận:', error.response?.data || error.message);
+    }
+  };
+
+  useEffect(() => {
+    getLichTapPT();
+    getLichBanTrainer();
+  }, []);
+
+
 
   // Tính trước 14 ngày theo chu kỳ tập / nghỉ
   const generateCyclePreview = () => {
@@ -80,37 +152,71 @@ const ChangeWorkoutScheduleScreen = ({ navigation }: any) => {
     return list;
   };
 
-  const handleSaveSchedule = () => {
-    if (activeTab === 'auto_trainer') {
-      Alert.alert(
-        'Đã lưu cài đặt!',
-        'Lịch tập của bạn sẽ được tự động đồng bộ theo lịch xếp của Huấn luyện viên.',
-        [{ text: 'Đồng ý', onPress: () => navigation.goBack() }]
+  const handleDoiLichPT = async () => {
+    try {
+      // Kiểm tra đã chọn buổi tập cần đổi chưa
+      if (!idLichCanDoi) {
+        Alert.alert('Thông báo', 'Vui lòng chọn buổi tập cần đổi lịch.');
+        return;
+      }
+
+      // Lấy giờ bắt đầu và kết thúc
+      const gioBatDauMoi =
+        `${gioBatDau.getHours().toString().padStart(2, '0')}:${gioBatDau.getMinutes().toString().padStart(2, '0')}`;
+
+      const gioKetThucMoi =
+        `${gioKetThuc.getHours().toString().padStart(2, '0')}:${gioKetThuc.getMinutes().toString().padStart(2, '0')}`;
+
+      // Kiểm tra giờ
+      if (gioKetThucMoi <= gioBatDauMoi) {
+        Alert.alert('Thông báo', 'Giờ kết thúc phải sau giờ bắt đầu.');
+        return;
+      }
+
+      // Gửi API đổi lịch
+      const response = await apiFitlife.post('/client/doi-lich-pt', {
+        id_buoi_tap_pt: idLichCanDoi,
+        ngay_tap: selectedDate,
+        gio_bat_dau: gioBatDauMoi,
+        gio_ket_thuc: gioKetThucMoi,
+        ghi_chu: 'Hội viên yêu cầu đổi lịch tập PT.',
+      });
+
+      if (response.data?.success) {
+        Alert.alert(
+          'Thành công',
+          'Đã gửi yêu cầu đổi lịch. Vui lòng chờ Trainer xác nhận.',
+          [
+            {
+              text: 'Đồng ý',
+              onPress: () => {
+                getLichTapPT();
+                getLichBanTrainer();
+                setActiveTab('auto_trainer');
+                setIdLichCanDoi(null);
+              },
+            },
+          ],
+        );
+      } else {
+        Alert.alert('Thông báo', response.data?.message || 'Đổi lịch thất bại.');
+      }
+    } catch (error: any) {
+      console.log(
+        'Lỗi đổi lịch PT:',
+        error.response?.data || error.message,
       );
-    } else if (customMode === 'fixed_days') {
-      const daysText = selectedDays
-        .map((d) => DAYS_OF_WEEK.find((item) => item.id === d)?.label)
-        .join(', ');
+
       Alert.alert(
-        'Cập nhật thành công!',
-        `Lịch tập mới: ${daysText}\nKhung giờ: ${selectedTimeSlot}`,
-        [{ text: 'Đồng ý', onPress: () => navigation.goBack() }]
-      );
-    } else {
-      Alert.alert(
-        'Cập nhật chu kỳ thành công!',
-        `Chu kỳ mới: ${consecutiveWorkoutDays} ngày tập liên tiếp / ${consecutiveRestDays} ngày nghỉ.\nToàn bộ lịch tập đã được tạo lại theo chu kỳ này.`,
-        [{ text: 'Đồng ý', onPress: () => navigation.goBack() }]
+        'Thông báo',
+        error.response?.data?.message || 'Không thể gửi yêu cầu đổi lịch.',
       );
     }
   };
 
-  const cyclePreview = generateCyclePreview();
-
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <StatusBar barStyle="dark-content" />
-
       {/* HEADER */}
       <View style={styles.header}>
         <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()} activeOpacity={0.7}>
@@ -123,22 +229,14 @@ const ChangeWorkoutScheduleScreen = ({ navigation }: any) => {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
         {/* MAIN TABS: TỰ ĐỘNG THEO HLV vs TỰ CHỈNH */}
         <View style={styles.mainTabWrap}>
-          <TouchableOpacity
-            style={[styles.mainTabBtn, activeTab === 'auto_trainer' && styles.mainTabBtnActive]}
-            onPress={() => setActiveTab('auto_trainer')}
-            activeOpacity={0.8}
-          >
+          <TouchableOpacity  style={[styles.mainTabBtn, activeTab === 'auto_trainer' && styles.mainTabBtnActive]} onPress={() => setActiveTab('auto_trainer')} activeOpacity={0.8} >
             <Ionicons name="sparkles" size={16} color={activeTab === 'auto_trainer' ? '#FFFFFF' : COLORS.textMuted} />
             <Text style={[styles.mainTabText, activeTab === 'auto_trainer' && styles.mainTabTextActive]}>
               Theo Huấn Luyện Viên
             </Text>
           </TouchableOpacity>
 
-          <TouchableOpacity
-            style={[styles.mainTabBtn, activeTab === 'custom' && styles.mainTabBtnActive]}
-            onPress={() => setActiveTab('custom')}
-            activeOpacity={0.8}
-          >
+          <TouchableOpacity style={[styles.mainTabBtn, activeTab === 'custom' && styles.mainTabBtnActive]} onPress={() => setActiveTab('custom')} activeOpacity={0.8} >
             <Ionicons name="options-outline" size={16} color={activeTab === 'custom' ? '#FFFFFF' : COLORS.textMuted} />
             <Text style={[styles.mainTabText, activeTab === 'custom' && styles.mainTabTextActive]}>
               Tự Chỉnh Lịch
@@ -155,7 +253,9 @@ const ChangeWorkoutScheduleScreen = ({ navigation }: any) => {
                 <Text style={styles.trainerBadgeText}>CHẾ ĐỘ TỐI ƯU CHUYÊN SÂU</Text>
               </View>
 
-              <Text style={styles.trainerCardTitle}>Đồng bộ tự động cùng HLV Hoàng Nam</Text>
+              <Text style={styles.trainerCardTitle}>
+                Đồng bộ tự động cùng HLV {lichTapPT[0]?.ho_ten || 'của bạn'}
+              </Text>
               <Text style={styles.trainerCardDesc}>
                 Huấn luyện viên của bạn sẽ trực tiếp sắp xếp lịch tập, đảm bảo cơ bắp có đủ thời gian phục hồi và đạt hiệu quả tối đa.
               </Text>
@@ -166,27 +266,60 @@ const ChangeWorkoutScheduleScreen = ({ navigation }: any) => {
               </View>
             </LinearGradient>
 
-            <Text style={styles.sectionHeaderTitle}>Lịch tập HLV đã xếp tuần này</Text>
+            <Text style={styles.sectionHeaderTitle}>Lịch tập HLV đã xếp lịch với bạn </Text>
             <View style={styles.scheduleListCard}>
-              {[
-                { day: 'Thứ Hai', time: '09:00 - 10:00', focus: 'Ngực & Tay sau', place: 'Khu tạ tự do' },
-                { day: 'Thứ Tư', time: '09:00 - 10:00', focus: 'Lưng & Tay trước', place: 'Khu máy kéo' },
-                { day: 'Thứ Sáu', time: '09:00 - 10:00', focus: 'Chân & Cơ bụng', place: 'Khu Squat rack' },
-              ].map((item, index) => (
-                <View key={item.day} style={[styles.sessionRow, index < 2 && styles.sessionRowBorder]}>
-                  <View style={styles.sessionDayBox}>
-                    <Text style={styles.sessionDayText}>{item.day}</Text>
-                    <Text style={styles.sessionTimeText}>{item.time}</Text>
-                  </View>
-                  <View style={styles.sessionFocusBox}>
-                    <Text style={styles.sessionFocusText}>{item.focus}</Text>
-                    <View style={styles.sessionPlaceRow}>
-                      <Ionicons name="location-outline" size={12} color={COLORS.textMuted} />
-                      <Text style={styles.sessionPlaceText}>{item.place}</Text>
+              {loading ? (
+                <Text style={{ textAlign: 'center', padding: 20, color: COLORS.textMuted }}>
+                  Đang tải lịch tập...
+                </Text>
+              ) : lichTapPT.length === 0 ? (
+                <Text style={{ textAlign: 'center', padding: 20, color: COLORS.textMuted }}>
+                  Chưa có lịch tập với huấn luyện viên.
+                </Text>
+              ) : (
+                lichTapPT.map((item, index) => {
+                  const trangThai = ({
+                    1: { ten: 'Chờ xác nhận', mau: '#2196F3', nen: '#E3F2FD' },
+                    2: { ten: 'Đã xác nhận', mau: '#F59E0B', nen: '#FFF3E0' },
+                    3: { ten: 'Hoàn thành', mau: '#16A34A', nen: '#DCFCE7' },
+                    4: { ten: 'Đã hủy', mau: '#F87171', nen: '#FEE2E2' },
+                  } as Record<number, { ten: string; mau: string; nen: string }>)[Number(item.tinh_trang)]
+                    || { ten: 'Không xác định', mau: '#6B7280', nen: '#F3F4F6' };
+                  return (
+                    <View key={item.id} style={[styles.sessionRow, index < lichTapPT.length - 1 && styles.sessionRowBorder]} >
+                      <View style={styles.sessionDayBox}>
+                        <Text style={styles.sessionDayText}>
+                          {item.thu_tap}
+                        </Text>
+                        <Text style={styles.sessionTimeText}>
+                          {item.ngay_tap}
+                        </Text>
+                        <Text style={styles.sessionTimeText}>
+                          {item.gio_bat_dau?.slice(0, 5)} - {item.gio_ket_thuc?.slice(0, 5)}
+                        </Text>
+                      </View>
+                      <View style={styles.sessionFocusBox}>
+                        <Text style={styles.sessionFocusText}>
+                          {item.ten_ngay_tap}
+                        </Text>
+                        <View
+                          style={[styles.sessionPlaceRow, { backgroundColor: trangThai.nen, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6, alignSelf: 'flex-start', }]} >
+                          <Ionicons name="calendar-outline" size={12} color={trangThai.mau} />
+                          <Text style={[styles.sessionPlaceText, { color: trangThai.mau, fontWeight: '600' }]} >
+                            {trangThai.ten}
+                          </Text>
+                        </View>
+                      </View>
+                      <TouchableOpacity style={styles.changeScheduleBtn}  onPress={() => { setIdLichCanDoi(item.id); setActiveTab('custom');}} activeOpacity={0.7} >
+                        <Ionicons name="calendar-outline" size={16} color={COLORS.primary} />
+                        <Text style={styles.changeScheduleBtnText}>
+                          Đổi lịch
+                        </Text>
+                      </TouchableOpacity>
                     </View>
-                  </View>
-                </View>
-              ))}
+                  );
+                })
+              )}
             </View>
           </View>
         )}
@@ -194,181 +327,121 @@ const ChangeWorkoutScheduleScreen = ({ navigation }: any) => {
         {/* ================= TAB 2: TỰ CHỈNH LỊCH ================= */}
         {activeTab === 'custom' && (
           <View>
-            {/* SUB-MODE SEGMENT */}
-            <View style={styles.subModeWrap}>
-              <TouchableOpacity
-                style={[styles.subModeBtn, customMode === 'fixed_days' && styles.subModeBtnActive]}
-                onPress={() => setCustomMode('fixed_days')}
-                activeOpacity={0.8}
-              >
-                <Text style={[styles.subModeText, customMode === 'fixed_days' && styles.subModeTextActive]}>
-                  📅 Thứ Cố Định Trong Tuần
-                </Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[styles.subModeBtn, customMode === 'cycle' && styles.subModeBtnActive]}
-                onPress={() => setCustomMode('cycle')}
-                activeOpacity={0.8}
-              >
-                <Text style={[styles.subModeText, customMode === 'cycle' && styles.subModeTextActive]}>
-                  🔄 Theo Chu Kỳ Tập / Nghỉ
-                </Text>
-              </TouchableOpacity>
-            </View>
-
             {/* CHẾ ĐỘ 1: THỨ CỐ ĐỊNH TRONG TUẦN */}
-            {customMode === 'fixed_days' && (
-              <View style={styles.customCard}>
-                <Text style={styles.cardSectionLabel}>Chọn các ngày tập trong tuần</Text>
-                <View style={styles.daysGrid}>
-                  {DAYS_OF_WEEK.map((item) => {
-                    const isSelected = selectedDays.includes(item.id);
-                    return (
-                      <TouchableOpacity
-                        key={item.id}
-                        style={[styles.dayCircleBtn, isSelected && styles.dayCircleBtnSelected]}
-                        onPress={() => toggleDay(item.id)}
-                        activeOpacity={0.8}
-                      >
-                        <Text style={[styles.dayCircleLabel, isSelected && styles.dayCircleLabelSelected]}>
-                          {item.label}
-                        </Text>
-                      </TouchableOpacity>
-                    );
-                  })}
+            <View style={styles.customCard}>
+              <Text style={styles.cardSectionLabel}>Chọn ngày tập</Text>
+              <Calendar
+                current={selectedDate}
+                minDate={new Date().toISOString().slice(0, 10)}
+                onDayPress={day => {  setSelectedDate(day.dateString); setSelectedSlot(null); }}
+                markedDates={markedDates}
+                enableSwipeMonths={true}
+                firstDay={0}
+                theme={{
+                  backgroundColor: '#FFFFFF',
+                  calendarBackground: '#FFFFFF',
+
+                  monthTextColor: COLORS.textPrimary,
+                  textMonthFontSize: 16,
+                  textMonthFontWeight: '800',
+
+                  dayTextColor: COLORS.textPrimary,
+                  textDayFontSize: 14,
+                  textDayFontWeight: '600',
+
+                  textDayHeaderFontSize: 12,
+                  textDayHeaderFontWeight: '700',
+                  textSectionTitleColor: COLORS.textSecondary,
+
+                  todayTextColor: COLORS.primary,
+                  selectedDayBackgroundColor: COLORS.primary,
+                  selectedDayTextColor: '#FFFFFF',
+
+                  arrowColor: COLORS.primary,
+                  dotColor: '#EF4444',
+
+                  textDisabledColor: '#CBD5E1',
+                }}
+              />
+
+              <View style={styles.calendarLegend}>
+                <View style={styles.legendItem}>
+                  <View style={[styles.legendDot, { backgroundColor: '#EF4444' }]} />
+                  <Text style={styles.legendText}>Có lịch bận</Text>
                 </View>
 
-                <Text style={styles.cardSectionLabel}>Khung giờ tập ưu tiên</Text>
-                <View style={styles.timeSlotList}>
-                  {TIME_SLOTS.map((slot) => {
-                    const isSelected = selectedTimeSlot === slot;
-                    return (
-                      <TouchableOpacity
-                        key={slot}
-                        style={[styles.timeSlotRow, isSelected && styles.timeSlotRowSelected]}
-                        onPress={() => setSelectedTimeSlot(slot)}
-                        activeOpacity={0.8}
-                      >
-                        <Ionicons
-                          name={isSelected ? 'radio-button-on' : 'radio-button-off'}
-                          size={18}
-                          color={isSelected ? COLORS.primary : COLORS.textLight}
-                        />
-                        <Text style={[styles.timeSlotText, isSelected && styles.timeSlotTextSelected]}>{slot}</Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
-              </View>
-            )}
-
-            {/* CHẾ ĐỘ 2: THEO CHU KỲ (TẬP LIÊN TIẾP & NGHỈ LIÊN TIẾP) */}
-            {customMode === 'cycle' && (
-              <View>
-                <View style={styles.customCard}>
-                  {/* BẮT ĐẦU TỪ KHI NÀO */}
-                  <Text style={styles.cardSectionLabel}>Ngày bắt đầu chu kỳ</Text>
-                  <View style={styles.startDayRow}>
-                    <TouchableOpacity
-                      style={[styles.startDayPill, startDayOffset === 0 && styles.startDayPillActive]}
-                      onPress={() => setStartDayOffset(0)}
-                    >
-                      <Text style={[styles.startDayText, startDayOffset === 0 && styles.startDayTextActive]}>
-                        Hôm nay
-                      </Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      style={[styles.startDayPill, startDayOffset === 1 && styles.startDayPillActive]}
-                      onPress={() => setStartDayOffset(1)}
-                    >
-                      <Text style={[styles.startDayText, startDayOffset === 1 && styles.startDayTextActive]}>
-                        Ngày mai
-                      </Text>
-                    </TouchableOpacity>
-                  </View>
-
-                  {/* SỐ NGÀY TẬP LIÊN TIẾP */}
-                  <View style={styles.counterRow}>
-                    <View style={styles.counterInfo}>
-                      <Text style={styles.counterLabel}>Số ngày tập luyện liên tiếp</Text>
-                      <Text style={styles.counterSub}>Số buổi tập thực hiện liền nhau</Text>
-                    </View>
-                    <View style={styles.stepperWrap}>
-                      <TouchableOpacity
-                        style={styles.stepBtn}
-                        onPress={() => setConsecutiveWorkoutDays(Math.max(1, consecutiveWorkoutDays - 1))}
-                      >
-                        <Ionicons name="remove" size={18} color={COLORS.textPrimary} />
-                      </TouchableOpacity>
-                      <Text style={styles.stepValue}>{consecutiveWorkoutDays} ngày</Text>
-                      <TouchableOpacity
-                        style={styles.stepBtn}
-                        onPress={() => setConsecutiveWorkoutDays(Math.min(7, consecutiveWorkoutDays + 1))}
-                      >
-                        <Ionicons name="add" size={18} color={COLORS.textPrimary} />
-                      </TouchableOpacity>
-                    </View>
-                  </View>
-
-                  {/* SỐ NGÀY NGHỈ LIÊN TIẾP */}
-                  <View style={styles.counterRow}>
-                    <View style={styles.counterInfo}>
-                      <Text style={styles.counterLabel}>Số ngày nghỉ ngơi liên tiếp</Text>
-                      <Text style={styles.counterSub}>Số ngày nghỉ để cơ bắp phục hồi</Text>
-                    </View>
-                    <View style={styles.stepperWrap}>
-                      <TouchableOpacity
-                        style={styles.stepBtn}
-                        onPress={() => setConsecutiveRestDays(Math.max(1, consecutiveRestDays - 1))}
-                      >
-                        <Ionicons name="remove" size={18} color={COLORS.textPrimary} />
-                      </TouchableOpacity>
-                      <Text style={styles.stepValue}>{consecutiveRestDays} ngày</Text>
-                      <TouchableOpacity
-                        style={styles.stepBtn}
-                        onPress={() => setConsecutiveRestDays(Math.min(5, consecutiveRestDays + 1))}
-                      >
-                        <Ionicons name="add" size={18} color={COLORS.textPrimary} />
-                      </TouchableOpacity>
-                    </View>
-                  </View>
-                </View>
-
-                {/* XEM TRƯỚC LỊCH 12 NGÀY TỚI */}
-                <Text style={styles.sectionHeaderTitle}>Xem trước lịch 12 ngày tới</Text>
-                <View style={styles.previewGrid}>
-                  {cyclePreview.map((item) => (
-                    <View
-                      key={item.index}
-                      style={[styles.previewItemCard, item.isWorkout ? styles.workoutCard : styles.restCard]}
-                    >
-                      <View style={styles.previewItemTop}>
-                        <Text style={[styles.previewDayText, item.isWorkout ? styles.workoutText : styles.restText]}>
-                          {item.dayName}
-                        </Text>
-                        <Text style={styles.previewDateText}>{item.dateStr}</Text>
-                      </View>
-                      <View style={[styles.previewBadge, item.isWorkout ? styles.workoutBadge : styles.restBadge]}>
-                        <Ionicons
-                          name={item.isWorkout ? 'barbell' : 'cafe'}
-                          size={12}
-                          color={item.isWorkout ? COLORS.primary : '#D97706'}
-                        />
-                        <Text style={[styles.previewBadgeText, item.isWorkout ? styles.workoutBadgeText : styles.restBadgeText]}>
-                          {item.isWorkout ? 'Tập' : 'Nghỉ'}
-                        </Text>
-                      </View>
-                    </View>
-                  ))}
+                <View style={styles.legendItem}>
+                  <View style={[styles.legendDot, { backgroundColor: COLORS.primary }]} />
+                  <Text style={styles.legendText}>Ngày đang chọn</Text>
                 </View>
               </View>
-            )}
+
+              <View style={styles.calendarDivider} />
+
+              <Text style={styles.cardSectionLabel}>Lịch bận của Trainer</Text>
+
+              {lichBanTrainer
+                .filter(item => {
+                  const ngayBan = item.ngay_tap.includes('/')
+                    ? item.ngay_tap.split('/').reverse().join('-')
+                    : item.ngay_tap.slice(0, 10);
+
+                  return ngayBan === selectedDate &&
+                    Number(item.tinh_trang) !== 4 &&
+                    Number(item.id) !== Number(idLichCanDoi);
+                })
+                .map((item, index) => (
+                  <View key={item.id || index} style={styles.busyTimeRow}>
+                    <Ionicons name="time-outline" size={18} color="#EF4444" />
+                    <Text style={styles.busyTimeText}>
+                      {item.gio_bat_dau?.slice(0, 5)} - {item.gio_ket_thuc?.slice(0, 5)}
+                    </Text>
+                    <Text style={styles.busyLabel}>Trainer bận</Text>
+                  </View>
+                ))}
+
+              <View style={styles.calendarDivider} />
+
+              <Text style={styles.cardSectionLabel}>Tự chọn khung giờ tập</Text>
+
+              <Text style={styles.timeInputLabel}>Giờ bắt đầu</Text>
+              <TouchableOpacity  style={styles.timeInput} onPress={() => setShowStartPicker(true)} >
+                <Ionicons name="time-outline" size={20} color={COLORS.primary} />
+                <Text style={styles.timeInputText}>
+                  {gioBatDau.getHours().toString().padStart(2, '0')}:
+                  {gioBatDau.getMinutes().toString().padStart(2, '0')}
+                </Text>
+                <Ionicons name="chevron-down" size={18} color={COLORS.textMuted} />
+              </TouchableOpacity>
+
+              {showStartPicker && (
+                <DateTimePicker value={gioBatDau} mode="time" is24Hour
+                  onChange={(event, date) => {
+                    setShowStartPicker(false);
+                    if (date) setGioBatDau(date);
+                  }}
+                />
+              )}
+
+              <Text style={styles.timeInputLabel}>Giờ kết thúc</Text>
+              <TouchableOpacity style={styles.timeInput} onPress={() => setShowEndPicker(true)} >
+                <Ionicons name="time-outline" size={20} color={COLORS.primary} />
+                <Text style={styles.timeInputText}>
+                  {gioKetThuc.getHours().toString().padStart(2, '0')}:
+                  {gioKetThuc.getMinutes().toString().padStart(2, '0')}
+                </Text>
+                <Ionicons name="chevron-down" size={18} color={COLORS.textMuted} />
+              </TouchableOpacity>
+
+              {showEndPicker && (
+                <DateTimePicker value={gioKetThuc} mode="time"  is24Hour onChange={(event, date) => { setShowEndPicker(false); if (date) setGioKetThuc(date); }}/>
+              )}
+            </View>
           </View>
         )}
 
         {/* NÚT LƯU VÀ CẬP NHẬT LỊCH */}
-        <TouchableOpacity style={styles.saveBtn} onPress={handleSaveSchedule} activeOpacity={0.85}>
+        <TouchableOpacity style={styles.saveBtn} activeOpacity={0.85} onPress={handleDoiLichPT}>
           <LinearGradient colors={[COLORS.primary, COLORS.primaryDark]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.saveBtnGradient}>
             <Ionicons name="checkmark-done" size={20} color="#FFFFFF" />
             <Text style={styles.saveBtnText}>LƯU VÀ CẬP NHẬT LỊCH TẬP</Text>
@@ -379,7 +452,7 @@ const ChangeWorkoutScheduleScreen = ({ navigation }: any) => {
   );
 };
 
-export default ChangeWorkoutScheduleScreen;
+
 
 const styles = StyleSheet.create({
   container: {
@@ -553,35 +626,6 @@ const styles = StyleSheet.create({
     color: COLORS.textMuted,
   },
 
-  // SUB-MODE SEGMENT
-  subModeWrap: {
-    flexDirection: 'row',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    padding: 4,
-    marginBottom: 16,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  subModeBtn: {
-    flex: 1,
-    height: 40,
-    borderRadius: 999,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  subModeBtnActive: {
-    backgroundColor: COLORS.surfaceTeal,
-  },
-  subModeText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: COLORS.textMuted,
-  },
-  subModeTextActive: {
-    color: COLORS.primary,
-  },
-
   // CUSTOM CARD
   customCard: {
     backgroundColor: '#FFFFFF',
@@ -596,200 +640,6 @@ const styles = StyleSheet.create({
     color: COLORS.textPrimary,
     marginBottom: 12,
   },
-  daysGrid: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 20,
-  },
-  dayCircleBtn: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: '#F1F5F9',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  dayCircleBtnSelected: {
-    backgroundColor: COLORS.primary,
-  },
-  dayCircleLabel: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: COLORS.textSecondary,
-  },
-  dayCircleLabelSelected: {
-    color: '#FFFFFF',
-  },
-  timeSlotList: {
-    gap: 8,
-  },
-  timeSlotRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    borderRadius: 14,
-    backgroundColor: '#F8FAFC',
-    gap: 10,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  timeSlotRowSelected: {
-    backgroundColor: COLORS.surfaceTeal,
-    borderColor: COLORS.primary,
-  },
-  timeSlotText: {
-    fontSize: 13,
-    color: COLORS.textSecondary,
-    fontWeight: '600',
-  },
-  timeSlotTextSelected: {
-    color: COLORS.primary,
-    fontWeight: '700',
-  },
-
-  // START DAY
-  startDayRow: {
-    flexDirection: 'row',
-    gap: 10,
-    marginBottom: 16,
-  },
-  startDayPill: {
-    flex: 1,
-    height: 38,
-    borderRadius: 999,
-    backgroundColor: '#F1F5F9',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  startDayPillActive: {
-    backgroundColor: COLORS.surfaceTeal,
-    borderColor: COLORS.primary,
-  },
-  startDayText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: COLORS.textSecondary,
-  },
-  startDayTextActive: {
-    color: COLORS.primary,
-  },
-
-  // COUNTER STEPPER
-  counterRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: 12,
-    borderTopWidth: 1,
-    borderTopColor: COLORS.borderLight,
-  },
-  counterInfo: {
-    flex: 1,
-  },
-  counterLabel: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: COLORS.textPrimary,
-  },
-  counterSub: {
-    fontSize: 11.5,
-    color: COLORS.textMuted,
-    marginTop: 2,
-  },
-  stepperWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#F1F5F9',
-    borderRadius: 14,
-    padding: 4,
-    gap: 10,
-  },
-  stepBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 10,
-    backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-    elevation: 1,
-  },
-  stepValue: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: COLORS.primary,
-    minWidth: 46,
-    textAlign: 'center',
-  },
-
-  // PREVIEW GRID
-  previewGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginBottom: 24,
-  },
-  previewItemCard: {
-    width: '31.5%',
-    borderRadius: 16,
-    padding: 10,
-    alignItems: 'center',
-    borderWidth: 1,
-  },
-  workoutCard: {
-    backgroundColor: '#FFFFFF',
-    borderColor: '#A7F3D0',
-  },
-  restCard: {
-    backgroundColor: '#FEF3C7',
-    borderColor: '#FDE68A',
-  },
-  previewItemTop: {
-    alignItems: 'center',
-    marginBottom: 6,
-  },
-  previewDayText: {
-    fontSize: 13,
-    fontWeight: '800',
-  },
-  workoutText: {
-    color: COLORS.primary,
-  },
-  restText: {
-    color: '#D97706',
-  },
-  previewDateText: {
-    fontSize: 11,
-    color: COLORS.textMuted,
-    marginTop: 1,
-  },
-  previewBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 8,
-    gap: 3,
-  },
-  workoutBadge: {
-    backgroundColor: COLORS.surfaceTeal,
-  },
-  restBadge: {
-    backgroundColor: '#FDE68A',
-  },
-  previewBadgeText: {
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  workoutBadgeText: {
-    color: COLORS.primary,
-  },
-  restBadgeText: {
-    color: '#92400E',
-  },
-
   // SAVE BUTTON
   saveBtn: {
     borderRadius: 999,
@@ -809,5 +659,112 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
     color: '#FFFFFF',
   },
-});
+  changeScheduleBtn: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.surfaceTeal,
+    borderRadius: 10,
+    paddingHorizontal: 8,
+    paddingVertical: 9,
+    marginLeft: 6,
+    gap: 3,
+  },
 
+  changeScheduleBtnText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: COLORS.primary,
+  },
+  calendarLegend: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+    marginTop: 12,
+    marginBottom: 16,
+  },
+
+  legendItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+
+  legendDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
+
+  legendText: {
+    fontSize: 11,
+    color: COLORS.textSecondary,
+  },
+
+  calendarDivider: {
+    height: 1,
+    backgroundColor: COLORS.borderLight,
+    marginBottom: 16,
+  },
+  busyTimeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 13,
+    borderRadius: 12,
+    backgroundColor: '#FEE2E2',
+    borderWidth: 1,
+    borderColor: '#FECACA',
+    marginBottom: 8,
+    gap: 10,
+  },
+
+  busyTimeText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#DC2626',
+  },
+
+  busyLabel: {
+    marginLeft: 'auto',
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#DC2626',
+  },
+
+  noBusyText: {
+    fontSize: 13,
+    color: '#16A34A',
+    backgroundColor: '#DCFCE7',
+    padding: 12,
+    borderRadius: 12,
+    marginBottom: 12,
+  },
+
+  timeInputLabel: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: COLORS.textSecondary,
+    marginBottom: 7,
+    marginTop: 8,
+  },
+
+  timeInput: {
+    height: 48,
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginBottom: 10,
+    backgroundColor: '#F8FAFC',
+  },
+
+  timeInputText: {
+    flex: 1,
+    fontSize: 15,
+    fontWeight: '700',
+    color: COLORS.primary,
+  },
+});
+export default ChangeWorkoutScheduleScreen;

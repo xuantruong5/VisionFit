@@ -1,0 +1,1022 @@
+[
+ {
+  "video": "holdout/a.mp4",
+  "exercise": "squat",
+  "engine": "mediapipe",
+  "export_sec": 12.1,
+  "offline": [
+   5,
+   2,
+   3,
+   0
+  ],
+  "live_auto": [
+   5,
+   2,
+   3,
+   0
+  ],
+  "auto_exercise": "squat",
+  "ai_form_mean_pct": 32.6,
+  "live": [
+   5,
+   2,
+   3,
+   0
+  ],
+  "live_after_loop": [
+   5,
+   2,
+   3,
+   0
+  ],
+  "match": true,
+  "auto_match": true
+ },
+ {
+  "video": "push_up/dung/push_up_dung_chuan.mp4",
+  "exercise": "push_up",
+  "engine": "mediapipe",
+  "export_sec": 15.9,
+  "offline": [
+   3,
+   2,
+   1,
+   0
+  ],
+  "live_auto": [
+   3,
+   2,
+   1,
+   0
+  ],
+  "auto_exercise": "push_up",
+  "ai_form_mean_pct": 69.5,
+  "live": [
+   3,
+   2,
+   1,
+   0
+  ],
+  "live_after_loop": [
+   3,
+   2,
+   1,
+   0
+  ],
+  "match": true,
+  "auto_match": true
+ },
+ {
+  "video": "push_up/dung/pushup_dung_nu_chuan_10reps.mp4",
+  "exercise": "push_up",
+  "engine": "mediapipe",
+  "export_sec": 21.7,
+  "offline": [
+   10,
+   9,
+   1,
+   0
+  ],
+  "live_auto": [
+   10,
+   9,
+   1,
+   0
+  ],
+  "auto_exercise": "push_up",
+  "ai_form_mean_pct": 88.7,
+  "live": [
+   10,
+   9,
+   1,
+   0
+  ],
+  "live_after_loop": [
+   10,
+   9,
+   1,
+   0
+  ],
+  "match": true,
+  "auto_match": true
+ },
+ {
+  "video": "push_up/dung/pushup_dung_nu_met4_chuan.mp4",
+  "exercise": "push_up",
+  "engine": "mediapipe",
+  "export_sec": 12.7,
+  "offline": [
+   8,
+   2,
+   6,
+   0
+  ],
+  "live_auto": [
+   8,
+   2,
+   6,
+   0
+  ],
+  "auto_exercise": "push_up",
+  "ai_form_mean_pct": 24.2,
+  "live": [
+   8,
+   2,
+   6,
+   0
+  ],
+  "live_after_loop": [
+   8,
+   2,
+   6,
+   0
+  ],
+  "match": true,
+  "auto_match": true
+ },
+ {
+  "video": "push_up/dung/pushup_nam_dung_chuan_1.mp4",
+  "exercise": "push_up",
+  "engine": "mediapipe",
+  "export_sec": 3.4,
+  "offline": [
+   2,
+   2,
+   0,
+   0
+  ],
+  "live_auto": [
+   2,
+   2,
+   0,
+   0
+  ],
+  "auto_exercise": "push_up",
+  "ai_form_mean_pct": 98.3,
+  "live": [
+   2,
+   2,
+   0,
+   0
+  ],
+  "live_after_loop": [
+   2,
+   2,
+   0,
+   0
+  ],
+  "match": true,
+  "auto_match": true
+ },
+ {
+  "video": "push_up/dung/pushup_nam_dung_chuan_2.mp4",
+  "exercise": "push_up",
+  "engine": "mediapipe",
+  "export_sec": 7.6,
+  "offline": [
+   2,
+   1,
+   1,
+   0
+  ],
+  "live_auto": [
+   2,
+   1,
+   1,
+   0
+  ],
+  "auto_exercise": "push_up",
+  "ai_form_mean_pct": 33.4,
+  "live": [
+   2,
+   1,
+   1,
+   0
+  ],
+  "live_after_loop": [
+   2,
+   1,
+   1,
+   0
+  ],
+  "match": true,
+  "auto_match": true
+ },
+ {
+  "video": "push_up/dung/pushup_nam_dung_chuan_3.mp4",
+  "exercise": "push_up",
+  "engine": "mediapipe",
+  "export_sec": 3.8,
+  "offline": [
+   1,
+   1,
+   0,
+   0
+  ],
+  "live_auto": [
+   1,
+   1,
+   0,
+   0
+  ],
+  "auto_exercise": "push_up",
+  "ai_form_mean_pct": 96.2,
+  "live": [
+   1,
+   1,
+   0,
+   0
+  ],
+  "live_after_loop": [
+   1,
+   1,
+   0,
+   0
+  ],
+  "match": true,
+  "auto_match": true
+ },
+ {
+  "video": "push_up/dung/pushup_nu_dung_chuan.mp4",
+  "exercise": "push_up",
+  "engine": "mediapipe",
+  "export_sec": 6.7,
+  "offline": [
+   5,
+   4,
+   1,
+   0
+  ],
+  "live_auto": [
+   5,
+   4,
+   1,
+   0
+  ],
+  "auto_exercise": "push_up",
+  "ai_form_mean_pct": 58.8,
+  "live": [
+   5,
+   4,
+   1,
+   0
+  ],
+  "live_after_loop": [
+   5,
+   4,
+   1,
+   0
+  ],
+  "match": true,
+  "auto_match": true
+ },
+ {
+  "video": "push_up/hít đất sai 2.mp4",
+  "exercise": "push_up",
+  "engine": "mediapipe",
+  "export_sec": 6.9,
+  "offline": [
+   5,
+   0,
+   5,
+   0
+  ],
+  "live_auto": [
+   5,
+   0,
+   5,
+   0
+  ],
+  "auto_exercise": "push_up",
+  "ai_form_mean_pct": 0.0,
+  "live": [
+   5,
+   0,
+   5,
+   0
+  ],
+  "live_after_loop": [
+   5,
+   0,
+   5,
+   0
+  ],
+  "match": true,
+  "auto_match": true
+ },
+ {
+  "video": "push_up/hít đất sai.mp4",
+  "exercise": "push_up",
+  "engine": "mediapipe",
+  "export_sec": 2.5,
+  "offline": [
+   2,
+   0,
+   2,
+   0
+  ],
+  "live_auto": [
+   2,
+   0,
+   2,
+   0
+  ],
+  "auto_exercise": "push_up",
+  "ai_form_mean_pct": 0.1,
+  "live": [
+   2,
+   0,
+   2,
+   0
+  ],
+  "live_after_loop": [
+   2,
+   0,
+   2,
+   0
+  ],
+  "match": true,
+  "auto_match": true
+ },
+ {
+  "video": "push_up/sai/pushup_sai_ha_nong.mp4",
+  "exercise": "push_up",
+  "engine": "mediapipe",
+  "export_sec": 11.0,
+  "offline": [
+   2,
+   0,
+   2,
+   0
+  ],
+  "live_auto": [
+   2,
+   0,
+   2,
+   0
+  ],
+  "auto_exercise": "push_up",
+  "ai_form_mean_pct": 0.8,
+  "live": [
+   2,
+   0,
+   2,
+   0
+  ],
+  "live_after_loop": [
+   2,
+   0,
+   2,
+   0
+  ],
+  "match": true,
+  "auto_match": true
+ },
+ {
+  "video": "push_up/sai/pushup_sai_nho_mong.mp4",
+  "exercise": "push_up",
+  "engine": "mediapipe",
+  "export_sec": 13.8,
+  "offline": [
+   2,
+   0,
+   2,
+   0
+  ],
+  "live_auto": [
+   2,
+   0,
+   2,
+   0
+  ],
+  "auto_exercise": "push_up",
+  "ai_form_mean_pct": 0.1,
+  "live": [
+   2,
+   0,
+   2,
+   0
+  ],
+  "live_after_loop": [
+   2,
+   0,
+   2,
+   0
+  ],
+  "match": true,
+  "auto_match": true
+ },
+ {
+  "video": "push_up/sai/pushup_sai_nho_mong_huongdan.mp4",
+  "exercise": "push_up",
+  "engine": "mediapipe",
+  "export_sec": 8.4,
+  "offline": [
+   2,
+   0,
+   2,
+   0
+  ],
+  "live_auto": [
+   2,
+   0,
+   2,
+   0
+  ],
+  "auto_exercise": "push_up",
+  "ai_form_mean_pct": 0.1,
+  "live": [
+   2,
+   0,
+   2,
+   0
+  ],
+  "live_after_loop": [
+   2,
+   0,
+   2,
+   0
+  ],
+  "match": true,
+  "auto_match": true
+ },
+ {
+  "video": "push_up/sai/pushup_sai_vong_lung_preview.mp4",
+  "exercise": "push_up",
+  "engine": "mediapipe",
+  "export_sec": 17.4,
+  "offline": [
+   11,
+   0,
+   11,
+   0
+  ],
+  "live_auto": [
+   11,
+   0,
+   11,
+   0
+  ],
+  "auto_exercise": "push_up",
+  "ai_form_mean_pct": 0.1,
+  "live": [
+   11,
+   0,
+   11,
+   0
+  ],
+  "live_after_loop": [
+   11,
+   0,
+   11,
+   0
+  ],
+  "match": true,
+  "auto_match": true
+ },
+ {
+  "video": "push_up/sai/pushup_sai_vong_lung_user_2.mp4",
+  "exercise": "push_up",
+  "engine": "mediapipe",
+  "export_sec": 20.3,
+  "offline": [
+   10,
+   10,
+   0,
+   0
+  ],
+  "live_auto": [
+   10,
+   10,
+   0,
+   0
+  ],
+  "auto_exercise": "push_up",
+  "ai_form_mean_pct": 99.6,
+  "live": [
+   10,
+   10,
+   0,
+   0
+  ],
+  "live_after_loop": [
+   10,
+   10,
+   0,
+   0
+  ],
+  "match": true,
+  "auto_match": true
+ },
+ {
+  "video": "squat/6868320-hd_1080_1920_25fps.mp4",
+  "exercise": "squat",
+  "engine": "mediapipe",
+  "export_sec": 11.0,
+  "offline": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "live_auto": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "auto_exercise": "squat",
+  "ai_form_mean_pct": null,
+  "live": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "live_after_loop": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "match": true,
+  "auto_match": true
+ },
+ {
+  "video": "squat/8402111-hd_1080_1920_30fps.mp4",
+  "exercise": "squat",
+  "engine": "mediapipe",
+  "export_sec": 16.2,
+  "offline": [
+   3,
+   3,
+   0,
+   0
+  ],
+  "live_auto": [
+   3,
+   3,
+   0,
+   0
+  ],
+  "auto_exercise": "squat",
+  "ai_form_mean_pct": 100.0,
+  "live": [
+   3,
+   3,
+   0,
+   0
+  ],
+  "live_after_loop": [
+   3,
+   3,
+   0,
+   0
+  ],
+  "match": true,
+  "auto_match": true
+ },
+ {
+  "video": "squat/dung/person10_squat.mp4",
+  "exercise": "squat",
+  "engine": "mediapipe",
+  "export_sec": 34.8,
+  "offline": [
+   5,
+   5,
+   0,
+   0
+  ],
+  "live_auto": [
+   5,
+   5,
+   0,
+   0
+  ],
+  "auto_exercise": "squat",
+  "ai_form_mean_pct": 99.9,
+  "live": [
+   5,
+   5,
+   0,
+   0
+  ],
+  "live_after_loop": [
+   5,
+   5,
+   0,
+   0
+  ],
+  "match": true,
+  "auto_match": true
+ },
+ {
+  "video": "squat/dung/person11_squat.mp4",
+  "exercise": "squat",
+  "engine": "mediapipe",
+  "export_sec": 10.8,
+  "offline": [
+   3,
+   3,
+   0,
+   0
+  ],
+  "live_auto": [
+   3,
+   3,
+   0,
+   0
+  ],
+  "auto_exercise": "squat",
+  "ai_form_mean_pct": 100.0,
+  "live": [
+   3,
+   3,
+   0,
+   0
+  ],
+  "live_after_loop": [
+   3,
+   3,
+   0,
+   0
+  ],
+  "match": true,
+  "auto_match": true
+ },
+ {
+  "video": "squat/dung/person12_squat.mp4",
+  "exercise": "squat",
+  "engine": "mediapipe",
+  "export_sec": 21.5,
+  "offline": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "live_auto": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "auto_exercise": "squat",
+  "ai_form_mean_pct": null,
+  "live": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "live_after_loop": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "match": true,
+  "auto_match": true
+ },
+ {
+  "video": "squat/dung/person15_squat.mp4",
+  "exercise": "squat",
+  "engine": "mediapipe",
+  "export_sec": 27.7,
+  "offline": [
+   5,
+   4,
+   1,
+   0
+  ],
+  "live_auto": [
+   5,
+   4,
+   1,
+   0
+  ],
+  "auto_exercise": "squat",
+  "ai_form_mean_pct": 80.0,
+  "live": [
+   5,
+   4,
+   1,
+   0
+  ],
+  "live_after_loop": [
+   5,
+   4,
+   1,
+   0
+  ],
+  "match": true,
+  "auto_match": true
+ },
+ {
+  "video": "squat/dung/squat_dung_nu_chuan_1.mp4",
+  "exercise": "squat",
+  "engine": "mediapipe",
+  "export_sec": 23.6,
+  "offline": [
+   6,
+   6,
+   0,
+   0
+  ],
+  "live_auto": [
+   6,
+   6,
+   0,
+   0
+  ],
+  "auto_exercise": "squat",
+  "ai_form_mean_pct": 99.7,
+  "live": [
+   6,
+   6,
+   0,
+   0
+  ],
+  "live_after_loop": [
+   6,
+   6,
+   0,
+   0
+  ],
+  "match": true,
+  "auto_match": true
+ },
+ {
+  "video": "squat/dung/squat_dung_nu_chuan_2.mp4",
+  "exercise": "squat",
+  "engine": "mediapipe",
+  "export_sec": 12.2,
+  "offline": [
+   3,
+   1,
+   2,
+   0
+  ],
+  "live_auto": [
+   3,
+   1,
+   2,
+   0
+  ],
+  "auto_exercise": "squat",
+  "ai_form_mean_pct": 32.7,
+  "live": [
+   3,
+   1,
+   2,
+   0
+  ],
+  "live_after_loop": [
+   3,
+   1,
+   2,
+   0
+  ],
+  "match": true,
+  "auto_match": true
+ },
+ {
+  "video": "squat/dung/squatnuw.mp4",
+  "exercise": "squat",
+  "engine": "mediapipe",
+  "export_sec": 7.2,
+  "offline": [
+   3,
+   3,
+   0,
+   0
+  ],
+  "live_auto": [
+   3,
+   3,
+   0,
+   0
+  ],
+  "auto_exercise": "squat",
+  "ai_form_mean_pct": 100.0,
+  "live": [
+   3,
+   3,
+   0,
+   0
+  ],
+  "live_after_loop": [
+   3,
+   3,
+   0,
+   0
+  ],
+  "match": true,
+  "auto_match": true
+ },
+ {
+  "video": "squat/dung/suqtanam.mp4",
+  "exercise": "squat",
+  "engine": "mediapipe",
+  "export_sec": 4.0,
+  "offline": [
+   2,
+   2,
+   0,
+   0
+  ],
+  "live_auto": [
+   2,
+   2,
+   0,
+   0
+  ],
+  "auto_exercise": "squat",
+  "ai_form_mean_pct": 100.0,
+  "live": [
+   2,
+   2,
+   0,
+   0
+  ],
+  "live_after_loop": [
+   2,
+   2,
+   0,
+   0
+  ],
+  "match": true,
+  "auto_match": true
+ },
+ {
+  "video": "squat/sai/person13_squat.mp4",
+  "exercise": "squat",
+  "engine": "mediapipe",
+  "export_sec": 6.0,
+  "offline": [
+   2,
+   2,
+   0,
+   0
+  ],
+  "live_auto": [
+   2,
+   2,
+   0,
+   0
+  ],
+  "auto_exercise": "squat",
+  "ai_form_mean_pct": 99.2,
+  "live": [
+   2,
+   2,
+   0,
+   0
+  ],
+  "live_after_loop": [
+   2,
+   2,
+   0,
+   0
+  ],
+  "match": true,
+  "auto_match": true
+ },
+ {
+  "video": "squat/sai/person14_squat.mp4",
+  "exercise": "squat",
+  "engine": "mediapipe",
+  "export_sec": 6.5,
+  "offline": [
+   4,
+   2,
+   2,
+   0
+  ],
+  "live_auto": [
+   4,
+   2,
+   2,
+   0
+  ],
+  "auto_exercise": "squat",
+  "ai_form_mean_pct": 97.2,
+  "live": [
+   4,
+   2,
+   2,
+   0
+  ],
+  "live_after_loop": [
+   4,
+   2,
+   2,
+   0
+  ],
+  "match": true,
+  "auto_match": true
+ },
+ {
+  "video": "squat/sai/squat_sai.mp4",
+  "exercise": "squat",
+  "engine": "mediapipe",
+  "export_sec": 23.9,
+  "offline": [
+   4,
+   2,
+   2,
+   0
+  ],
+  "live_auto": [
+   4,
+   2,
+   2,
+   0
+  ],
+  "auto_exercise": "squat",
+  "ai_form_mean_pct": 50.0,
+  "live": [
+   4,
+   2,
+   2,
+   0
+  ],
+  "live_after_loop": [
+   4,
+   2,
+   2,
+   0
+  ],
+  "match": true,
+  "auto_match": true
+ },
+ {
+  "video": "squat/sai/squat_sai_ha_nong.mp4",
+  "exercise": "squat",
+  "engine": "mediapipe",
+  "export_sec": 14.6,
+  "offline": [
+   7,
+   7,
+   0,
+   0
+  ],
+  "live_auto": [
+   7,
+   7,
+   0,
+   0
+  ],
+  "auto_exercise": "squat",
+  "ai_form_mean_pct": 100.0,
+  "live": [
+   7,
+   7,
+   0,
+   0
+  ],
+  "live_after_loop": [
+   7,
+   7,
+   0,
+   0
+  ],
+  "match": true,
+  "auto_match": true
+ },
+ {
+  "video": "squat/sai/squatsai.mp4",
+  "exercise": "squat",
+  "engine": "mediapipe",
+  "export_sec": 4.8,
+  "offline": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "live_auto": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "auto_exercise": "squat",
+  "ai_form_mean_pct": null,
+  "live": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "live_after_loop": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "match": true,
+  "auto_match": true
+ }
+]

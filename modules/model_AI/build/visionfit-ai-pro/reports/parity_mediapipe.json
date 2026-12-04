@@ -1,0 +1,206 @@
+[
+ {
+  "video": "squat/dung/person10_squat.mp4",
+  "exercise": "squat",
+  "engine": "mediapipe",
+  "export_sec": 22.3,
+  "offline": [
+   5,
+   5,
+   0,
+   0
+  ],
+  "live_auto": [
+   5,
+   5,
+   0,
+   0
+  ],
+  "auto_exercise": "squat",
+  "ai_form_mean_pct": 99.9,
+  "live": [
+   5,
+   5,
+   0,
+   0
+  ],
+  "live_after_loop": [
+   5,
+   5,
+   0,
+   0
+  ],
+  "match": true,
+  "auto_match": true
+ },
+ {
+  "video": "squat/dung/squat_dung_nu_chuan_2.mp4",
+  "exercise": "squat",
+  "engine": "mediapipe",
+  "export_sec": 7.0,
+  "offline": [
+   3,
+   1,
+   2,
+   0
+  ],
+  "live_auto": [
+   3,
+   1,
+   2,
+   0
+  ],
+  "auto_exercise": "squat",
+  "ai_form_mean_pct": 32.7,
+  "live": [
+   3,
+   1,
+   2,
+   0
+  ],
+  "live_after_loop": [
+   3,
+   1,
+   2,
+   0
+  ],
+  "match": true,
+  "auto_match": true
+ },
+ {
+  "video": "squat/dung/squat_dung_nu_45do_chuan.mp4",
+  "exercise": "squat",
+  "engine": "mediapipe",
+  "export_sec": 9.6,
+  "offline": [
+   3,
+   3,
+   0,
+   0
+  ],
+  "live_auto": [
+   3,
+   3,
+   0,
+   0
+  ],
+  "auto_exercise": "squat",
+  "ai_form_mean_pct": 100.0,
+  "live": [
+   3,
+   3,
+   0,
+   0
+  ],
+  "live_after_loop": [
+   3,
+   3,
+   0,
+   0
+  ],
+  "match": true,
+  "auto_match": true
+ },
+ {
+  "video": "squat/sai/squat_sai_ha_nong_doc_1080p.mp4",
+  "exercise": "squat",
+  "engine": "mediapipe",
+  "export_sec": 6.8,
+  "offline": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "live_auto": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "auto_exercise": "squat",
+  "ai_form_mean_pct": null,
+  "live": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "live_after_loop": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "match": true,
+  "auto_match": true
+ },
+ {
+  "video": "push_up/dung/pushup_dung_nu_chuan_10reps.mp4",
+  "exercise": "push_up",
+  "engine": "mediapipe",
+  "export_sec": 15.0,
+  "offline": [
+   10,
+   9,
+   1,
+   0
+  ],
+  "live_auto": [
+   10,
+   9,
+   1,
+   0
+  ],
+  "auto_exercise": "push_up",
+  "ai_form_mean_pct": 88.7,
+  "live": [
+   10,
+   9,
+   1,
+   0
+  ],
+  "live_after_loop": [
+   10,
+   9,
+   1,
+   0
+  ],
+  "match": true,
+  "auto_match": true
+ },
+ {
+  "video": "holdout/a.mp4",
+  "exercise": "squat",
+  "engine": "mediapipe",
+  "export_sec": 8.9,
+  "offline": [
+   5,
+   2,
+   3,
+   0
+  ],
+  "live_auto": [
+   5,
+   2,
+   3,
+   0
+  ],
+  "auto_exercise": "squat",
+  "ai_form_mean_pct": 32.6,
+  "live": [
+   5,
+   2,
+   3,
+   0
+  ],
+  "live_after_loop": [
+   5,
+   2,
+   3,
+   0
+  ],
+  "match": true,
+  "auto_match": true
+ }
+]

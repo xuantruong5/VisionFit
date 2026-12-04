@@ -14,7 +14,7 @@
                 </select>
 
                 <button class="btn-export" @click="exportReport">
-                    ↓ Xuất báo cáo
+                    <i class="bi bi-download"></i> Xuất báo cáo
                 </button>
             </div>
         </div>
@@ -23,19 +23,19 @@
             <div class="mini-card">
                 <span>Doanh thu hôm nay</span>
                 <strong>{{ formatShortMoney(todayRevenue) }}</strong>
-                <small class="up">↑ 8.4% so với hôm qua</small>
+                <small class="up">Cập nhật trực tiếp</small>
             </div>
 
             <div class="mini-card">
                 <span>Doanh thu tháng này</span>
                 <strong>{{ formatShortMoney(monthRevenue) }}</strong>
-                <small class="up">↑ 12.7% so với tháng trước</small>
+                <small class="up">{{ monthSummary.month_label }}</small>
             </div>
 
             <div class="mini-card">
                 <span>Giao dịch thành công</span>
                 <strong>{{ successTransactions }}</strong>
-                <small>Chỉ tính Payment SUCCESS</small>
+                <small>Trong {{ period }} ngày gần đây</small>
             </div>
 
             <div class="mini-card">
@@ -89,9 +89,9 @@
                 </div>
 
                 <div class="donut-wrap">
-                    <div class="donut">
+                    <div class="donut" :style="donutStyle">
                         <div class="donut-center">
-                            <strong>87%</strong>
+                            <strong>{{ paymentMethods.bank_pct }}%</strong>
                             <span>Chuyển khoản</span>
                         </div>
                     </div>
@@ -101,13 +101,13 @@
                     <div>
                         <span class="legend-dot bank"></span>
                         <span>Chuyển khoản</span>
-                        <strong>87%</strong>
+                        <strong>{{ paymentMethods.bank_pct }}%</strong>
                     </div>
 
                     <div>
                         <span class="legend-dot cash"></span>
                         <span>Tiền mặt</span>
-                        <strong>13%</strong>
+                        <strong>{{ paymentMethods.cash_pct }}%</strong>
                     </div>
                 </div>
             </div>
@@ -165,11 +165,11 @@
 
                 <div class="money-status">
                     <div class="money-row">
-                        <div class="money-icon success">✓</div>
+                        <div class="money-icon success"><i class="bi bi-check-lg"></i></div>
 
                         <div>
                             <span>Đã nhận</span>
-                            <strong>86.350.000đ</strong>
+                            <strong>{{ formatMoney(moneyStatus.paid) }}đ</strong>
                         </div>
                     </div>
 
@@ -178,16 +178,16 @@
 
                         <div>
                             <span>Đang xử lý</span>
-                            <strong>4.200.000đ</strong>
+                            <strong>{{ formatMoney(moneyStatus.pending) }}đ</strong>
                         </div>
                     </div>
 
                     <div class="money-row">
-                        <div class="money-icon refund">↩</div>
+                        <div class="money-icon refund"><i class="bi bi-arrow-return-left"></i></div>
 
                         <div>
                             <span>Đã hoàn tiền</span>
-                            <strong>2.350.000đ</strong>
+                            <strong>{{ formatMoney(moneyStatus.refunded) }}đ</strong>
                         </div>
                     </div>
 
@@ -196,7 +196,7 @@
 
                         <div>
                             <span>Thất bại</span>
-                            <strong>1.700.000đ</strong>
+                            <strong>{{ formatMoney(moneyStatus.failed) }}đ</strong>
                         </div>
                     </div>
                 </div>
@@ -241,7 +241,7 @@
 
                     <tbody>
                         <tr
-                            v-for="item in filteredTransactions"
+                            v-for="item in paginatedTransactions"
                             :key="item.id"
                         >
                             <td>
@@ -307,6 +307,23 @@
                     </tbody>
                 </table>
             </div>
+
+            <div v-if="totalPages > 1" class="pagination-bar">
+                <span class="pagination-info">
+                    Hiển thị {{ pageStart }}–{{ pageEnd }} / {{ filteredTransactions.length }} giao dịch
+                </span>
+                <div class="pagination-controls">
+                    <button class="page-btn" :disabled="currentPage <= 1" @click="currentPage--"><i class="bi bi-chevron-left"></i> Trước</button>
+                    <button
+                        v-for="p in totalPages"
+                        :key="p"
+                        class="page-btn"
+                        :class="{ active: p === currentPage }"
+                        @click="currentPage = p"
+                    >{{ p }}</button>
+                    <button class="page-btn" :disabled="currentPage >= totalPages" @click="currentPage++">Sau <i class="bi bi-chevron-right"></i></button>
+                </div>
+            </div>
         </div>
 
         <div class="bottom-grid">
@@ -323,7 +340,7 @@
                         <span>Gym + AI</span>
 
                         <div>
-                            <strong>52%</strong>
+                            <strong>{{ typePercent.gym_ai }}%</strong>
                             <small>doanh thu</small>
                         </div>
                     </div>
@@ -332,7 +349,7 @@
                         <span>Personal Trainer</span>
 
                         <div>
-                            <strong>36%</strong>
+                            <strong>{{ typePercent.pt }}%</strong>
                             <small>doanh thu</small>
                         </div>
                     </div>
@@ -341,7 +358,7 @@
                         <span>Gym cơ bản</span>
 
                         <div>
-                            <strong>12%</strong>
+                            <strong>{{ typePercent.gym }}%</strong>
                             <small>doanh thu</small>
                         </div>
                     </div>
@@ -352,29 +369,29 @@
                 <div class="card-header">
                     <div>
                         <h3>Tóm tắt tháng</h3>
-                        <p>Tháng 09/2026</p>
+                        <p>{{ monthSummary.month_label }}</p>
                     </div>
                 </div>
 
                 <div class="summary-list">
                     <div>
                         <span>Gói đã bán</span>
-                        <strong>78</strong>
+                        <strong>{{ monthSummary.sold_packages }}</strong>
                     </div>
 
                     <div>
                         <span>Khách hàng thanh toán</span>
-                        <strong>64</strong>
+                        <strong>{{ monthSummary.paying_customers }}</strong>
                     </div>
 
                     <div>
                         <span>Doanh thu</span>
-                        <strong>86.35M</strong>
+                        <strong>{{ formatShortMoney(monthSummary.month_revenue) }}</strong>
                     </div>
 
                     <div>
                         <span>Hoàn tiền</span>
-                        <strong>2.35M</strong>
+                        <strong>{{ formatShortMoney(monthSummary.refunded_amount) }}</strong>
                     </div>
                 </div>
             </div>
@@ -383,6 +400,8 @@
 </template>
 
 <script>
+import baseRequestAdmin from "../../../core/baseRequestAdmin";
+
 export default {
     name: "AdminBaoCaoDoanhThu",
 
@@ -391,147 +410,62 @@ export default {
             period: '7',
             search: '',
             packageFilter: '',
+            currentPage: 1,
+            pageSize: 6,
 
-            revenueChart: [
-                {
-                    day: 'T2',
-                    value: 8.2,
-                    height: 52
-                },
-                {
-                    day: 'T3',
-                    value: 10.5,
-                    height: 66
-                },
-                {
-                    day: 'T4',
-                    value: 9.4,
-                    height: 59
-                },
-                {
-                    day: 'T5',
-                    value: 12.8,
-                    height: 80
-                },
-                {
-                    day: 'T6',
-                    value: 11.2,
-                    height: 70
-                },
-                {
-                    day: 'T7',
-                    value: 16,
-                    height: 100
-                },
-                {
-                    day: 'CN',
-                    value: 14.3,
-                    height: 89
-                }
-            ],
+            todayRevenue: 0,
+            monthRevenue: 0,
+            successTransactions: 0,
+            averageOrder: 0,
 
-            packageRevenue: [
-                {
-                    name: 'Gym + AI',
-                    icon: 'AI',
-                    sold: 38,
-                    revenue: 44900000,
-                    percent: 100
-                },
-                {
-                    name: 'Personal Trainer',
-                    icon: 'PT',
-                    sold: 17,
-                    revenue: 31100000,
-                    percent: 69
-                },
-                {
-                    name: 'Gym cơ bản',
-                    icon: 'G',
-                    sold: 23,
-                    revenue: 10350000,
-                    percent: 23
-                }
-            ],
+            paymentMethods: { bank_pct: 0, cash_pct: 0 },
+            typePercent: { gym_ai: 0, pt: 0, gym: 0 },
+            moneyStatus: { paid: 0, pending: 0, refunded: 0, failed: 0 },
+            monthSummary: {
+                month_label: '',
+                sold_packages: 0,
+                paying_customers: 0,
+                month_revenue: 0,
+                refunded_amount: 0
+            },
 
-            list_transaction: [
-                {
-                    id: 'PAY260902001',
-                    invoice_id: 'INV102845',
-                    gymmer_id: '00128',
-                    gymmer: 'Nguyễn Minh Anh',
-                    package_name: 'Gym + AI 3 tháng',
-                    package_type: 'GYM + AI',
-                    method: 'bank',
-                    amount: 2200000,
-                    date: '02/09/2026',
-                    time: '10:48',
-                    status: 'success'
-                },
-                {
-                    id: 'PAY260901014',
-                    invoice_id: 'INV102840',
-                    gymmer_id: '00127',
-                    gymmer: 'Phạm Gia Hân',
-                    package_name: 'Personal Trainer 12 buổi',
-                    package_type: 'PT',
-                    method: 'bank',
-                    amount: 3600000,
-                    date: '01/09/2026',
-                    time: '18:24',
-                    status: 'success'
-                },
-                {
-                    id: 'PAY260901010',
-                    invoice_id: 'INV102837',
-                    gymmer_id: '00116',
-                    gymmer: 'Đỗ Minh Thư',
-                    package_name: 'Gym Cơ bản 1 tháng',
-                    package_type: 'GYM',
-                    method: 'cash',
-                    amount: 500000,
-                    date: '01/09/2026',
-                    time: '15:15',
-                    status: 'success'
-                },
-                {
-                    id: 'PAY260831018',
-                    invoice_id: 'INV102827',
-                    gymmer_id: '00124',
-                    gymmer: 'Lê Minh Khang',
-                    package_name: 'Gym + AI 1 tháng',
-                    package_type: 'GYM + AI',
-                    method: 'bank',
-                    amount: 850000,
-                    date: '31/08/2026',
-                    time: '16:40',
-                    status: 'success'
-                },
-                {
-                    id: 'PAY260831014',
-                    invoice_id: 'INV102823',
-                    gymmer_id: '00120',
-                    gymmer: 'Nguyễn Gia Linh',
-                    package_name: 'Personal Trainer 12 buổi',
-                    package_type: 'PT',
-                    method: 'bank',
-                    amount: 3600000,
-                    date: '31/08/2026',
-                    time: '14:22',
-                    status: 'success'
-                }
-            ]
+            revenueChart: [],
+            packageRevenue: [],
+            list_transaction: []
         }
     },
 
+    mounted() {
+        this.loadReport();
+    },
+
+    watch: {
+        period() {
+            this.currentPage = 1;
+            this.loadReport();
+        },
+        search() { this.currentPage = 1; },
+        packageFilter() { this.currentPage = 1; }
+    },
+
     computed: {
+        donutStyle() {
+            const bank = Math.min(100, Math.max(0, Number(this.paymentMethods.bank_pct || 0)));
+            if (this.successTransactions === 0) {
+                return { background: 'conic-gradient(#e2f1f3 0% 100%)' };
+            }
+            return {
+                background: `conic-gradient(#0d7f8d 0% ${bank}%, #5dc4cd ${bank}% 100%)`
+            };
+        },
+
         filteredTransactions() {
             return this.list_transaction.filter((item) => {
                 const keyword = this.search.toLowerCase();
 
                 const matchSearch =
-                    item.gymmer.toLowerCase().includes(keyword) ||
-                    item.id.toLowerCase().includes(keyword);
+                    (item.gymmer || '').toLowerCase().includes(keyword) ||
+                    (item.id || '').toLowerCase().includes(keyword);
 
                 const matchPackage =
                     !this.packageFilter ||
@@ -545,26 +479,47 @@ export default {
             });
         },
 
-        todayRevenue() {
-            return 5800000;
+        totalPages() {
+            return Math.max(1, Math.ceil(this.filteredTransactions.length / this.pageSize));
         },
 
-        monthRevenue() {
-            return 86350000;
+        paginatedTransactions() {
+            const start = (this.currentPage - 1) * this.pageSize;
+            return this.filteredTransactions.slice(start, start + this.pageSize);
         },
 
-        successTransactions() {
-            return 64;
+        pageStart() {
+            return this.filteredTransactions.length === 0 ? 0 : (this.currentPage - 1) * this.pageSize + 1;
         },
 
-        averageOrder() {
-            return Math.round(
-                this.monthRevenue / this.successTransactions
-            );
+        pageEnd() {
+            return Math.min(this.currentPage * this.pageSize, this.filteredTransactions.length);
         }
     },
 
     methods: {
+        loadReport() {
+            baseRequestAdmin
+                .get('admin/bao-cao-doanh-thu?days=' + this.period)
+                .then((res) => {
+                    if (res.data?.status && res.data?.data) {
+                        const d = res.data.data;
+                        this.todayRevenue = Number(d.today_revenue || 0);
+                        this.monthRevenue = Number(d.month_revenue || 0);
+                        this.successTransactions = Number(d.success_transactions || 0);
+                        this.averageOrder = Number(d.average_order || 0);
+                        this.paymentMethods = d.payment_methods || this.paymentMethods;
+                        this.typePercent = d.type_percent || this.typePercent;
+                        this.moneyStatus = d.money_status || this.moneyStatus;
+                        this.monthSummary = d.month_summary || this.monthSummary;
+                        this.revenueChart = d.revenue_chart || [];
+                        this.packageRevenue = d.package_revenue || [];
+                        this.list_transaction = d.transactions || [];
+                    }
+                })
+                .catch((err) => console.log('Lỗi tải báo cáo doanh thu:', err));
+        },
+
         getInitial(name) {
             if (!name) {
                 return '';
@@ -597,7 +552,22 @@ export default {
         },
 
         exportReport() {
-            alert('Demo: Xuất báo cáo doanh thu');
+            const payload = {
+                ky_ngay: Number(this.period),
+                doanh_thu_hom_nay: this.todayRevenue,
+                doanh_thu_thang: this.monthRevenue,
+                giao_dich_thanh_cong: this.successTransactions,
+                dong_tien: this.moneyStatus,
+                theo_goi: this.packageRevenue,
+                giao_dich: this.list_transaction
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `bao_cao_doanh_thu_${this.period}ngay.json`;
+            a.click();
+            URL.revokeObjectURL(url);
         }
     }
 }
@@ -681,7 +651,8 @@ export default {
     display: block;
     margin-top: 6px;
     color: #11343a;
-    font-size: 26px;
+    font-size: clamp(20px, 1.7vw, 25px);
+    white-space: nowrap;
 }
 
 .mini-card small {
@@ -1002,6 +973,7 @@ export default {
     margin-top: 3px;
     color: #11343a;
     font-size: 14px;
+    white-space: nowrap;
 }
 
 .content-card {
@@ -1218,6 +1190,30 @@ export default {
     color: #8aa7ab;
     font-size: 11px;
 }
+
+.pagination-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid #eef6f7;
+}
+.pagination-info { font-size: 13.5px; color: #71949a; }
+.pagination-controls { display: flex; align-items: center; gap: 6px; }
+.page-btn {
+    padding: 6px 11px;
+    border: 1px solid #d3e9ec;
+    border-radius: 8px;
+    background: white;
+    color: #34585d;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.page-btn.active { background: #0d7f8d; border-color: #0d7f8d; color: white; }
+.page-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
 @media (max-width: 1100px) {
     .stat-row {

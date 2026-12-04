@@ -1,0 +1,26 @@
+{
+  "squatnuw.mp4": {
+    "engine": "VisionFit PoseNet (100% Local Self-Trained PyTorch)",
+    "total_reps": 1,
+    "good_reps": 0,
+    "bad_reps": 1,
+    "detail_count": 1,
+    "first_feedback": "Chưa đứng thẳng hết biên độ / Video kết thúc sớm (Gối đang ở 69.8°)"
+  },
+  "suqtanam.mp4": {
+    "engine": "VisionFit PoseNet (100% Local Self-Trained PyTorch)",
+    "total_reps": 0,
+    "good_reps": 0,
+    "bad_reps": 0,
+    "detail_count": 0,
+    "first_feedback": "None"
+  },
+  "squatsai.mp4": {
+    "engine": "VisionFit PoseNet (100% Local Self-Trained PyTorch)",
+    "total_reps": 0,
+    "good_reps": 0,
+    "bad_reps": 0,
+    "detail_count": 0,
+    "first_feedback": "None"
+  }
+}

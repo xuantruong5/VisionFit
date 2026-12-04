@@ -13,27 +13,17 @@
 
         <!-- NAVIGATION TABS -->
         <div class="trainer-nav-tabs">
-            <button
-                class="trainer-nav-tab"
-                :class="{ active: currentTab === 'list' }"
-                @click="currentTab = 'list'"
-            >
-                👥 Danh sách Huấn luyện viên ({{ list_trainer.length }})
+            <button class="trainer-nav-tab" :class="{ active: currentTab === 'list' }" @click="currentTab = 'list'">
+                <i class="bi bi-people-fill"></i> Danh sách Huấn luyện viên ({{ list_trainer.length }})
             </button>
-            <button
-                class="trainer-nav-tab"
-                :class="{ active: currentTab === 'applicants' }"
-                 @click="currentTab = 'applicants'; layDanhSachUngVien()"
-            >
-                ✉️ Ứng viên đăng ký làm PT
+            <button class="trainer-nav-tab" :class="{ active: currentTab === 'applicants' }"
+                @click="currentTab = 'applicants'; layDanhSachUngVien()">
+                <i class="bi bi-envelope-fill"></i> Ứng viên đăng ký làm PT
                 <span class="badge-count" v-if="pendingApplicantsCount > 0">{{ pendingApplicantsCount }}</span>
             </button>
-            <button
-                class="trainer-nav-tab"
-                :class="{ active: currentTab === 'payroll' }"
-                @click="currentTab = 'payroll'"
-            >
-                💰 Quản lý Bảng lương Trainer
+            <button class="trainer-nav-tab" :class="{ active: currentTab === 'payroll' }"
+                @click="currentTab = 'payroll'; layBangLuong()">
+                <i class="bi bi-cash-stack"></i> Quản lý Bảng lương Trainer
             </button>
         </div>
 
@@ -64,12 +54,8 @@
             <div class="content-card">
                 <div class="filter-bar">
                     <div class="search-box">
-                        <span>⌕</span>
-                        <input
-                            v-model="search"
-                            type="text"
-                            placeholder="Tìm Trainer theo tên, email, mã giới thiệu..."
-                        >
+                        <span><i class="bi bi-search"></i></span>
+                        <input v-model="search" type="text" placeholder="Tìm Trainer theo tên, email, mã giới thiệu...">
                     </div>
 
                     <select v-model="specialtyFilter">
@@ -102,10 +88,7 @@
                         </thead>
 
                         <tbody>
-                            <tr
-                                v-for="trainer in filteredTrainers"
-                                :key="trainer.id"
-                            >
+                            <tr v-for="trainer in filteredTrainers" :key="trainer.id">
                                 <td>
                                     <div class="user-cell">
                                         <div class="user-avatar">
@@ -143,13 +126,8 @@
                                 </td>
 
                                 <td>
-                                    <span
-                                        class="status"
-                                        :class="trainer.trang_thai"
-                                        @click="doiTrangThai(trainer)"
-                                        style="cursor: pointer;"
-                                        title="Nhấn để Khóa / Mở khóa tài khoản"
-                                    >
+                                    <span class="status" :class="trainer.trang_thai" @click="doiTrangThai(trainer)"
+                                        style="cursor: pointer;" title="Nhấn để Khóa / Mở khóa tài khoản">
                                         <span class="status-dot"></span>
                                         {{
                                             trainer.trang_thai === 'active'
@@ -160,10 +138,7 @@
                                 </td>
 
                                 <td>
-                                    <button
-                                        class="btn-detail"
-                                        @click="viewTrainer(trainer)"
-                                    >
+                                    <button class="btn-detail" @click="viewTrainer(trainer)">
                                         Chi tiết
                                     </button>
                                 </td>
@@ -188,7 +163,8 @@
                 <div class="tab-intro-row">
                     <div>
                         <h3 class="tab-inner-title">Danh sách thành viên đăng ký làm Huấn Luyện Viên</h3>
-                        <p class="tab-inner-sub">Xem hồ sơ, gửi email mẫu hẹn lịch test kỹ năng & phỏng vấn, phê duyệt cấp mã Trainer</p>
+                        <p class="tab-inner-sub">Xem hồ sơ, gửi email mẫu hẹn lịch test kỹ năng & phỏng vấn, phê duyệt
+                            cấp mã Trainer</p>
                     </div>
                 </div>
 
@@ -199,7 +175,7 @@
                                 <th>Ứng viên PT</th>
                                 <th>Liên hệ</th>
                                 <th>Người giới thiệu</th>
-                                                                <th>Lịch hẹn test kỹ năng</th>
+                                <th>Lịch hẹn test kỹ năng</th>
                                 <th>Trạng thái</th>
                                 <th class="col-actions">Hành động</th>
                             </tr>
@@ -237,10 +213,10 @@
                                 <td>
                                     <div v-if="app.gio_hen || app.ngay_phong_van" class="schedule-brief">
                                         <strong>
-                                            🕒 {{ formatDateTime(app.ngay_phong_van || app.gio_hen) }}
+                                            <i class="bi bi-clock"></i> {{ formatDateTime(app.ngay_phong_van || app.gio_hen) }}
                                         </strong>
                                         <small>
-                                            📍 {{ app.dia_chi_test || 'Chưa có địa chỉ test' }}
+                                            <i class="bi bi-geo-alt-fill"></i> {{ app.dia_chi_test || 'Chưa có địa chỉ test' }}
                                         </small>
                                     </div>
                                     <span v-else class="muted italic">
@@ -249,7 +225,8 @@
                                 </td>
 
                                 <td>
-                                    <span class="status" :class="app.da_kich_hoat || app.trang_thai === 2 ? 'active' : app.trang_thai === 3 ? 'inactive' : app.trang_thai === 1 ? 'invited' : 'pending'">
+                                    <span class="status"
+                                        :class="app.da_kich_hoat || app.trang_thai === 2 ? 'active' : app.trang_thai === 3 ? 'inactive' : app.trang_thai === 1 ? 'invited' : 'pending'">
                                         <span class="status-dot"></span>
                                         <template v-if="app.da_kich_hoat">Đã kích hoạt</template>
                                         <template v-else-if="app.trang_thai === 0">Chờ liên hệ & test</template>
@@ -261,9 +238,12 @@
 
                                 <td class="col-actions">
                                     <div class="action-btn-group">
-                                        <button class="btn-action btn-detail" @click="openProfileModal(app)" title="Xem chi tiết hồ sơ & CV">
-                                            <svg class="btn-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                        <button class="btn-action btn-detail" @click="openProfileModal(app)"
+                                            title="Xem chi tiết hồ sơ & CV">
+                                            <svg class="btn-icon" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                                stroke="currentColor" stroke-width="2">
+                                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z">
+                                                </path>
                                                 <polyline points="14 2 14 8 20 8"></polyline>
                                                 <line x1="16" y1="13" x2="8" y2="13"></line>
                                                 <line x1="16" y1="17" x2="8" y2="17"></line>
@@ -271,23 +251,31 @@
                                             <span>Xem hồ sơ</span>
                                         </button>
 
-                                        <button v-if="app.trang_thai === 0" class="btn-action btn-email" @click="openEmailModal(app)" title="Gửi thư mời phỏng vấn & kiểm tra">
-                                            <svg class="btn-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                                        <button v-if="app.trang_thai === 0" class="btn-action btn-email"
+                                            @click="openEmailModal(app)" title="Gửi thư mời phỏng vấn & kiểm tra">
+                                            <svg class="btn-icon" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                                stroke="currentColor" stroke-width="2">
+                                                <path
+                                                    d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z">
+                                                </path>
                                                 <polyline points="22 6 12 13 2 6"></polyline>
                                             </svg>
                                             <span>Hẹn lịch test</span>
                                         </button>
 
                                         <div v-if="app.trang_thai === 1" class="decision-group">
-                                            <button class="btn-action btn-approve" @click="capNhatKetQuaPhongVan(app, 2)" title="Đánh giá đạt phỏng vấn">
-                                                <svg class="btn-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                                            <button class="btn-action btn-approve"
+                                                @click="capNhatKetQuaPhongVan(app, 2)" title="Đánh giá đạt phỏng vấn">
+                                                <svg class="btn-icon" width="13" height="13" viewBox="0 0 24 24"
+                                                    fill="none" stroke="currentColor" stroke-width="2.5">
                                                     <polyline points="20 6 9 17 4 12"></polyline>
                                                 </svg>
                                                 <span>Đạt</span>
                                             </button>
-                                            <button class="btn-action btn-reject" @click="capNhatKetQuaPhongVan(app, 3)" title="Đánh giá không đạt">
-                                                <svg class="btn-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                                            <button class="btn-action btn-reject" @click="capNhatKetQuaPhongVan(app, 3)"
+                                                title="Đánh giá không đạt">
+                                                <svg class="btn-icon" width="13" height="13" viewBox="0 0 24 24"
+                                                    fill="none" stroke="currentColor" stroke-width="2.5">
                                                     <line x1="18" y1="6" x2="6" y2="18"></line>
                                                     <line x1="6" y1="6" x2="18" y2="18"></line>
                                                 </svg>
@@ -295,8 +283,11 @@
                                             </button>
                                         </div>
 
-                                        <button v-if="app.trang_thai === 2 && !app.da_kich_hoat" class="btn-action btn-activate" @click="approveApplicant(app)" title="Phê duyệt & kích hoạt tài khoản PT">
-                                            <svg class="btn-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <button v-if="app.trang_thai === 2 && !app.da_kich_hoat"
+                                            class="btn-action btn-activate" @click="approveApplicant(app)"
+                                            title="Phê duyệt & kích hoạt tài khoản PT">
+                                            <svg class="btn-icon" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                                stroke="currentColor" stroke-width="2">
                                                 <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
                                             </svg>
                                             <span>Kích hoạt PT</span>
@@ -312,80 +303,144 @@
 
         <!-- ================= TAB 3: QUẢN LÝ BẢNG LƯƠNG TRAINER ================= -->
         <div v-if="currentTab === 'payroll'">
-            <!-- THANH THIẾT LẬP NHANH CHÍNH SÁCH LƯƠNG -->
-            <div class="salary-quick-setup-card">
-                <div class="quick-setup-header">
-                    <div class="quick-title-group">
-                        <span class="bolt-icon">⚡</span>
-                        <div>
-                            <h4>Thiết lập nhanh chính sách lương & hoa hồng</h4>
-                            <p>Thay đổi đơn giá ca dạy hoặc tỷ lệ hoa hồng rồi bấm "Áp dụng", hệ thống sẽ tự động tính lại toàn bộ bảng lương ngay tức thì.</p>
+            <!-- BẢNG LƯƠNG CHI TIẾT -->
+            <div class="content-card">
+                <div class="payroll-toolbar">
+                    <div class="payroll-filter">
+                        <div class="payroll-filter-item">
+                            <label>Tháng</label>
+                            <select v-model.number="payroll_month" @change="layBangLuong()">
+                                <option v-for="month in 12" :key="month" :value="month">
+                                    Tháng {{ month }}
+                                </option>
+                            </select>
                         </div>
+
+                        <div class="payroll-filter-item">
+                            <label>Năm</label>
+                            <select v-model.number="payroll_year" @change="layBangLuong()">
+                                <option v-for="year in 5" :key="year" :value="new Date().getFullYear() - 2 + year">
+                                    {{ new Date().getFullYear() - 2 + year }}
+                                </option>
+                            </select>
+                        </div>
+
+                        <button class="btn-view-payroll" @click="layBangLuong(true)" :disabled="loading_payroll">
+                            <i class="bi bi-search" v-if="!loading_payroll"></i>
+                            {{ loading_payroll ? 'Đang tải...' : 'Xem bảng lương' }}
+                        </button>
                     </div>
 
-                    <button class="btn-recalculate" @click="applyAndRecalculatePayroll">
-                        ⚡ Áp dụng & Tự động tính lại
+                    <button
+                        type="button"
+                        class="btn-salary-config-toggle"
+                        :class="{ active: showSalaryConfig }"
+                        @click="showSalaryConfig = !showSalaryConfig"
+                        title="Thiết lập chính sách lương & hoa hồng"
+                    >
+                        <i class="bi bi-sliders"></i>
+                        <span>Thiết lập lương</span>
+                        <i class="bi bi-chevron-down toggle-chevron" :class="{ open: showSalaryConfig }"></i>
                     </button>
                 </div>
 
-                <div class="quick-setup-inputs">
-                    <div class="setup-col">
-                        <label>Đơn giá 1 ca dạy (VNĐ)</label>
-                        <input type="number" v-model.number="salary_config.don_gia_ca" step="10000" />
-                    </div>
+                <!-- KHUNG THIẾT LẬP NHANH (ẨN MẶC ĐỊNH, BẤM ICON SỔ RA) -->
+                <transition name="salary-slide">
+                    <div v-if="showSalaryConfig" class="salary-quick-setup-card">
+                        <div class="quick-setup-header">
+                            <div class="quick-title-group">
+                                <span class="bolt-icon"><i class="bi bi-sliders"></i></span>
+                                <div>
+                                    <h4>Thiết lập nhanh chính sách lương & hoa hồng</h4>
+                                    <p>Chỉnh lương cơ bản, tỷ lệ hoa hồng hoặc thưởng/phạt rồi bấm "Áp dụng" để tính lại bảng lương.</p>
+                                </div>
+                            </div>
 
-                    <div class="setup-col">
-                        <label>% Hoa hồng mã giới thiệu (%)</label>
-                        <input type="number" v-model.number="salary_config.hoa_hong_phan_tram" step="1" min="0" max="100" />
-                    </div>
+                            <div class="quick-setup-actions">
+                                <button
+                                    type="button"
+                                    class="btn-close-config"
+                                    @click="showSalaryConfig = false"
+                                >
+                                    Thu gọn
+                                </button>
+                                <button
+                                    type="button"
+                                    class="btn-recalculate"
+                                    @click="applyAndRecalculatePayroll"
+                                    :disabled="loading_payroll"
+                                >
+                                    <i class="bi bi-check2-circle" v-if="!loading_payroll"></i>
+                                    {{ loading_payroll ? 'Đang tính...' : 'Áp dụng & Tính lại' }}
+                                </button>
+                            </div>
+                        </div>
 
-                    <div class="setup-col">
-                        <label>Lương cơ bản mặc định (VNĐ)</label>
-                        <input type="number" v-model.number="salary_config.luong_co_ban" step="500000" />
-                    </div>
+                        <div class="quick-setup-inputs">
+                            <div class="setup-col">
+                                <label>Lương cơ bản mặc định (VNĐ)</label>
+                                <input type="number" v-model.number="salary_config.luong_co_ban" min="0" />
+                            </div>
 
-                    <div class="setup-col">
-                        <label>Hoa hồng giới thiệu PT mới (VNĐ)</label>
-                        <input type="number" v-model.number="salary_config.hoa_hong_gioi_thieu_pt" step="100000" />
-                    </div>
+                            <div class="setup-col">
+                                <label>Hoa hồng hội viên tự đăng ký (%)</label>
+                                <input type="number" v-model.number="salary_config.hoa_hong_member" min="0" max="100" />
+                            </div>
 
-                    <div class="setup-col">
-                        <label>Thưởng đánh giá 5 sao (VNĐ)</label>
-                        <input type="number" v-model.number="salary_config.thuong_5_sao" step="10000" />
-                    </div>
+                            <div class="setup-col">
+                                <label>Hoa hồng PT đăng ký cho hội viên (%)</label>
+                                <input type="number" v-model.number="salary_config.hoa_hong_trainer" min="0" max="100" />
+                            </div>
 
-                    <div class="setup-col">
-                        <label>Phạt vắng không phép (VNĐ)</label>
-                        <input type="number" v-model.number="salary_config.phat_vang" step="50000" />
-                    </div>
-                </div>
-            </div>
+                            <div class="setup-col">
+                                <label>Thưởng giới thiệu PT mới (VNĐ)</label>
+                                <input type="number" v-model.number="salary_config.thuong_gioi_thieu_pt" min="0" />
+                            </div>
 
-            <!-- BẢNG LƯƠNG CHI TIẾT -->
-            <div class="content-card mt-16">
+                            <div class="setup-col">
+                                <label>Thưởng đánh giá 5 sao (VNĐ)</label>
+                                <input type="number" v-model.number="salary_config.thuong_5_sao" min="0" />
+                            </div>
+
+                            <div class="setup-col">
+                                <label>Phạt vắng không phép (VNĐ)</label>
+                                <input type="number" v-model.number="salary_config.phat_vang" min="0" />
+                            </div>
+                        </div>
+                    </div>
+                </transition>
+
+                <!-- TIÊU ĐỀ VÀ TỔNG QUỸ LƯƠNG -->
                 <div class="tab-intro-row">
                     <div>
-                        <h3 class="tab-inner-title">Bảng tính lương Trainer tháng 10/2026</h3>
-                        <p class="tab-inner-sub">Tổng thực lĩnh = Lương cơ bản + (Số ca hoàn thành × Đơn giá) + Hoa hồng mã giới thiệu + Thưởng - Phạt</p>
+                        <h3 class="tab-inner-title">
+                            Bảng tính lương Trainer tháng {{ payroll_month }}/{{ payroll_year }}
+                        </h3>
+                        <p class="tab-inner-sub">
+                            Tổng thực lĩnh = Lương cơ bản + Hoa hồng + Tiền công đăng ký
+                            + Thưởng giới thiệu + Thưởng 5 sao - Tiền phạt
+                        </p>
                     </div>
-                    <div class="total-payout-box">
-                        <span>Tổng quỹ lương tháng:</span>
-                        <strong>{{ formatCurrency(totalPayrollPayout) }}</strong>
+
+                    <div class="total-payout-group">
+                        <div class="total-payout-box">
+                            <span>Tổng quỹ lương tháng:</span>
+                            <strong>{{ formatCurrency(totalPayrollPayout) }}</strong>
+                        </div>
                     </div>
                 </div>
-
                 <div class="table-responsive">
                     <table class="trainer-table payroll-table">
                         <thead>
                             <tr>
                                 <th>Huấn luyện viên</th>
                                 <th class="num">Lương cơ bản</th>
-                                <th>Ca hoàn thành</th>
-                                <th class="num">Tiền ca dạy</th>
-                                <th>Học viên nhập mã</th>
-                                <th class="num">Hoa hồng ({{ salary_config.hoa_hong_phan_tram }}%)</th>
-                                <th>Thưởng / Phạt</th>
-                                <th class="num">Tổng Thực Lĩnh</th>
+                                <th class="num">Hoa hồng</th>
+                                <th class="num">Tiền công đăng ký</th>
+                                <th>PT giới thiệu</th>
+                                <th class="num">Thưởng</th>
+                                <th class="num">Phạt</th>
+                                <th class="num">Tổng thực lĩnh</th>
                                 <th>Trạng thái</th>
                                 <th class="col-actions">Hành động</th>
                             </tr>
@@ -393,73 +448,93 @@
 
                         <tbody>
                             <tr v-for="payroll in trainer_payrolls" :key="payroll.id">
-                                <td>
-                                    <div>
-                                        <strong>{{ payroll.trainer_name }}</strong>
-                                        <div class="payroll-code">{{ payroll.ma_gioi_thieu }}</div>
-                                    </div>
-                                </td>
-
-                                <td class="num">{{ formatCurrency(payroll.luong_co_ban) }}</td>
 
                                 <td>
-                                    <span class="count-pill">{{ payroll.so_ca_day }} ca</span>
+                                    <strong>{{ payroll.trainer_name }}</strong>
                                 </td>
 
                                 <td class="num">
-                                    <strong class="money-teal">{{ formatCurrency(calcTienCa(payroll)) }}</strong>
-                                </td>
-
-                                <td>
-                                    <span class="count-pill pink">{{ payroll.so_hoc_vien_gioi_thieu }} HV</span>
+                                    {{ formatCurrency(payroll.luong_co_ban) }}
                                 </td>
 
                                 <td class="num">
-                                    <strong class="money-pink">{{ formatCurrency(calcTienHoaHong(payroll)) }}</strong>
-                                </td>
-
-                                <td>
-                                    <div class="bonus-cell">
-                                        <span v-if="payroll.thuong > 0" class="bonus-plus">+{{ formatCurrency(payroll.thuong) }}</span>
-                                        <span v-if="payroll.phat > 0" class="bonus-minus">-{{ formatCurrency(payroll.phat) }}</span>
-                                        <span v-if="payroll.thuong === 0 && payroll.phat === 0" class="muted">0 đ</span>
-                                    </div>
+                                    <strong class="money-pink">
+                                        {{ formatCurrency(payroll.hoa_hong) }}
+                                    </strong>
                                 </td>
 
                                 <td class="num">
-                                    <strong class="total-salary-text">{{ formatCurrency(calcTongThucLinh(payroll)) }}</strong>
+                                    <strong class="money-teal">
+                                        {{ formatCurrency(payroll.tien_cong_dang_ky) }}
+                                    </strong>
                                 </td>
 
                                 <td>
-                                    <span class="status" :class="payroll.trang_thai === 'da_thanh_toan' ? 'active' : payroll.trang_thai === 'da_chot' ? 'invited' : 'pending'">
+                                    <span class="count-pill">
+                                        {{ payroll.so_pt_gioi_thieu }} PT
+                                    </span>
+                                </td>
+
+                                <td>
+                                    <span class="bonus-plus">
+                                        +{{ formatCurrency(payroll.thuong_gioi_thieu + payroll.thuong_5_sao) }}
+                                    </span>
+                                </td>
+
+                                <td>
+                                    <span class="bonus-minus">
+                                        -{{ formatCurrency(payroll.tien_phat) }}
+                                    </span>
+                                </td>
+
+                                <td class="num">
+                                    <strong class="total-salary-text">
+                                        {{ formatCurrency(payroll.tong_luong) }}
+                                    </strong>
+                                </td>
+
+                                <!-- GIỮ NGUYÊN PHẦN TRẠNG THÁI -->
+                                <td>
+                                    <span class="status" :class="payroll.trang_thai === 'da_thanh_toan'
+                                        ? 'active'
+                                        : payroll.trang_thai === 'da_chot'
+                                            ? 'invited'
+                                            : 'pending'
+                                        ">
                                         <span class="status-dot"></span>
+
                                         {{
                                             payroll.trang_thai === 'da_thanh_toan'
                                                 ? 'Đã thanh toán'
                                                 : payroll.trang_thai === 'da_chot'
-                                                ? 'Đã chốt lương'
-                                                : 'Tạm tính'
+                                                    ? 'Đã chốt lương'
+                                                    : 'Tạm tính'
                                         }}
                                     </span>
                                 </td>
 
+                                <!-- GIỮ NGUYÊN PHẦN HÀNH ĐỘNG -->
                                 <td class="col-actions">
                                     <div class="action-btn-group">
-                                        <button
-                                            v-if="payroll.trang_thai === 'tam_tinh'"
-                                            class="btn-action btn-approve"
-                                            @click="chotLuong(payroll)"
-                                        >
+
+                                        <button v-if="payroll.trang_thai === 'tam_tinh'" class="btn-action btn-approve"
+                                            @click="chotLuong(payroll)">
                                             Chốt lương
                                         </button>
-                                        <button
-                                            v-if="payroll.trang_thai === 'da_chot'"
-                                            class="btn-action btn-paid"
-                                            @click="thanhToanLuong(payroll)"
-                                        >
+
+                                        <button v-if="payroll.trang_thai === 'da_chot'" class="btn-action btn-paid"
+                                            @click="thanhToanLuong(payroll)">
                                             Chuyển khoản
                                         </button>
+
                                     </div>
+                                </td>
+
+                            </tr>
+
+                            <tr v-if="trainer_payrolls.length === 0">
+                                <td colspan="10" class="text-center">
+                                    Chưa có dữ liệu bảng lương trong tháng này.
                                 </td>
                             </tr>
                         </tbody>
@@ -473,13 +548,15 @@
             <div class="modal-box modal-profile-box">
                 <div class="modal-header">
                     <div>
-                        <h3>📄 Hồ sơ ứng viên: {{ selectedApplicant.ho_ten }}</h3>
+                        <h3><i class="bi bi-file-earmark-person"></i> Hồ sơ ứng viên: {{ selectedApplicant.ho_ten }}</h3>
                         <p>{{ selectedApplicant.email }} · {{ selectedApplicant.so_dien_thoai }}</p>
                     </div>
                     <button class="btn-close" @click="showProfileModal = false">×</button>
                 </div>
 
-                <p class="profile-ref"><strong>Người giới thiệu:</strong> {{ selectedApplicant.nguoi_gioi_thieu || 'Không có' }}</p>
+                <p class="profile-ref"><strong>Người giới thiệu:</strong> {{ selectedApplicant.nguoi_gioi_thieu ||
+                    'Không có' }}
+                </p>
 
                 <iframe class="cv-frame" :src="selectedApplicant.cv_url"></iframe>
             </div>
@@ -490,7 +567,7 @@
             <div class="modal-box modal-email-box">
                 <div class="modal-header">
                     <div>
-                        <h3>✉️ Soạn thư mời phỏng vấn & Test kỹ năng</h3>
+                        <h3><i class="bi bi-envelope-fill"></i> Soạn thư mời phỏng vấn & Test kỹ năng</h3>
                         <p>Mẫu thư có sẵn: Bạn chỉ cần sửa giờ hẹn và địa chỉ phòng tập rồi bấm gửi</p>
                     </div>
                     <button class="btn-close" @click="showEmailModal = false">×</button>
@@ -499,7 +576,8 @@
                 <div class="form-grid">
                     <div class="form-group full">
                         <label>Người nhận (Ứng viên PT)</label>
-                        <input type="text" :value="emailForm.applicantName + ' <' + emailForm.recipient + '>'" disabled />
+                        <input type="text" :value="emailForm.applicantName + ' <' + emailForm.recipient + '>'"
+                            disabled />
                     </div>
 
                     <div class="form-group full">
@@ -508,13 +586,14 @@
                     </div>
 
                     <div class="form-group">
-                        <label>🕒 Thời gian hẹn test kỹ năng (Sửa nhanh)</label>
-                         <input type="datetime-local" v-model="emailForm.time"/>
+                        <label><i class="bi bi-clock"></i> Thời gian hẹn test kỹ năng (Sửa nhanh)</label>
+                        <input type="datetime-local" v-model="emailForm.time" />
                     </div>
 
                     <div class="form-group">
-                        <label>📍 Địa chỉ cơ sở phòng gym (Sửa nhanh)</label>
-                        <input type="text" v-model="emailForm.location" placeholder="VD: VisionFit CS1 - 123 Nguyễn Thị Minh Khai, Q.1" />
+                        <label><i class="bi bi-geo-alt-fill"></i> Địa chỉ cơ sở phòng gym (Sửa nhanh)</label>
+                        <input type="text" v-model="emailForm.location"
+                            placeholder="VD: VisionFit CS1 - 123 Nguyễn Thị Minh Khai, Q.1" />
                     </div>
 
                     <div class="form-group full">
@@ -524,17 +603,22 @@
 
                     <!-- PREVIEW EMAIL -->
                     <div class="form-group full">
-                        <label class="preview-label">👁️ Xem trước nội dung thư gửi đi:</label>
+                        <label class="preview-label"><i class="bi bi-eye"></i> Xem trước nội dung thư gửi đi:</label>
                         <div class="email-preview-box">
                             <p><strong>Kính gửi bạn {{ emailForm.applicantName }},</strong></p>
-                            <p>Cảm ơn bạn đã đăng ký gia nhập đội ngũ Huấn luyện viên thể hình cá nhân (PT) của hệ thống VisionFit.</p>
-                            <p>Ban quản trị trân trọng kính mời bạn tham gia buổi phỏng vấn và kiểm tra kỹ năng thực hành chuyên môn:</p>
+                            <p>Cảm ơn bạn đã đăng ký gia nhập đội ngũ Huấn luyện viên thể hình cá nhân (PT) của hệ thống
+                                VisionFit.</p>
+                            <p>Ban quản trị trân trọng kính mời bạn tham gia buổi phỏng vấn và kiểm tra kỹ năng thực
+                                hành chuyên
+                                môn:</p>
                             <ul>
                                 <li><strong>Thời gian:</strong> {{ formatDateTime(emailForm.time) }}</li>
                                 <li><strong>Địa điểm:</strong> {{ emailForm.location }}</li>
                                 <li><strong>Lưu ý:</strong> {{ emailForm.note }}</li>
                             </ul>
-                            <p>Hệ thống sẽ gửi thông báo kết quả kích hoạt tài khoản HLV qua email trong vòng 2 ngày làm việc sau buổi test.</p>
+                            <p>Hệ thống sẽ gửi thông báo kết quả kích hoạt tài khoản HLV qua email trong vòng 2 ngày làm
+                                việc
+                                sau buổi test.</p>
                             <p class="mb-0"><em>Trân trọng,<br>Ban Tuyển dụng & Quản lý HLV VisionFit</em></p>
                         </div>
                     </div>
@@ -542,23 +626,16 @@
 
                 <div class="modal-actions">
                     <button class="btn-cancel" @click="showEmailModal = false">Đóng</button>
-                    <button
-                        class="btn-send-email"
-                        @click="sendEmailToApplicant"
-                        :disabled="sendingEmail"
-                    >
-                        {{ sendingEmail ? '⏳ ĐANG GỬI EMAIL...' : '🚀 BẤM GỬI EMAIL NGAY' }}
+                    <button class="btn-send-email" @click="sendEmailToApplicant" :disabled="sendingEmail">
+                        <i :class="sendingEmail ? 'bi bi-hourglass-split' : 'bi bi-send-fill'"></i>
+                        {{ sendingEmail ? 'ĐANG GỬI EMAIL...' : 'BẤM GỬI EMAIL NGAY' }}
                     </button>
                 </div>
             </div>
         </div>
 
         <!-- ================= MODAL THÊM TRAINER ================= -->
-        <div
-            v-if="showCreateModal"
-            class="modal-overlay"
-            @click.self="closeCreateModal"
-        >
+        <div v-if="showCreateModal" class="modal-overlay" @click.self="closeCreateModal">
             <div class="modal-box">
                 <div class="modal-header">
                     <div>
@@ -574,29 +651,17 @@
                 <div class="form-grid">
                     <div class="form-group full">
                         <label>Họ và tên</label>
-                        <input
-                            v-model="create_trainer.ho_ten"
-                            type="text"
-                            placeholder="Nhập họ và tên"
-                        >
+                        <input v-model="create_trainer.ho_ten" type="text" placeholder="Nhập họ và tên">
                     </div>
 
                     <div class="form-group">
                         <label>Email</label>
-                        <input
-                            v-model="create_trainer.email"
-                            type="email"
-                            placeholder="trainer@visionfit.vn"
-                        >
+                        <input v-model="create_trainer.email" type="email" placeholder="trainer@visionfit.vn">
                     </div>
 
                     <div class="form-group">
                         <label>Số điện thoại</label>
-                        <input
-                            v-model="create_trainer.so_dien_thoai"
-                            type="text"
-                            placeholder="0905..."
-                        >
+                        <input v-model="create_trainer.so_dien_thoai" type="text" placeholder="0905...">
                     </div>
 
                     <div class="form-group">
@@ -612,22 +677,15 @@
 
                     <div class="form-group">
                         <label>Kinh nghiệm</label>
-                        <input
-                            v-model="create_trainer.kinh_nghiem"
-                            type="number"
-                            min="0"
-                            placeholder="Số năm kinh nghiệm"
-                        >
+                        <input v-model="create_trainer.kinh_nghiem" type="number" min="0"
+                            placeholder="Số năm kinh nghiệm">
                     </div>
 
                     <div class="form-group full">
                         <label>Giới thiệu ngắn</label>
 
-                        <textarea
-                            v-model="create_trainer.mo_ta"
-                            rows="3"
-                            placeholder="Nhập thông tin chuyên môn của Trainer..."
-                        ></textarea>
+                        <textarea v-model="create_trainer.mo_ta" rows="3"
+                            placeholder="Nhập thông tin chuyên môn của Trainer..."></textarea>
                     </div>
                 </div>
 
@@ -644,17 +702,10 @@
         </div>
 
         <!-- MODAL XÁC NHẬN ĐỔI TRẠNG THÁI -->
-        <div
-            v-if="confirmModal.show"
-            class="modal-overlay"
-            @click.self="confirmModal.show = false"
-        >
+        <div v-if="confirmModal.show" class="modal-overlay" @click.self="confirmModal.show = false">
             <div class="confirm-box">
-                <div
-                    class="confirm-icon"
-                    :class="confirmModal.isLock ? 'lock' : 'unlock'"
-                >
-                    {{ confirmModal.isLock ? '🔒' : '🔓' }}
+                <div class="confirm-icon" :class="confirmModal.isLock ? 'lock' : 'unlock'">
+                    <i :class="confirmModal.isLock ? 'bi bi-lock-fill' : 'bi bi-unlock-fill'"></i>
                 </div>
                 <h3>{{ confirmModal.isLock ? 'Khóa tài khoản' : 'Mở khóa tài khoản' }}</h3>
                 <p>
@@ -664,18 +715,13 @@
                 </p>
 
                 <div class="modal-actions center">
-                    <button
-                        class="btn-cancel"
-                        @click="confirmModal.show = false"
-                    >
+                    <button class="btn-cancel" @click="confirmModal.show = false">
                         Hủy
                     </button>
-                    <button
-                        :class="confirmModal.isLock ? 'btn-danger' : 'btn-save'"
-                        :disabled="confirmModal.loading"
-                        @click="thucHienDoiTrangThai"
-                    >
-                        {{ confirmModal.loading ? 'Đang xử lý...' : (confirmModal.isLock ? 'Khóa tài khoản' : 'Mở khóa') }}
+                    <button :class="confirmModal.isLock ? 'btn-danger' : 'btn-save'" :disabled="confirmModal.loading"
+                        @click="thucHienDoiTrangThai">
+                        {{ confirmModal.loading ? 'Đang xử lý...' : (confirmModal.isLock ? 'Khóa tài khoản' : 'Mở khóa')
+                        }}
                     </button>
                 </div>
             </div>
@@ -712,56 +758,24 @@ export default {
 
             // Cấu hình tính lương nhanh
             salary_config: {
-                don_gia_ca: 150000,
-                hoa_hong_phan_tram: 10,
                 luong_co_ban: 5000000,
+                hoa_hong_member: 5,
+                hoa_hong_trainer: 10,
+                thuong_gioi_thieu_pt: 100000,
                 thuong_5_sao: 50000,
-                phat_vang: 100000,
-                hoa_hong_gioi_thieu_pt: 500000,
+                phat_vang: 50000,
             },
+
+            payroll_month: new Date().getMonth() + 1,
+            payroll_year: new Date().getFullYear(),
+            loading_payroll: false,
+            showSalaryConfig: false,
 
             // Danh sách ứng viên đăng ký làm PT từ app
             pt_applicants: [],
 
             // Bảng tính lương Trainer
-            trainer_payrolls: [
-                {
-                    id: 'TR-01',
-                    trainer_name: 'Trần Quốc Huy',
-                    ma_gioi_thieu: 'PT-QUOCHUY-88',
-                    luong_co_ban: 5000000,
-                    so_ca_day: 36,
-                    so_hoc_vien_gioi_thieu: 4,
-                    doanh_thu_goi: 14400000,
-                    thuong: 300000,
-                    phat: 0,
-                    trang_thai: 'tam_tinh',
-                },
-                {
-                    id: 'TR-02',
-                    trainer_name: 'Lê Hoàng Nam',
-                    ma_gioi_thieu: 'PT-HOANGNAM-88',
-                    luong_co_ban: 5000000,
-                    so_ca_day: 42,
-                    so_hoc_vien_gioi_thieu: 6,
-                    doanh_thu_goi: 21600000,
-                    thuong: 500000,
-                    phat: 0,
-                    trang_thai: 'tam_tinh',
-                },
-                {
-                    id: 'TR-03',
-                    trainer_name: 'Nguyễn Khánh Linh',
-                    ma_gioi_thieu: 'PT-KHANHLINH-99',
-                    luong_co_ban: 5000000,
-                    so_ca_day: 28,
-                    so_hoc_vien_gioi_thieu: 2,
-                    doanh_thu_goi: 7200000,
-                    thuong: 200000,
-                    phat: 100000,
-                    trang_thai: 'tam_tinh',
-                },
-            ],
+            trainer_payrolls: [],
 
             list_trainer: [],
             loading_trainers: false,
@@ -831,7 +845,10 @@ export default {
         },
 
         totalPayrollPayout() {
-            return this.trainer_payrolls.reduce((sum, item) => sum + this.calcTongThucLinh(item), 0);
+            return this.trainer_payrolls.reduce(
+                (sum, item) => sum + Number(item.tong_luong || 0),
+                0
+            );
         }
     },
 
@@ -869,18 +886,18 @@ export default {
 
         async themMoiTrainer() {
             if (!this.create_trainer.ho_ten.trim()) {
-                alert('Vui lòng nhập họ và tên Trainer!');
+                this.$notify.warning('Vui lòng nhập họ và tên Trainer!');
                 return;
             }
             if (!this.create_trainer.email.trim()) {
-                alert('Vui lòng nhập địa chỉ email!');
+                this.$notify.warning('Vui lòng nhập địa chỉ email!');
                 return;
             }
 
             try {
                 const response = await baseRequestAdmin.post('admin/trainers', this.create_trainer);
                 if (response.data.status || response.data.success) {
-                    alert('Thêm Huấn luyện viên thành công!\nMật khẩu mặc định là: 123456');
+                    this.$notify.success('Thêm Huấn luyện viên thành công!\nMật khẩu mặc định là: 123456');
                     this.closeCreateModal();
                     this.create_trainer = {
                         ho_ten: '',
@@ -893,7 +910,7 @@ export default {
                     this.layDanhSachTrainer();
                 }
             } catch (error) {
-                alert(error.response?.data?.message || 'Có lỗi xảy ra khi thêm HLV!');
+                this.$notify.error(error.response?.data?.message || 'Có lỗi xảy ra khi thêm HLV!');
             }
         },
 
@@ -918,7 +935,7 @@ export default {
                     this.confirmModal.show = false;
                 }
             } catch (error) {
-                alert(error.response?.data?.message || 'Không thể cập nhật trạng thái!');
+                this.$notify.error(error.response?.data?.message || 'Không thể cập nhật trạng thái!');
             } finally {
                 this.confirmModal.loading = false;
             }
@@ -944,19 +961,19 @@ export default {
             this.showEmailModal = true;
         },
 
-        
+
         async sendEmailToApplicant() {
 
             if (!this.emailForm.recipient) {
-                alert('Không tìm thấy email ứng viên!');
+                this.$notify.warning('Không tìm thấy email ứng viên!');
                 return;
             }
             if (!this.emailForm.time || !this.emailForm.location.trim()) {
-                alert('Vui lòng nhập đầy đủ thời gian và địa chỉ hẹn test kỹ năng.');
+                this.$notify.warning('Vui lòng nhập đầy đủ thời gian và địa chỉ hẹn test kỹ năng.');
                 return;
             }
             if (!this.emailForm.title.trim()) {
-                alert('Vui lòng nhập tiêu đề email!');
+                this.$notify.warning('Vui lòng nhập tiêu đề email!');
                 return;
             }
             try {
@@ -971,19 +988,18 @@ export default {
                 };
 
                 // Gọi API gửi thư mời
-                const response = await baseRequestAdmin.post( 'admin/gui-thu-moi-phong-van', payload);
+                const response = await baseRequestAdmin.post('admin/gui-thu-moi-phong-van', payload);
                 if (response.data.success) {
                     if (this.selectedApplicant) {
                         this.selectedApplicant.trang_thai = 1;
-                        this.selectedApplicant.gio_hen = this.formatDateTime( this.emailForm.time);
+                        this.selectedApplicant.gio_hen = this.formatDateTime(this.emailForm.time);
                         this.selectedApplicant.dia_chi_test = this.emailForm.location;
                     }
                     this.showEmailModal = false;
-                    alert(
-                        'Gửi thư mời phỏng vấn thành công!\n\n' +
+                    this.$notify.success(
                         'Người nhận: ' + this.emailForm.recipient + '\n' +
-                        'Thời gian: ' + this.formatDateTime(this.emailForm.time) + '\n' +
-                        'Địa điểm: ' + this.emailForm.location
+                        'Thời gian: ' + this.formatDateTime(this.emailForm.time),
+                        { title: 'Gửi thư mời phỏng vấn thành công!' }
                     );
                 }
 
@@ -994,7 +1010,7 @@ export default {
                     error.response?.data?.message ||
                     'Không thể gửi email. Vui lòng thử lại!';
 
-                alert(message);
+                this.$notify.error(message);
 
             } finally {
                 this.sendingEmail = false;
@@ -1004,22 +1020,23 @@ export default {
 
         async approveApplicant(applicant) {
             if (applicant.da_kich_hoat) {
-                alert('Ứng viên đã được kích hoạt!');
+                this.$notify.info('Ứng viên đã được kích hoạt!');
                 return;
             }
             try {
-                const response = await baseRequestAdmin.post( `admin/trainers/${applicant.id}/kich-hoat`);
+                const response = await baseRequestAdmin.post(`admin/trainers/${applicant.id}/kich-hoat`);
                 if (response.data.success) {
                     const data = response.data.data;
                     // Cập nhật giao diện theo dữ liệu Backend
                     applicant.da_kich_hoat = Number(data.is_active) === 1;
                     applicant.tinh_trang = Number(data.tinh_trang);
                     applicant.trang_thai = Number(data.trang_thai_tuyen_dung);
+                    this.$notify.success(`Đã kích hoạt tài khoản PT cho ${applicant.ho_ten}`);
                 }
 
             } catch (error) {
                 console.error('Lỗi kích hoạt PT:', error);
-                alert(
+                this.$notify.error(
                     error.response?.data?.message ||
                     'Không thể kích hoạt tài khoản PT!'
                 );
@@ -1041,11 +1058,12 @@ export default {
                     applicant.trang_thai = Number(
                         response.data.data.trang_thai_tuyen_dung
                     );
+                    this.$notify.success(`Đã cập nhật kết quả phỏng vấn (${ketQua}) cho ${applicant.ho_ten}`);
                 }
             } catch (error) {
                 console.error('Lỗi cập nhật kết quả phỏng vấn:', error);
 
-                alert(
+                this.$notify.error(
                     error.response?.data?.message ||
                     'Không thể cập nhật kết quả phỏng vấn!'
                 );
@@ -1055,47 +1073,124 @@ export default {
 
 
         // BẢNG LƯƠNG
+        // ==================== BẢNG LƯƠNG ====================
+
         formatCurrency(val) {
             return Number(val || 0).toLocaleString('vi-VN') + ' đ';
         },
 
+        // Gọi API tính lương
+        async layBangLuong(showToast = false) {
+            try {
+                this.loading_payroll = true;
+                const payload = {
+                    thang: Number(this.payroll_month),
+                    nam: Number(this.payroll_year),
+                    ...this.salary_config,
+                };
+                const response = await baseRequestAdmin.post(
+                    'admin/bang-luong',
+                    payload
+                );
+
+                if (response.data.success) {
+                    const data = response.data.data;
+
+                    this.trainer_payrolls = data.danh_sach.map(item => ({
+                        id: item.id_trainer,
+                        trainer_name: item.ho_ten,
+
+                        luong_co_ban: Number(item.luong_co_ban || 0),
+                        hoa_hong: Number(item.hoa_hong || 0),
+                        tien_cong_dang_ky: Number(item.tien_cong_dang_ky || 0),
+
+                        so_pt_gioi_thieu: Number(item.so_pt_gioi_thieu || 0),
+                        thuong_gioi_thieu: Number(item.thuong_gioi_thieu || 0),
+                        thuong_5_sao: Number(item.thuong_5_sao || 0),
+                        tien_phat: Number(item.tien_phat || 0),
+
+                        tong_luong: Number(item.tong_luong || 0),
+
+                        // Trạng thái thật từ database (tam_tinh | da_chot | da_thanh_toan)
+                        trang_thai: item.trang_thai || 'tam_tinh',
+                    }));
+
+                    this.payroll_month = Number(data.thang);
+                    this.payroll_year = Number(data.nam);
+
+                    if (showToast === true) {
+                        this.$notify.success(
+                            `Tổng quỹ lương: ${this.formatCurrency(data.tong_quy_luong)}`,
+                            { title: `Đã tải bảng lương tháng ${data.thang}/${data.nam}` }
+                        );
+                    }
+                }
+            } catch (error) {
+                console.error('Lỗi lấy bảng lương:', error);
+
+                this.$notify.error(
+                    error.response?.data?.message ||
+                    'Không thể tính bảng lương!'
+                );
+            } finally {
+                this.loading_payroll = false;
+            }
+        },
+
+        // Admin thay đổi chính sách và tính lại lương
+        async applyAndRecalculatePayroll() {
+            await this.layBangLuong();
+
+            if (this.trainer_payrolls.length > 0) {
+                this.showSalaryConfig = false;
+                this.$notify.success('Đã áp dụng chính sách và tính lại bảng lương thành công!');
+            }
+        },
+
+        // Các hàm này lấy trực tiếp kết quả API
         calcTienCa(item) {
-            return (item.so_ca_day || 0) * Number(this.salary_config.don_gia_ca || 0);
+            return Number(item.tien_cong_dang_ky || 0);
         },
 
         calcTienHoaHong(item) {
-            return ((item.doanh_thu_goi || 0) * Number(this.salary_config.hoa_hong_phan_tram || 0)) / 100;
+            return Number(item.hoa_hong || 0);
         },
 
         calcTongThucLinh(item) {
-            return (
-                Number(item.luong_co_ban || 0) +
-                this.calcTienCa(item) +
-                this.calcTienHoaHong(item) +
-                Number(item.thuong || 0) -
-                Number(item.phat || 0)
-            );
+            return Number(item.tong_luong || 0);
         },
 
-        applyAndRecalculatePayroll() {
-            this.trainer_payrolls = this.trainer_payrolls.map(item => ({
-                ...item,
-                luong_co_ban: Number(this.salary_config.luong_co_ban),
-            }));
+        async chotLuong(payroll) {
+            try {
+                const res = await baseRequestAdmin.post('admin/bang-luong/chot', {
+                    id_trainer: payroll.id,
+                    thang: Number(this.payroll_month),
+                    nam: Number(this.payroll_year),
+                    luong_co_ban: payroll.luong_co_ban,
+                    hoa_hong: payroll.hoa_hong,
+                    tien_cong_dang_ky: payroll.tien_cong_dang_ky,
+                    so_pt_gioi_thieu: payroll.so_pt_gioi_thieu,
+                    thuong_gioi_thieu: payroll.thuong_gioi_thieu,
+                    thuong_5_sao: payroll.thuong_5_sao,
+                    tien_phat: payroll.tien_phat,
+                    tong_luong: payroll.tong_luong,
+                });
 
-            alert(
-                `Chính sách lương mới đã được áp dụng thành công!\n\n` +
-                `• Đơn giá 1 ca dạy: ${this.formatCurrency(this.salary_config.don_gia_ca)}/ca\n` +
-                `• % Hoa hồng mã giới thiệu: ${this.salary_config.hoa_hong_phan_tram}%\n` +
-                `• Lương cơ bản mặc định: ${this.formatCurrency(this.salary_config.luong_co_ban)}\n\n` +
-                `Toàn bộ bảng lương của các Trainer đã được tự động tính toán lại.`
-            );
+                if (res.data?.success) {
+                    payroll.trang_thai = res.data?.data?.trang_thai || 'da_chot';
+                    this.$notify.success(
+                        `HLV ${payroll.trainer_name} • Thực lĩnh: ${this.formatCurrency(payroll.tong_luong)}`,
+                        { title: `Đã chốt lương tháng ${this.payroll_month}/${this.payroll_year}` }
+                    );
+                } else {
+                    this.$notify.error(res.data?.message || 'Không thể chốt lương!');
+                }
+            } catch (error) {
+                this.$notify.error(error.response?.data?.message || 'Lỗi khi chốt bảng lương!');
+            }
         },
 
-        chotLuong(payroll) {
-            payroll.trang_thai = 'da_chot';
-            alert(`Đã chốt bảng lương tháng cho HLV ${payroll.trainer_name}!\nTổng thực lĩnh: ${this.formatCurrency(this.calcTongThucLinh(payroll))}`);
-        },
+
 
 
         formatDateTime(value) {
@@ -1119,9 +1214,42 @@ export default {
             return `${hours}:${minutes} ngày ${day}/${month}/${year}`;
         },
 
-        thanhToanLuong(payroll) {
-            payroll.trang_thai = 'da_thanh_toan';
-            alert(`Đã xác nhận thanh toán chuyển khoản cho HLV ${payroll.trainer_name}!`);
+        async thanhToanLuong(payroll) {
+            const ok = await this.$notify.confirm({
+                title: 'Xác nhận chuyển khoản lương',
+                message: `Xác nhận đã chuyển khoản ${this.formatCurrency(payroll.tong_luong)} lương tháng ${this.payroll_month}/${this.payroll_year} cho HLV ${payroll.trainer_name}?`,
+                confirmText: 'Xác nhận đã chuyển',
+                type: 'success',
+            });
+            if (!ok) return;
+
+            try {
+                const res = await baseRequestAdmin.post('admin/bang-luong/thanh-toan', {
+                    id_trainer: payroll.id,
+                    thang: Number(this.payroll_month),
+                    nam: Number(this.payroll_year),
+                    luong_co_ban: payroll.luong_co_ban,
+                    hoa_hong: payroll.hoa_hong,
+                    tien_cong_dang_ky: payroll.tien_cong_dang_ky,
+                    so_pt_gioi_thieu: payroll.so_pt_gioi_thieu,
+                    thuong_gioi_thieu: payroll.thuong_gioi_thieu,
+                    thuong_5_sao: payroll.thuong_5_sao,
+                    tien_phat: payroll.tien_phat,
+                    tong_luong: payroll.tong_luong,
+                });
+
+                if (res.data?.success) {
+                    payroll.trang_thai = res.data?.data?.trang_thai || 'da_thanh_toan';
+                    this.$notify.success(
+                        `Đã xác nhận chuyển khoản cho HLV ${payroll.trainer_name}`,
+                        { title: 'Thanh toán lương thành công' }
+                    );
+                } else {
+                    this.$notify.error(res.data?.message || 'Không thể xác nhận thanh toán!');
+                }
+            } catch (error) {
+                this.$notify.error(error.response?.data?.message || 'Lỗi khi xác nhận thanh toán lương!');
+            }
         },
         // LẤY DANH SÁCH ỨNG VIÊN TỪ API
         async layDanhSachUngVien() {
@@ -1149,7 +1277,7 @@ export default {
             } catch (error) {
                 console.error('Lỗi lấy danh sách ứng viên:', error);
 
-                alert(
+                this.$notify.error(
                     error.response?.data?.message ||
                     'Không thể tải danh sách ứng viên!'
                 );
@@ -1295,12 +1423,27 @@ export default {
 }
 
 .tab-intro-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 20px;
+}
+
+.total-payout-group {
     display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    margin-bottom: 16px;
-    padding-bottom: 12px;
-    border-bottom: 1px solid #edf6f7;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+.total-payout-group .btn-recalculate {
+    align-self: flex-end;
+}
+
+.total-payout-box {
+    text-align: center;
 }
 
 .tab-inner-title {
@@ -1388,11 +1531,27 @@ export default {
     background: #f4fafb;
     border-bottom: 1.5px solid #e1eff1;
 }
-.trainer-table th:first-child { border-radius: 10px 0 0 10px; }
-.trainer-table th:last-child { border-radius: 0 10px 10px 0; }
-.trainer-table tbody tr { transition: background 0.15s ease; }
-.trainer-table tbody tr:hover { background: #f8fcfd; }
-.trainer-table tbody tr:last-child td { border-bottom: none; }
+
+.trainer-table th:first-child {
+    border-radius: 10px 0 0 10px;
+}
+
+.trainer-table th:last-child {
+    border-radius: 0 10px 10px 0;
+}
+
+.trainer-table tbody tr {
+    transition: background 0.15s ease;
+}
+
+.trainer-table tbody tr:hover {
+    background: #f8fcfd;
+}
+
+.trainer-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
 .empty-state {
     padding: 36px 0;
     text-align: center;
@@ -1401,20 +1560,73 @@ export default {
 }
 
 /* tiện ích thay cho style inline */
-.mt-16 { margin-top: 16px; }
-.mb-0 { margin-bottom: 0; }
-.muted { color: #9bb8bd; font-size: 12.5px; }
-.italic { font-style: italic; }
-.date-text { font-size: 13px; color: #51777d; white-space: nowrap; }
-.ref-name { color: #11343a; font-size: 13.5px; }
-.ref-sub { color: #71949a; font-size: 12px; margin-top: 2px; }
-.money-teal { color: #0d7f8d; }
-.money-pink { color: #db2777; }
-.bonus-cell { font-size: 12.5px; white-space: nowrap; }
-.bonus-plus { color: #10b981; font-weight: 700; }
-.bonus-minus { color: #ef4444; font-weight: 700; margin-left: 4px; }
-.profile-ref { margin: 0 0 12px; color: #2e5057; }
-.preview-label { color: #0d7f8d !important; font-weight: 800 !important; }
+.mt-16 {
+    margin-top: 16px;
+}
+
+.mb-0 {
+    margin-bottom: 0;
+}
+
+.muted {
+    color: #9bb8bd;
+    font-size: 12.5px;
+}
+
+.italic {
+    font-style: italic;
+}
+
+.date-text {
+    font-size: 13px;
+    color: #51777d;
+    white-space: nowrap;
+}
+
+.ref-name {
+    color: #11343a;
+    font-size: 13.5px;
+}
+
+.ref-sub {
+    color: #71949a;
+    font-size: 12px;
+    margin-top: 2px;
+}
+
+.money-teal {
+    color: #0d7f8d;
+}
+
+.money-pink {
+    color: #db2777;
+}
+
+.bonus-cell {
+    font-size: 12.5px;
+    white-space: nowrap;
+}
+
+.bonus-plus {
+    color: #10b981;
+    font-weight: 700;
+}
+
+.bonus-minus {
+    color: #ef4444;
+    font-weight: 700;
+    margin-left: 4px;
+}
+
+.profile-ref {
+    margin: 0 0 12px;
+    color: #2e5057;
+}
+
+.preview-label {
+    color: #0d7f8d !important;
+    font-weight: 800 !important;
+}
 
 .trainer-table td {
     padding: 14px 12px;
@@ -1532,25 +1744,37 @@ export default {
     background: #ecfdf5;
     color: #059669;
 }
-.status.active .status-dot { background: #10b981; }
+
+.status.active .status-dot {
+    background: #10b981;
+}
 
 .status.inactive {
     background: #f1f5f9;
     color: #64748b;
 }
-.status.inactive .status-dot { background: #94a3b8; }
+
+.status.inactive .status-dot {
+    background: #94a3b8;
+}
 
 .status.pending {
     background: #fef3c7;
     color: #b45309;
 }
-.status.pending .status-dot { background: #f59e0b; }
+
+.status.pending .status-dot {
+    background: #f59e0b;
+}
 
 .status.invited {
     background: #eff6ff;
     color: #1d4ed8;
 }
-.status.invited .status-dot { background: #3b82f6; }
+
+.status.invited .status-dot {
+    background: #3b82f6;
+}
 
 .btn-detail {
     padding: 6px 12px;
@@ -1562,13 +1786,17 @@ export default {
     font-weight: 700;
     cursor: pointer;
 }
-.btn-detail:hover { background: #eaf9fb; }
+
+.btn-detail:hover {
+    background: #eaf9fb;
+}
 
 /* APPLICANT ACTIONS */
 .trainer-table .col-actions {
     width: 1%;
     white-space: nowrap;
 }
+
 .trainer-table .num {
     text-align: right;
     white-space: nowrap;
@@ -1619,6 +1847,7 @@ export default {
     color: #0d7f8d;
     box-shadow: 0 1px 2px rgba(13, 127, 141, 0.05);
 }
+
 .btn-action.btn-detail:hover {
     background: #eaf9fb;
     border-color: #0d7f8d;
@@ -1633,6 +1862,7 @@ export default {
     color: #ffffff;
     box-shadow: 0 2px 6px rgba(13, 127, 141, 0.2);
 }
+
 .btn-action.btn-email:hover {
     background: linear-gradient(135deg, #0a6c78, #064a53);
     transform: translateY(-1px);
@@ -1645,6 +1875,7 @@ export default {
     border: 1px solid #86efac;
     color: #059669;
 }
+
 .btn-action.btn-approve:hover {
     background: #10b981;
     border-color: #10b981;
@@ -1659,6 +1890,7 @@ export default {
     border: 1px solid #fca5a5;
     color: #dc2626;
 }
+
 .btn-action.btn-reject:hover {
     background: #ef4444;
     border-color: #ef4444;
@@ -1673,13 +1905,17 @@ export default {
     color: #ffffff;
     box-shadow: 0 2px 8px rgba(16, 185, 129, 0.25);
 }
+
 .btn-action.btn-activate:hover {
     background: linear-gradient(135deg, #059669, #047857);
     transform: translateY(-1px);
     box-shadow: 0 4px 12px rgba(16, 185, 129, 0.35);
 }
 
-.modal-profile-box { max-width: 820px; }
+.modal-profile-box {
+    max-width: 820px;
+}
+
 .cv-frame {
     width: 100%;
     height: 480px;
@@ -1696,6 +1932,7 @@ export default {
     min-width: 200px;
     max-width: 250px;
 }
+
 .schedule-brief strong {
     display: block;
     white-space: nowrap;
@@ -1704,6 +1941,7 @@ export default {
     font-weight: 700;
     margin-bottom: 2px;
 }
+
 .schedule-brief small {
     display: block;
     color: #64748b;
@@ -1711,59 +1949,175 @@ export default {
     line-height: 1.35;
 }
 
-/* QUICK SALARY SETUP */
+/* QUICK SALARY SETUP (COLLAPSIBLE LIGHT THEME) */
+.payroll-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 18px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid #e6f2f4;
+}
+
+.btn-view-payroll {
+    height: 38px;
+    padding: 0 16px;
+    border: none;
+    border-radius: 10px;
+    background: #0d7f8d;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    transition: 0.16s ease;
+    white-space: nowrap;
+}
+
+.btn-view-payroll:hover:not(:disabled) {
+    background: #096873;
+    transform: translateY(-1px);
+}
+
+.btn-view-payroll:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+.btn-salary-config-toggle {
+    height: 38px;
+    padding: 0 14px;
+    border: 1.5px solid #cde6ea;
+    border-radius: 10px;
+    background: #f5fbfc;
+    color: #0d7f8d;
+    font-size: 13px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    transition: 0.16s ease;
+    white-space: nowrap;
+}
+
+.btn-salary-config-toggle:hover,
+.btn-salary-config-toggle.active {
+    background: #e1f4f6;
+    border-color: #0d7f8d;
+    color: #075e68;
+}
+
+.toggle-chevron {
+    font-size: 11px;
+    transition: transform 0.2s ease;
+}
+
+.toggle-chevron.open {
+    transform: rotate(180deg);
+}
+
 .salary-quick-setup-card {
-    background: linear-gradient(135deg, #11343a, #0d7f8d);
-    color: white;
-    border-radius: 18px;
-    padding: 20px;
-    box-shadow: 0 8px 24px rgba(13, 127, 141, 0.2);
+    background: #f4fbfc;
+    color: #11343a;
+    border: 1px solid #cde6ea;
+    border-radius: 16px;
+    padding: 18px 20px;
+    margin-bottom: 20px;
 }
 
 .quick-setup-header {
     display: flex;
     justify-content: space-between;
-    align-items: flex-start;
+    align-items: center;
     margin-bottom: 16px;
     gap: 16px;
+    flex-wrap: wrap;
 }
 
 .quick-title-group {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     gap: 12px;
 }
 
 .bolt-icon {
-    font-size: 26px;
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    background: #dff4f6;
+    color: #0d7f8d;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 17px;
+    flex-shrink: 0;
 }
 
 .quick-title-group h4 {
     margin: 0;
-    font-size: 18px;
+    font-size: 15.5px;
     font-weight: 800;
+    color: #11343a;
 }
 
 .quick-title-group p {
-    margin: 4px 0 0;
+    margin: 3px 0 0;
+    font-size: 12.5px;
+    color: #5b7e84;
+    max-width: 620px;
+}
+
+.quick-setup-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.btn-close-config {
+    height: 38px;
+    padding: 0 14px;
+    border: 1.5px solid #cde6ea;
+    border-radius: 10px;
+    background: #ffffff;
+    color: #4f7278;
     font-size: 13px;
-    color: rgba(255, 255, 255, 0.85);
-    max-width: 650px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.16s ease;
+}
+
+.btn-close-config:hover {
+    background: #eaf6f8;
+    color: #11343a;
 }
 
 .btn-recalculate {
-    background: #f59e0b;
-    color: #11343a;
+    height: 38px;
+    background: #0d7f8d;
+    color: #ffffff;
     border: none;
-    padding: 10px 18px;
-    border-radius: 11px;
-    font-size: 13.5px;
-    font-weight: 800;
+    padding: 0 16px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
     cursor: pointer;
-    box-shadow: 0 4px 12px rgba(245, 158, 11, 0.35);
+    box-shadow: 0 4px 12px rgba(13, 127, 141, 0.22);
     white-space: nowrap;
+    transition: 0.16s ease;
 }
-.btn-recalculate:hover { background: #fbbf24; }
+
+.btn-recalculate:hover:not(:disabled) {
+    background: #096873;
+    transform: translateY(-1px);
+}
 
 .quick-setup-inputs {
     display: grid;
@@ -1773,27 +2127,40 @@ export default {
 
 .setup-col label {
     display: block;
-    font-size: 11.5px;
+    font-size: 12px;
     font-weight: 700;
     margin-bottom: 5px;
-    color: rgba(255, 255, 255, 0.9);
+    color: #3f666c;
 }
 
 .setup-col input {
     width: 100%;
     height: 38px;
-    border-radius: 8px;
-    border: 1px solid rgba(255, 255, 255, 0.3);
-    background: rgba(255, 255, 255, 0.15);
-    color: white;
-    padding: 0 10px;
+    border-radius: 10px;
+    border: 1px solid #cce4e8;
+    background: #ffffff;
+    color: #11343a;
+    padding: 0 12px;
     font-size: 13.5px;
     font-weight: 700;
     outline: none;
+    transition: 0.15s ease;
 }
+
 .setup-col input:focus {
-    border-color: #f59e0b;
-    background: rgba(255, 255, 255, 0.25);
+    border-color: #0d7f8d;
+    box-shadow: 0 0 0 3px rgba(13, 127, 141, 0.12);
+}
+
+.salary-slide-enter-active,
+.salary-slide-leave-active {
+    transition: all 0.2s ease;
+}
+
+.salary-slide-enter-from,
+.salary-slide-leave-to {
+    opacity: 0;
+    transform: translateY(-6px);
 }
 
 .total-payout-box {
@@ -1803,11 +2170,13 @@ export default {
     border-radius: 12px;
     text-align: right;
 }
+
 .total-payout-box span {
     font-size: 12px;
     color: #059669;
     display: block;
 }
+
 .total-payout-box strong {
     font-size: 18px;
     color: #047857;
@@ -1815,7 +2184,8 @@ export default {
 }
 
 /* PAYROLL TABLE */
-.payroll-table th, .payroll-table td {
+.payroll-table th,
+.payroll-table td {
     padding: 12px 10px;
     font-size: 13px;
 }
@@ -1836,6 +2206,7 @@ export default {
     font-size: 12px;
     white-space: nowrap;
 }
+
 .count-pill.pink {
     background: #fdf2f8;
     color: #db2777;
@@ -1852,6 +2223,7 @@ export default {
     border: 1px solid #93c5fd;
     color: #1d4ed8;
 }
+
 .btn-action.btn-paid:hover {
     background: #3b82f6;
     border-color: #3b82f6;
@@ -1921,7 +2293,11 @@ export default {
     cursor: pointer;
     transition: 0.15s ease;
 }
-.btn-close:hover { background: #fee2e2; color: #dc2626; }
+
+.btn-close:hover {
+    background: #fee2e2;
+    color: #dc2626;
+}
 
 .form-grid {
     display: grid;
@@ -1989,6 +2365,7 @@ export default {
     color: #2e5057;
     line-height: 20px;
 }
+
 .email-preview-box ul {
     margin: 8px 0;
     padding-left: 20px;
@@ -2001,8 +2378,13 @@ export default {
     margin-top: 20px;
 }
 
-.btn-cancel:hover { background: #eaf9fb; }
-.btn-save:hover { background: #075e68; }
+.btn-cancel:hover {
+    background: #eaf9fb;
+}
+
+.btn-save:hover {
+    background: #075e68;
+}
 
 .btn-cancel {
     padding: 9px 16px;
@@ -2037,7 +2419,11 @@ export default {
     cursor: pointer;
     box-shadow: 0 4px 12px rgba(13, 127, 141, 0.25);
 }
-.btn-send-email:hover { background: #075e68; }
+
+.btn-send-email:hover {
+    background: #075e68;
+}
+
 .btn-send-email:disabled {
     opacity: 0.6;
     cursor: not-allowed;
@@ -2116,11 +2502,59 @@ export default {
     background: #dc2626;
 }
 
+.payroll-table th:nth-child(6),
+.payroll-table td:nth-child(6),
+.payroll-table th:nth-child(7),
+.payroll-table td:nth-child(7) {
+    text-align: center !important;
+    vertical-align: middle;
+}
+
+.payroll-filter {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.payroll-filter-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.payroll-filter-item label {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: #475569;
+    white-space: nowrap;
+}
+
+.payroll-filter-item select {
+    min-width: 105px;
+    height: 36px;
+    padding: 0 10px;
+    border: 1px solid #dbe3ed;
+    border-radius: 8px;
+    background: #fff;
+    color: #334155;
+    font-size: 13px;
+    outline: none;
+    cursor: pointer;
+}
+
+.payroll-filter-item select:focus {
+    border-color: #f59e0b;
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.12);
+}
+
 @keyframes popIn {
     from {
         opacity: 0;
         transform: scale(0.92);
     }
+
     to {
         opacity: 1;
         transform: scale(1);
@@ -2132,6 +2566,7 @@ export default {
         opacity: 0;
         transform: scale(0.97);
     }
+
     to {
         opacity: 1;
         transform: scale(1);
@@ -2139,19 +2574,37 @@ export default {
 }
 
 @media (max-width: 700px) {
+
     .page-header,
     .quick-setup-header,
-    .tab-intro-row { flex-direction: column; }
-    .trainer-nav-tabs { flex-direction: column; }
+    .tab-intro-row {
+        flex-direction: column;
+    }
+
+    .trainer-nav-tabs {
+        flex-direction: column;
+    }
+
     .stat-row,
     .quick-setup-inputs,
-    .form-grid { grid-template-columns: 1fr; }
-    .form-group.full { grid-column: auto; }
-    .total-payout-box { text-align: left; margin-top: 10px; }
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .form-group.full {
+        grid-column: auto;
+    }
+
+    .total-payout-box {
+        text-align: left;
+        margin-top: 10px;
+    }
 }
 
 @media (max-width: 1100px) {
-    .stat-row, .quick-setup-inputs {
+
+    .stat-row,
+    .quick-setup-inputs {
         grid-template-columns: repeat(2, 1fr);
     }
 

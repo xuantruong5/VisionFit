@@ -10,6 +10,8 @@ class DangKyGoi extends Model
     protected $fillable = [
         'id_hoi_vien',
         'id_gioi_thieu',
+        'nguon_dang_ky',
+        'id_trainer_dang_ky',
         'ngay_dang_ky',
         'tinh_trang',
         'phuong_thuc_thanh_toan',

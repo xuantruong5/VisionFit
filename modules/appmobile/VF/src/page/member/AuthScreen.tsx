@@ -6,6 +6,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import apiFitlife from '../../general/api';
 import LinearGradient from "react-native-linear-gradient";
 import { COLORS, SHADOWS } from "../../general/theme";
+import { triggerAuthSessionChanged } from "../../components/mascot/mascotEvents";
 
 const AuthScreen = ({ navigation }: any) => {
     const [isRegister, setIsRegister] = useState(true);
@@ -48,59 +49,68 @@ const AuthScreen = ({ navigation }: any) => {
     };
 
     // Xử lý Đăng ký tài khoản Hội viên
+
+
+
     const handleRegister = async () => {
         const trimmedEmail = email.trim();
         const trimmedPassword = password;
         const fullName = `${lastName.trim()} ${firstName.trim()}`.trim();
-
-        if (!trimmedEmail) {
-            Alert.alert('Thông báo', 'Vui lòng nhập địa chỉ email');
-            return;
-        }
-        if (!firstName.trim() && !lastName.trim()) {
-            Alert.alert('Thông báo', 'Vui lòng nhập họ và tên của bạn');
-            return;
-        }
-        if (!trimmedPassword) {
-            Alert.alert('Thông báo', 'Vui lòng nhập mật khẩu');
-            return;
-        }
-        if (trimmedPassword.length < 6) {
-            Alert.alert('Thông báo', 'Mật khẩu phải có tối thiểu 6 ký tự');
-            return;
-        }
-
         setLoadingRegister(true);
         try {
+            // 1. Đăng ký tài khoản
             const response = await apiFitlife.post('/client/register', {
+                ho_ten: fullName,
                 email: trimmedEmail,
                 password: trimmedPassword,
-                ho_ten: fullName,
             });
-
-            if (response.data?.status || response.data?.success) {
-                const token = response.data.token;
-                if (token) {
-                    await AsyncStorage.setItem('token', token);
-                    await AsyncStorage.setItem('role', 'member');
+            const result = response.data;
+            const client = result?.data;
+            if (!result?.status || !client?.token) {
+                Alert.alert(
+                    'Đăng ký thất bại',
+                    result?.message || 'Không thể tạo tài khoản.'
+                );
+                return;
+            }
+            // 2. Lưu token
+            await AsyncStorage.setItem('token', client.token);
+            await AsyncStorage.setItem('role', 'member');
+            const savedToken = await AsyncStorage.getItem('token');
+            console.log('TOKEN SAU ĐĂNG KÝ:', savedToken);
+            const checkProfile = await apiFitlife.get('/client/check-cap-nhat-lan-dau',
+                {
+                    headers: {
+                        Authorization: `Bearer ${client.token}`,
+                        Accept: 'application/json',
+                    },
                 }
-                if (token) {
-                    const checkProfile = await apiFitlife.get( '/client/check-cap-nhat-lan-dau');
-                    console.log('CHECK PROFILE REGISTER =', checkProfile.data);
-                    const batBuocCapNhat = checkProfile.data?.data?.bat_buoc_cap_nhat;
-                    // Chưa cập nhật: bắt buộc nhập chỉ số
-                    if (batBuocCapNhat === true) {
-                        navigation.reset({
-                            index: 0,
-                            routes: [
-                                { name: 'AiConsultationScreen' },
-                            ],
-                        });
+            );
+            triggerAuthSessionChanged();
+            const batBuocCapNhat = checkProfile.data?.data?.bat_buoc_cap_nhat;
+            // 4. Hiển thị thông báo trước khi chuyển màn hình
+            if (batBuocCapNhat === true) {
+                Alert.alert(
+                    'Đăng ký thành công',
+                    'Chào mừng bạn đến với VisionFit! Vui lòng hoàn thiện thông tin cơ thể để bắt đầu sử dụng ứng dụng.',
+                    [
+                        {
+                            text: 'Tiếp tục',
+                            onPress: () => {
+                                triggerAuthSessionChanged();
 
-                        return;
-                    }
-                }
-
+                                navigation.reset({
+                                    index: 0,
+                                    routes: [
+                                        { name: 'AiConsultationScreen' },
+                                    ],
+                                });
+                            },
+                        },
+                    ],
+                    { cancelable: false }
+                );
+            } else {
                 Alert.alert(
                     'Đăng ký thành công',
                     'Chào mừng bạn đến với VisionFit! Thư chào mừng và mã giới thiệu đã được gửi về email của bạn.',
@@ -108,6 +118,8 @@ const AuthScreen = ({ navigation }: any) => {
                         {
                             text: 'Bắt đầu trải nghiệm',
                             onPress: () => {
+                                triggerAuthSessionChanged();
+
                                 navigation.reset({
                                     index: 0,
                                     routes: [
@@ -122,21 +134,40 @@ const AuthScreen = ({ navigation }: any) => {
                                         },
                                     ],
                                 });
-                            }
-                        }
-                    ]
+                            },
+                        },
+                    ],
+                    { cancelable: false }
                 );
-            } else {
-                Alert.alert('Đăng ký thất bại', response.data?.message || 'Có lỗi xảy ra khi tạo tài khoản.');
             }
+
         } catch (error: any) {
-            console.log('Lỗi đăng ký:', error.response?.data || error.message);
-            const msg = error.response?.data?.message || 'Không thể tạo tài khoản. Vui lòng thử lại!';
-            Alert.alert('Thông báo', msg);
+            console.log(
+                'LỖI ĐĂNG KÝ:',
+                error.response?.status,
+                error.response?.data || error.message
+            );
+
+            const errors = error.response?.data?.errors;
+
+            const firstError = errors
+                ? Object.values(errors).flat()[0]
+                : null;
+
+            Alert.alert(
+                'Thông báo',
+                String(
+                    firstError ||
+                    error.response?.data?.message ||
+                    'Không thể tạo tài khoản. Vui lòng thử lại!'
+                )
+            );
         } finally {
             setLoadingRegister(false);
         }
     };
+
+
 
     // Bước 1: Gửi OTP đến Email
     const handleSendForgotOtp = async () => {
@@ -257,6 +288,7 @@ const AuthScreen = ({ navigation }: any) => {
                         const trainerToken = trainerRes.data.token;
                         await AsyncStorage.setItem('token', trainerToken);
                         await AsyncStorage.setItem('role', 'trainer');
+                        triggerAuthSessionChanged();
 
                         Alert.alert('Thành công', 'Đăng nhập thành công với vai trò Huấn luyện viên');
                         navigation.reset({
@@ -281,41 +313,42 @@ const AuthScreen = ({ navigation }: any) => {
             const token = response.data.token;
             await AsyncStorage.setItem('token', token);
             await AsyncStorage.setItem('role', 'member');
+            triggerAuthSessionChanged();
             console.log('Đăng nhập thành công, đang kiểm tra chương trình tập...');
 
             const checkProfile = await apiFitlife.get('/client/check-cap-nhat-lan-dau');
             console.log('CHECK PROFILE =', checkProfile.data);
             const batBuocCapNhat = checkProfile.data?.data?.bat_buoc_cap_nhat;
             if (batBuocCapNhat === true) {
-            Alert.alert(
-                'Hoàn thiện hồ sơ',
-                'Bạn cần cập nhật thông tin cơ thể trước khi sử dụng VisionFit.',
-                [
-                    {
-                        text: 'Cập nhật ngay',
-                        onPress: () => {
-                            navigation.reset({
-                                index: 0,
-                                routes: [
-                                    { name: 'AiConsultationScreen' },
-                                ],
-                            });
+                Alert.alert(
+                    'Hoàn thiện hồ sơ',
+                    'Bạn cần cập nhật thông tin cơ thể trước khi sử dụng VisionFit.',
+                    [
+                        {
+                            text: 'Cập nhật ngay',
+                            onPress: () => {
+                                navigation.reset({
+                                    index: 0,
+                                    routes: [
+                                        { name: 'AiConsultationScreen' },
+                                    ],
+                                });
+                            },
                         },
-                    },
-                ],
-                { cancelable: false }
-            );
+                    ],
+                    { cancelable: false }
+                );
 
-            return;
-        }
+                return;
+            }
             // Kiểm tra chương trình tập đã đăng ký
             const programResponse = await apiFitlife.get('/client/my-programs');
             const chuongTrinh = programResponse.data?.data;
             console.log('MY PROGRAMS =', chuongTrinh);
 
             const targetScreen = Array.isArray(chuongTrinh) && chuongTrinh.length > 0
-                    ? 'headerPage'
-                    : 'WorkoutPlanScreen';
+                ? 'headerPage'
+                : 'WorkoutPlanScreen';
 
             Alert.alert('Thành công', 'Đăng nhập thành công');
             navigation.reset({
@@ -505,9 +538,9 @@ const AuthScreen = ({ navigation }: any) => {
                                     </View>
                                 </View>
                             </View>
-                            <TouchableOpacity 
+                            <TouchableOpacity
                                 style={[{ width: '100%' }, loadingRegister && { opacity: 0.7 }]}
-                                onPress={handleRegister} 
+                                onPress={handleRegister}
                                 disabled={loadingRegister}
                                 activeOpacity={0.85}
                             >
@@ -535,7 +568,7 @@ const AuthScreen = ({ navigation }: any) => {
                     {/* Form Đăng nhập */}
                     {!isRegister && (
                         <>
-                            <TouchableOpacity 
+                            <TouchableOpacity
                                 style={styles.forgotContainer}
                                 onPress={() => {
                                     setForgotEmail(email.trim());
@@ -585,8 +618,8 @@ const AuthScreen = ({ navigation }: any) => {
                                     {forgotStep === 1 ? 'Khôi phục mật khẩu' : 'Đặt lại mật khẩu mới'}
                                 </Text>
                                 <Text style={styles.modalSubtitle}>
-                                    {forgotStep === 1 
-                                        ? 'Nhập email đã đăng ký để nhận mã xác thực' 
+                                    {forgotStep === 1
+                                        ? 'Nhập email đã đăng ký để nhận mã xác thực'
                                         : `Mã xác thực đã gửi tới ${forgotEmail}`}
                                 </Text>
                             </View>

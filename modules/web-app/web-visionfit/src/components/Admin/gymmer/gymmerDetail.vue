@@ -226,7 +226,7 @@
                     class="confirm-icon"
                     :class="confirmModal.isLock ? 'lock' : 'unlock'"
                 >
-                    {{ confirmModal.isLock ? '🔒' : '🔓' }}
+                    <i :class="confirmModal.isLock ? 'bi bi-lock-fill' : 'bi bi-unlock-fill'"></i>
                 </div>
                 <h3>{{ confirmModal.isLock ? 'Khóa tài khoản' : 'Mở khóa tài khoản' }}</h3>
                 <p>
@@ -405,20 +405,20 @@ export default {
         },
 
         async capNhatGymmer() {
-            if (!this.edit_form.ho_ten.trim()) return alert('Vui lòng nhập họ và tên!');
-            if (!this.edit_form.email.trim()) return alert('Vui lòng nhập email!');
+            if (!this.edit_form.ho_ten.trim()) return this.$notify.warning('Vui lòng nhập họ và tên!');
+            if (!this.edit_form.email.trim()) return this.$notify.warning('Vui lòng nhập email!');
 
             try {
                 this.saving = true;
                 const id = this.$route.params.id;
                 const res = await baseRequestAdmin.put(`admin/gymmers/${id}`, this.edit_form);
                 if (res.data.status || res.data.success) {
-                    alert('Cập nhật thông tin Gymmer thành công!');
+                    this.$notify.success('Cập nhật thông tin Gymmer thành công!');
                     this.closeEditModal();
                     this.layChiTietGymmer();
                 }
             } catch (err) {
-                alert(err.response?.data?.message || 'Có lỗi xảy ra khi cập nhật!');
+                this.$notify.error(err.response?.data?.message || 'Có lỗi xảy ra khi cập nhật!');
             } finally {
                 this.saving = false;
             }
@@ -443,7 +443,7 @@ export default {
                     this.confirmModal.show = false;
                 }
             } catch (error) {
-                alert(error.response?.data?.message || 'Không thể cập nhật trạng thái!');
+                this.$notify.error(error.response?.data?.message || 'Không thể cập nhật trạng thái!');
             } finally {
                 this.confirmModal.loading = false;
             }

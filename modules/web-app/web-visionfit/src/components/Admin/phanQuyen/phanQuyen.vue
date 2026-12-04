@@ -52,7 +52,7 @@
         <div v-if="activeTab === 'account'" class="content-card">
             <div class="filter-bar">
                 <div class="search-box">
-                    <span>⌕</span>
+                    <span><i class="bi bi-search"></i></span>
 
                     <input
                         v-model="search"
@@ -201,7 +201,7 @@
                                     class="permission-state"
                                     :class="{ allow: permission.admin }"
                                 >
-                                    {{ permission.admin ? '✓ Toàn quyền' : '—' }}
+                                    <i v-if="permission.admin" class="bi bi-check-lg"></i> {{ permission.admin ? 'Toàn quyền' : '—' }}
                                 </span>
                             </td>
 
@@ -210,7 +210,7 @@
                                     class="permission-state"
                                     :class="{ allow: permission.trainer }"
                                 >
-                                    {{ permission.trainer ? '✓ Có quyền' : '—' }}
+                                    <i v-if="permission.trainer" class="bi bi-check-lg"></i> {{ permission.trainer ? 'Có quyền' : '—' }}
                                 </span>
                             </td>
 
@@ -219,7 +219,7 @@
                                     class="permission-state"
                                     :class="{ allow: permission.gymmer }"
                                 >
-                                    {{ permission.gymmer ? '✓ Có quyền' : '—' }}
+                                    <i v-if="permission.gymmer" class="bi bi-check-lg"></i> {{ permission.gymmer ? 'Có quyền' : '—' }}
                                 </span>
                             </td>
                         </tr>
@@ -635,7 +635,7 @@ export default {
                 !this.form.username ||
                 !this.form.email
             ) {
-                alert('Vui lòng nhập đầy đủ thông tin tài khoản');
+                this.$notify.warning('Vui lòng nhập đầy đủ thông tin tài khoản');
                 return;
             }
 

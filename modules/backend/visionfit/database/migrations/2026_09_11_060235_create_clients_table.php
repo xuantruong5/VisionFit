@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::create('clients', function (Blueprint $table) {
             $table->id();
-            $table->unsignedBigInteger('id_phong_tap');
+            $table->unsignedBigInteger('id_phong_tap')->nullable();
             $table->string('email')->unique();
             $table->string('password');
             $table->string('ho_ten');
