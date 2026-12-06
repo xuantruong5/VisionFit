@@ -39,8 +39,8 @@ class ThanhToanTuDongCommand extends Command
 
                 // 3. Gọi MB Bank một lần cho tất cả đơn
                 $client = new HttpClient();
-                $res = $client->request( 'POST', 'https://api-mb.onrender.com/api/transactions',
-                // $res = $client->request( 'POST', 'http://localhost:2603/api/transactions',
+                // $res = $client->request( 'POST', 'https://api-mb.onrender.com/api/transactions',
+                $res = $client->request( 'POST', 'http://localhost:2603/api/transactions',
                 
                     [
                         'json' => [
