@@ -233,15 +233,13 @@ class TrainerController extends Controller
     public function getMembers(Request $request)
     {
         // 1. Lấy HLV đang đăng nhập
-        $trainer = Auth::guard('sanctum')->user() ?? $request->trainer;
-
+        $trainer = Auth::guard('sanctum')->user();
         if (!$trainer) {
             return response()->json([
                 'success' => false,
                 'message' => 'Vui lòng đăng nhập.',
             ], 401);
         }
-
         // 2. Lấy chi tiết đăng ký mới nhất của từng hội viên
         $latestDetails = DB::table('chi_tiet_dang_ky_goi as ct')
             ->join('dang_ky_goi as dk', 'ct.id_dang_ky_goi', '=', 'dk.id')
@@ -537,7 +535,7 @@ class TrainerController extends Controller
     public function addMember(Request $request)
     {
         // 1. Lấy HLV đang đăng nhập
-        $trainer = Auth::guard('sanctum')->user() ?? $request->trainer;
+        $trainer = Auth::guard('sanctum')->user();
         if (!$trainer) {
             return response()->json([
                 'success' => false,
@@ -565,12 +563,21 @@ class TrainerController extends Controller
             ], 400);
         }
 
-        $goiTap = DB::table('goi_tap')->where('id', $request->id_goi_tap)->first();
+        $goiTap = DB::table('goi_tap')
+            ->where('id', $request->id_goi_tap)
+            ->first();
+
         if (!$goiTap) {
             return response()->json([
                 'success' => false,
                 'message' => 'Gói tập không tồn tại.',
             ], 404);
+        }
+        if ((int) $goiTap->tinh_trang !== 1) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Gói tập hiện không hợp lệ hoặc đã ngừng hoạt động.',
+            ], 400);
         }
         $chuongTrinh = DB::table('dang_ky_chuong_trinh')
             ->where('id_hoi_vien', $request->id_hoi_vien)

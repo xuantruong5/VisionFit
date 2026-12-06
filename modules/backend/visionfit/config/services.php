@@ -74,6 +74,25 @@ return [
             ],
         ],
     ],
+     /*
+    |--------------------------------------------------------------------------
+    | MB Bank Configuration
+    |--------------------------------------------------------------------------
+    */
+    'mb' => [
+        'url' => env('MB_API_URL'),
+        'username' => env('MB_USERNAME'),
+        'password' => env('MB_PASSWORD'),
+        'number' => env('MB_NUMBER'),
+    ],
+    'gemini' => [
+        'api_key' => env('GEMINI_API_KEY'),
+        'model' => env('AI_MODEL', 'gemini-flash-lite-latest'),
+        'fallback_models' => array_filter(
+            explode(',', env('AI_FALLBACK_MODELS', ''))
+        ),
+    ],
+
 
   
 ];

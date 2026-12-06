@@ -319,7 +319,7 @@ export default {
             this.showMenu = false;
             const token = localStorage.getItem('token_admin');
             if (token) {
-                api.post('/admin/logout').catch(() => { });
+                api.post('admin/logout').catch(() => { });
             }
             localStorage.removeItem('token_admin');
             localStorage.removeItem('ho_ten_admin');

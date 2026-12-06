@@ -13,12 +13,16 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use App\Http\Requests\Client\HoSo\StoreHoSoRequest;
 use App\Http\Requests\Client\HoSo\RegisterClientRequestv;
+use App\Http\Requests\Client\DatLaiMatKhauRequest;
+use App\Http\Requests\Client\QuenMatKhauRequest;
 use App\Services\NutritionService;
 use App\Models\LichSuKhuyenCao;
 use App\Services\RecommendationService;
 use App\Jobs\SendMailJob;
 use App\Models\ThongBao;
 use App\Models\Admin;
+
+
 
 class MembersController extends Controller
 {
@@ -671,149 +675,118 @@ class MembersController extends Controller
     }
 
     // Quên mật khẩu - gửi mã xác nhận OTP
-    public function forgotPassword(Request $request)
+    public function forgotPassword(QuenMatKhauRequest $request)
     {
-        $request->validate([
-            'email' => 'required|email',
-        ], [
-            'email.required' => 'Vui lòng nhập địa chỉ email.',
-            'email.email' => 'Địa chỉ email không đúng định dạng.',
-        ]);
-
-        $email = trim($request->email);
-
-        // Tìm trong Client trước, nếu không có thì tìm trong Trainer
-        $user = \App\Models\Client::where('email', $email)->first();
-        if (!$user) {
-            $user = \App\Models\Trainer::where('email', $email)->first();
-        }
-
-        if (!$user) {
+        $client = Client::where('email', $request->email)->first();
+        if (!$client) {
             return response()->json([
-                'status' => false,
-                'success' => false,
-                'message' => 'Email này chưa được đăng ký trong hệ thống VisionFit.'
-            ], 404);
+                'success' => true,
+                'message' => 'Nếu email hợp lệ, mã xác thực sẽ được gửi đến email của bạn.'
+            ], 200);
         }
 
-        // Tạo mã OTP 6 chữ số ngẫu nhiên
-        $otp = (string)random_int(100000, 999999);
-        $expireAt = time() + 600; // Có hiệu lực trong 10 phút
+        $otp = (string) random_int(100000, 999999);
 
-        $user->update([
-            'hash_reset' => $otp . '|' . $expireAt,
-        ]);
+        $client->hash_reset = $otp;
+        $client->hash_reset_expires_at = now()->addMinutes(10);
+        $client->otp_attempts = 0;
+        $client->save();
 
-        // Gửi Email qua SMTP Gmail (dùng giao diện VisionFit)
-        $mailSent = false;
-        try {
-            $dataMail = [
-                'ho_ten' => $user->ho_ten,
-                'otp' => $otp,
-            ];
-            \Illuminate\Support\Facades\Mail::send('quen_mat_khau', ['data' => $dataMail], function ($message) use ($user) {
-                $message->to($user->email)
-                        ->subject('[VisionFit] Mã xác nhận đặt lại mật khẩu');
-            });
-            $mailSent = true;
-        } catch (\Exception $e) {
-            \Illuminate\Support\Facades\Log::error('Lỗi gửi mail reset mật khẩu: ' . $e->getMessage());
-            try {
-                \Illuminate\Support\Facades\Mail::raw(
-                    "Xin chào {$user->ho_ten},\n\nMã xác thực đặt lại mật khẩu VisionFit của bạn là: {$otp}\n\nMã này có hiệu lực trong vòng 10 phút.\n\nTrân trọng,\nVISIONFIT TEAM",
-                    function ($message) use ($user) {
-                        $message->to($user->email)->subject('[VisionFit] Mã xác nhận đặt lại mật khẩu');
-                    }
-                );
-                $mailSent = true;
-            } catch (\Exception $ex) {}
-        }
+        $data = [
+            'ho_ten' => $client->ho_ten,
+            'otp' => $otp,
+        ];
+
+        SendMailJob::dispatch(
+            $data,
+            'quen_mat_khau',
+            '[VisionFit] Mã xác thực đặt lại mật khẩu',
+            $client->email
+        );
 
         return response()->json([
-            'status' => true,
             'success' => true,
-            'message' => $mailSent 
-                ? 'Mã xác thực đã được gửi về email của bạn. Vui lòng kiểm tra hộp thư!' 
-                : 'Mã xác thực đã được gửi đến email của bạn.',
-        ]);
+            'message' => 'Mã xác thực đã được gửi đến email của bạn.'
+        ], 200);
     }
 
-    // Đặt lại mật khẩu mới với mã OTP
-    public function resetPassword(Request $request)
+
+    // Đặt lại mật khẩu mới với email 
+
+    public function resetPassword(DatLaiMatKhauRequest $request)
     {
-        $request->validate([
-            'email' => 'required|email',
-            'otp' => 'required|string',
-            'mat_khau_moi' => 'required|string|min:6',
-            'xac_nhan_mat_khau' => 'required|string|same:mat_khau_moi',
-        ], [
-            'email.required' => 'Vui lòng nhập email.',
-            'email.email' => 'Email không đúng định dạng.',
-            'otp.required' => 'Vui lòng nhập mã xác thực OTP.',
-            'mat_khau_moi.required' => 'Vui lòng nhập mật khẩu mới.',
-            'mat_khau_moi.min' => 'Mật khẩu mới phải có ít nhất 6 ký tự.',
-            'xac_nhan_mat_khau.required' => 'Vui lòng xác nhận mật khẩu mới.',
-            'xac_nhan_mat_khau.same' => 'Mật khẩu xác nhận không trùng khớp.',
-        ]);
+        $client = Client::where('email', $request->email)->first();
 
-        $email = trim($request->email);
-        $user = \App\Models\Client::where('email', $email)->first();
-        if (!$user) {
-            $user = \App\Models\Trainer::where('email', $email)->first();
-        }
-
-        if (!$user) {
+        if (!$client) {
             return response()->json([
-                'status' => false,
                 'success' => false,
-                'message' => 'Không tìm thấy tài khoản với email này.'
-            ], 404);
-        }
-
-        if (empty($user->hash_reset)) {
-            return response()->json([
-                'status' => false,
-                'success' => false,
-                'message' => 'Bạn chưa yêu cầu mã xác thực hoặc mã đã được sử dụng.'
+                'message' => 'Mã xác thực không chính xác hoặc đã hết hạn.'
             ], 400);
         }
 
-        $parts = explode('|', $user->hash_reset);
-        $storedOtp = $parts[0] ?? '';
-        $expireAt = isset($parts[1]) ? (int)$parts[1] : 0;
-
-        $inputOtp = trim($request->otp);
-
-        // Kiểm tra mã OTP khớp với mã đã gửi
-        if ($inputOtp !== $storedOtp) {
+        if (empty($client->hash_reset) || empty($client->hash_reset_expires_at)) {
             return response()->json([
-                'status' => false,
                 'success' => false,
-                'message' => 'Mã xác thực OTP không chính xác.'
+                'message' => 'Mã xác thực không chính xác hoặc đã hết hạn.'
             ], 400);
         }
 
-        // Kiểm tra thời gian hết hạn (10 phút)
-        if (time() > $expireAt) {
+        if (now()->greaterThanOrEqualTo($client->hash_reset_expires_at)) {
             return response()->json([
-                'status' => false,
                 'success' => false,
-                'message' => 'Mã xác thực OTP đã hết hạn (chỉ có hiệu lực 10 phút). Vui lòng yêu cầu mã mới.'
+                'message' => 'Mã xác thực không chính xác hoặc đã hết hạn.'
             ], 400);
         }
 
-        // Cập nhật mật khẩu mới và hủy hash_reset
-        $user->update([
-            'password' => Hash::make($request->mat_khau_moi),
-            'hash_reset' => null,
-        ]);
+        if ($client->otp_attempts >= 3) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Bạn đã nhập sai mã xác thực quá số lần cho phép. Vui lòng yêu cầu mã mới.'
+            ], 400);
+        }
+
+        
+        if ($client->hash_reset != $request->hash_reset) {
+            $client->otp_attempts++;
+
+            $soLanConLai = max(0, 3 - $client->otp_attempts);
+
+            $daHetLuot = $client->otp_attempts >= 3;
+
+            if ($daHetLuot) {
+                $client->hash_reset = null;
+                $client->hash_reset_expires_at = null;
+                $client->otp_attempts = 0;
+            }
+
+            $client->save();
+
+            return response()->json([
+                'success' => false,
+                'message' => $daHetLuot
+                    ? 'Bạn đã nhập sai mã xác thực 3 lần. Vui lòng yêu cầu mã mới.'
+                    : 'Mã xác thực không chính xác. Vui lòng thử lại.',
+                'otp_attempts_left' => $soLanConLai
+            ], 400);
+        }
+
+
+        $client->password = Hash::make($request->password);
+        $client->hash_reset = null;
+        $client->hash_reset_expires_at = null;
+        $client->otp_attempts = 0;
+        $client->save();
+
+        // Xóa các token đăng nhập cũ
+        $client->tokens()->delete();
 
         return response()->json([
-            'status' => true,
             'success' => true,
-            'message' => 'Đặt lại mật khẩu thành công! Bạn có thể đăng nhập ngay bằng mật khẩu mới.'
-        ]);
+            'message' => 'Đặt lại mật khẩu thành công.'
+        ], 200);
     }
+
+
 
 
     // lấy dữ liệu phòng tập theo xã phường 
