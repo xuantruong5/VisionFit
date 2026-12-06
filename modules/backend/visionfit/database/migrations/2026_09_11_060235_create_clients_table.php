@@ -41,6 +41,8 @@ return new class extends Migration
             $table->integer('is_active')->default(0); // đã kích hoạt chưa 
             $table->integer('is_block')->default(0);// có bị khóa không 
             $table->timestamp('ngay_cap_nhat_chi_so')->nullable();
+            $table->timestamp('hash_reset_expires_at')->nullable();
+            $table->unsignedTinyInteger('otp_attempts')->default(0);
             $table->timestamps();
         });
     }

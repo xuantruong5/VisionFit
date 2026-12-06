@@ -40,6 +40,8 @@ class Client extends Authenticatable
         'is_active',
         'is_block',
         'hash_reset',
+        'otp_attempts',
+        'hash_reset_expires_at',
         'hash_active',
         'ngay_cap_nhat_chi_so'
     ];

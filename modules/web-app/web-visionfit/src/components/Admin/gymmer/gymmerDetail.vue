@@ -321,7 +321,10 @@ export default {
     methods: {
         async layChiTietGymmer() {
             const id = this.$route.params.id;
-            if (!id) return;
+            if (!id) {
+                this.errorMessage = 'Không tìm thấy Gymmer.';
+                return;
+            }
             try {
                 this.loading = true;
                 const response = await baseRequestAdmin.get(`admin/gymmers/${id}`);
@@ -381,6 +384,15 @@ export default {
                 }
             } catch (error) {
                 console.error('Lỗi tải chi tiết gymmer:', error);
+
+                if (error.response?.status === 404) {
+                    this.errorMessage = 'Không tìm thấy tài khoản Gymmer.';
+                    this.$notify.error(this.errorMessage);
+                    this.$router.push('/admin/gymmers');
+                } else {
+                    this.errorMessage = 'Không thể tải thông tin Gymmer. Vui lòng thử lại.';
+                    this.$notify.error(this.errorMessage);
+                }
             } finally {
                 this.loading = false;
             }
