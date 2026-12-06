@@ -6,7 +6,9 @@ import { notify } from './notification';
 
 // export const BASE_URL = "https://visionfit.ethiodeploy.app";
 
-export const BASE_URL = "http://172.29.192.1:8000";
+// export const BASE_URL = "http://172.29.192.1:8000";
+
+export const BASE_URL = "https://sharp-payroll-broader-cgi.trycloudflare.com";
 
 // export const BASE_URL = "http://localhost:8000";
 // export const BASE_URL = "http://172.16.57.58:8000"; // IP của quán cf
