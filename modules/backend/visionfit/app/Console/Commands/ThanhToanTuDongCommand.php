@@ -39,16 +39,21 @@ class ThanhToanTuDongCommand extends Command
 
                 // 3. Gọi MB Bank một lần cho tất cả đơn
                 $client = new HttpClient();
-                // $res = $client->request( 'POST', 'https://api-mb.onrender.com/api/transactions',
-                $res = $client->request( 'POST', 'http://localhost:2603/api/transactions',
-
+                $res = $client->request( 'POST', 'https://api-mb.onrender.com/api/transactions',
+                // $res = $client->request( 'POST', 'http://localhost:2603/api/transactions',
+                
                     [
                         'json' => [
                             'USERNAME' => env('MB_USERNAME'),
+
                             'PASSWORD' => env('MB_PASSWORD'),
+                            // 'USERNAME' => config('services.mb.username'),
+                            // 'PASSWORD' => config('services.mb.password'),
                             'DAY_BEGIN' => $ngayBatDau,
                             'DAY_END' => Carbon::now()->format('d/m/Y'),
                             'NUMBER_MB' => env('MB_NUMBER'),
+                            // 'NUMBER_MB' => config('services.mb.number'),
+
                         ],
                         'timeout' => 30,
                     ]

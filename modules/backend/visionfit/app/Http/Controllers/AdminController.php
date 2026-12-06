@@ -273,6 +273,9 @@ class AdminController extends Controller
     public function danhSachGymmer(Request $request)
     {
         $keyword = $request->input('keyword');
+        $perPage = $request->input('per_page', 10);
+        // Giới hạn số bản ghi mỗi trang
+        $perPage = max(1, min((int) $perPage, 100));
 
         $query = Client::orderByDesc('id');
 
@@ -284,9 +287,9 @@ class AdminController extends Controller
             });
         }
 
-        $clients = $query->get();
+        $clients = $query->paginate($perPage);
 
-        $data = $clients->map(function ($client) {
+        $data = $clients->getCollection()->map(function ($client) {
             // Lấy thông tin gói tập và HLV gần nhất nếu có
             $sub = DB::table('dang_ky_goi as dk')
                 ->join('chi_tiet_dang_ky_goi as ct', 'dk.id', '=', 'ct.id_dang_ky_goi')
@@ -324,7 +327,14 @@ class AdminController extends Controller
             'status' => true,
             'success' => true,
             'message' => 'Lấy danh sách gymmer thành công.',
-            'data' => $data,
+            'data' => $data->values(),
+            'pagination' => [
+                'current_page' => $clients->currentPage(),
+                'last_page' => $clients->lastPage(),
+                'per_page' => $clients->perPage(),
+                'total' => $clients->total(),
+                'has_more_pages' => $clients->hasMorePages(),
+            ],
         ]);
     }
 
@@ -986,6 +996,7 @@ class AdminController extends Controller
     /**
      * Thêm mới phân công Huấn luyện viên cho Gymmer
      */
+    
     public function themMoiPhanCong(Request $request)
     {
         $request->validate([
@@ -998,75 +1009,98 @@ class AdminController extends Controller
             'trainer_id.required' => 'Vui lòng chọn Huấn luyện viên phụ trách.',
         ]);
 
-        try {
-            $clientId = $request->input('client_id');
-            $trainerId = $request->input('trainer_id');
-            $tongBuoi = $request->input('tong_buoi', 12);
-            $ngayBatDau = $request->input('ngay_bat_dau') ? Carbon::parse($request->input('ngay_bat_dau')) : Carbon::now();
-            $ngayKetThuc = $ngayBatDau->copy()->addMonths(3);
+        $clientId = $request->input('client_id');
+        $trainerId = $request->input('trainer_id');
+        $tongBuoi = $request->input('tong_buoi', 12);
+        $ngayBatDau = $request->input('ngay_bat_dau')
+            ? Carbon::parse($request->input('ngay_bat_dau'))
+            : Carbon::now();
 
-            // Tìm gói đăng ký mới nhất của client này
-            $latestSubscription = DB::table('dang_ky_goi as dk')
-                ->join('chi_tiet_dang_ky_goi as ct', 'dk.id', '=', 'ct.id_dang_ky_goi')
-                ->where('dk.id_hoi_vien', $clientId)
-                ->select('ct.id as chi_tiet_id')
-                ->orderByDesc('ct.id')
-                ->first();
+        $ngayKetThuc = $ngayBatDau->copy()->addMonths(3);
 
-            if ($latestSubscription) {
-                // Cập nhật HLV vào gói hiện tại
-                DB::table('chi_tiet_dang_ky_goi')
-                    ->where('id', $latestSubscription->chi_tiet_id)
-                    ->update([
-                        'id_trainer'   => $trainerId,
-                        'so_buoi_pt'   => $tongBuoi,
-                        'ngay_bat_dau' => $ngayBatDau->format('Y-m-d'),
-                        'ngay_ket_thuc'=> $ngayKetThuc->format('Y-m-d'),
-                        'tinh_trang'   => 1,
-                        'updated_at'   => Carbon::now(),
-                    ]);
-            } else {
-                // Tạo mới đơn đăng ký gói & chi tiết cho Gymmer này
-                $dkId = DB::table('dang_ky_goi')->insertGetId([
-                    'id_hoi_vien'            => $clientId,
-                    'ngay_dang_ky'           => $ngayBatDau->format('Y-m-d'),
-                    'tinh_trang'             => 1,
-                    'phuong_thuc_thanh_toan' => 1,
-                    'is_thanh_toan'          => 1,
-                    'tong_tien'              => 0,
-                    'created_at'             => Carbon::now(),
-                    'updated_at'             => Carbon::now(),
-                ]);
+        // Tìm gói đăng ký mới nhất của client này
+        $latestSubscription = DB::table('dang_ky_goi as dk')
+            ->join('chi_tiet_dang_ky_goi as ct', 'dk.id', '=', 'ct.id_dang_ky_goi')
+            ->where('dk.id_hoi_vien', $clientId)
+            ->select(
+                'ct.id as chi_tiet_id',
+                'ct.ngay_ket_thuc',
+                'dk.is_thanh_toan',
+                'dk.phuong_thuc_thanh_toan'
+            )
+            ->orderByDesc('ct.id')
+            ->first();
 
-                DB::table('chi_tiet_dang_ky_goi')->insert([
-                    'id_dang_ky_goi' => $dkId,
-                    'id_goi_tap'     => 2,
-                    'id_trainer'     => $trainerId,
-                    'so_buoi'        => 36,
-                    'so_buoi_pt'     => $tongBuoi,
-                    'don_gia'        => 0,
-                    'thanh_tien'     => 0,
-                    'ngay_bat_dau'   => $ngayBatDau->format('Y-m-d'),
-                    'ngay_ket_thuc'  => $ngayKetThuc->format('Y-m-d'),
-                    'tinh_trang'     => 1,
-                    'created_at'     => Carbon::now(),
-                    'updated_at'     => Carbon::now(),
-                ]);
-            }
-
+        // Kiểm tra đã thanh toán hay chưa
+        if ($latestSubscription && (int) $latestSubscription->is_thanh_toan !== 1) {
             return response()->json([
-                'status'  => true,
-                'success' => true,
-                'message' => 'Phân công Huấn luyện viên thành công!',
-            ]);
-        } catch (\Exception $e) {
-            return response()->json([
-                'status'  => false,
+                'status' => false,
                 'success' => false,
-                'message' => 'Có lỗi xảy ra: ' . $e->getMessage(),
-            ], 500);
+                'message' => 'Hội viên chưa hoàn tất thanh toán, không thể phân công huấn luyện viên.',
+            ], 400);
         }
+
+        // Kiểm tra gói tập đã hết hạn hay chưa
+        if (
+            $latestSubscription &&
+            $latestSubscription->ngay_ket_thuc &&
+            Carbon::parse($latestSubscription->ngay_ket_thuc)->lt(Carbon::today())
+        ) {
+            return response()->json([
+                'status' => false,
+                'success' => false,
+                'message' => 'Gói tập của hội viên đã hết hạn, không thể phân công huấn luyện viên.',
+            ], 400);
+        }
+
+        if ($latestSubscription) {
+            // Cập nhật HLV vào gói hiện tại
+            DB::table('chi_tiet_dang_ky_goi')
+                ->where('id', $latestSubscription->chi_tiet_id)
+                ->update([
+                    'id_trainer'    => $trainerId,
+                    'so_buoi_pt'    => $tongBuoi,
+                    'ngay_bat_dau'  => $ngayBatDau->format('Y-m-d'),
+                    'ngay_ket_thuc' => $ngayKetThuc->format('Y-m-d'),
+                    'tinh_trang'    => 1,
+                    'updated_at'    => Carbon::now(),
+                ]);
+        } else {
+            // Tạo mới đơn đăng ký gói & chi tiết cho Gymmer này
+            $dkId = DB::table('dang_ky_goi')->insertGetId([
+                'id_hoi_vien'            => $clientId,
+                'ngay_dang_ky'           => $ngayBatDau->format('Y-m-d'),
+                'tinh_trang'             => 1,
+                'phuong_thuc_thanh_toan' => 1,
+                'is_thanh_toan'          => 1,
+                'tong_tien'              => 0,
+                'created_at'             => Carbon::now(),
+                'updated_at'             => Carbon::now(),
+            ]);
+
+            DB::table('chi_tiet_dang_ky_goi')->insert([
+                'id_dang_ky_goi' => $dkId,
+                'id_goi_tap'     => 2,
+                'id_trainer'     => $trainerId,
+                'so_buoi'        => 36,
+                'so_buoi_pt'     => $tongBuoi,
+                'don_gia'        => 0,
+                'thanh_tien'     => 0,
+                'ngay_bat_dau'   => $ngayBatDau->format('Y-m-d'),
+                'ngay_ket_thuc'  => $ngayKetThuc->format('Y-m-d'),
+                'tinh_trang'     => 1,
+                'created_at'     => Carbon::now(),
+                'updated_at'     => Carbon::now(),
+            ]);
+        }
+
+        return response()->json([
+            'status'  => true,
+            'success' => true,
+            'message' => 'Phân công Huấn luyện viên thành công!',
+        ]);
     }
+
 
     /**
      * Cập nhật / thay đổi Huấn luyện viên phụ trách

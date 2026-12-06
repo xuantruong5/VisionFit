@@ -28,6 +28,7 @@ const AuthScreen = ({ navigation }: any) => {
     const [loadingForgot, setLoadingForgot] = useState(false);
     const [loadingRegister, setLoadingRegister] = useState(false);
     const [timer, setTimer] = useState(600); // 10 phút đếm ngược (600s)
+    const [otpAttemptsLeft, setOtpAttemptsLeft] = useState(3);
 
     // Đếm ngược thời gian hiệu lực của mã OTP
     useEffect(() => {
@@ -182,6 +183,8 @@ const AuthScreen = ({ navigation }: any) => {
             const res = await apiFitlife.post('/client/quen-mat-khau', { email: targetEmail });
             if (res.data?.status || res.data?.success) {
                 setTimer(600); // 10 phút đếm ngược
+                setOtpAttemptsLeft(3);
+                setForgotOtp('');
                 Alert.alert(
                     'Đã gửi mã xác thực',
                     res.data?.message || 'Mã xác thực đã được gửi về email của bạn. Vui lòng kiểm tra hộp thư đến!',
@@ -206,36 +209,24 @@ const AuthScreen = ({ navigation }: any) => {
 
     // Bước 2: Đặt lại mật khẩu mới
     const handleResetPassword = async () => {
-        if (!forgotOtp.trim()) {
-            Alert.alert('Thông báo', 'Vui lòng nhập mã xác thực OTP 6 số');
-            return;
-        }
-        if (!forgotNewPassword.trim()) {
-            Alert.alert('Thông báo', 'Vui lòng nhập mật khẩu mới');
-            return;
-        }
-        if (forgotNewPassword.length < 6) {
-            Alert.alert('Thông báo', 'Mật khẩu mới phải có tối thiểu 6 ký tự');
-            return;
-        }
-        if (forgotNewPassword !== forgotConfirmPassword) {
-            Alert.alert('Thông báo', 'Mật khẩu xác nhận không trùng khớp');
+        if (otpAttemptsLeft <= 0 || timer <= 0) {
             return;
         }
 
         setLoadingForgot(true);
+
         try {
             const res = await apiFitlife.post('/client/dat-lai-mat-khau', {
                 email: forgotEmail.trim(),
-                otp: forgotOtp.trim(),
-                mat_khau_moi: forgotNewPassword,
-                xac_nhan_mat_khau: forgotConfirmPassword,
+                hash_reset: forgotOtp.trim(),
+                password: forgotNewPassword,
+                password_confirmation: forgotConfirmPassword,
             });
 
-            if (res.data?.status || res.data?.success) {
+            if (res.data?.success) {
                 Alert.alert(
                     'Thành công',
-                    'Đặt lại mật khẩu thành công! Bạn có thể đăng nhập ngay.',
+                    res.data.message,
                     [
                         {
                             text: 'Đăng nhập ngay',
@@ -247,19 +238,39 @@ const AuthScreen = ({ navigation }: any) => {
                                 setForgotOtp('');
                                 setForgotNewPassword('');
                                 setForgotConfirmPassword('');
+                                setOtpAttemptsLeft(3);
                             }
                         }
                     ]
                 );
             } else {
-                Alert.alert('Lỗi', res.data?.message || 'Không thể đặt lại mật khẩu.');
+                Alert.alert('Thất bại', res.data?.message || 'Có lỗi xảy ra.');
             }
+
         } catch (error: any) {
-            Alert.alert('Thất bại', error.response?.data?.message || 'Mã xác thực không đúng hoặc đã hết hạn.');
+            const responseData = error.response?.data;
+
+            console.log('LỖI ĐẶT LẠI MẬT KHẨU:', responseData);
+
+            if (responseData?.otp_attempts_left !== undefined) {
+                setOtpAttemptsLeft(Number(responseData.otp_attempts_left));
+            }
+
+            const errors = responseData?.errors;
+            const firstError = errors ? Object.values(errors).flat()[0] : null;
+
+            Alert.alert(
+                'Thất bại',
+                String(firstError || responseData?.message || 'Có lỗi xảy ra.')
+            );
+
         } finally {
+            // Quan trọng: luôn tắt loading dù API thành công hay thất bại
             setLoadingForgot(false);
         }
     };
+
+
 
     const handleLogin = async () => {
         const trimmedEmail = email.trim();
@@ -718,8 +729,13 @@ const AuthScreen = ({ navigation }: any) => {
                                                 onChangeText={setForgotOtp}
                                                 keyboardType="number-pad"
                                                 maxLength={6}
+                                                editable={otpAttemptsLeft > 0 && timer > 0}
                                             />
                                         </View>
+
+                                        <Text style={{ color: COLORS.textLight, fontSize: 12, marginTop: 6 }}>
+                                            Bạn còn {otpAttemptsLeft}/3 lần nhập mã OTP.
+                                        </Text>
                                     </View>
 
                                     <View style={styles.inputGroup}>
@@ -770,7 +786,7 @@ const AuthScreen = ({ navigation }: any) => {
                                         <TouchableOpacity
                                             style={[{ flex: 1.5 }, loadingForgot && { opacity: 0.7 }]}
                                             onPress={handleResetPassword}
-                                            disabled={loadingForgot}
+                                            disabled={loadingForgot || otpAttemptsLeft <= 0 || timer <= 0}
                                             activeOpacity={0.85}
                                         >
                                             <LinearGradient

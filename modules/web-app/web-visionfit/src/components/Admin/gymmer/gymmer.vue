@@ -317,7 +317,7 @@ export default {
     computed: {
         filteredGymmers() {
             return this.list_gymmer.filter((gymmer) => {
-                const keyword = this.search.toLowerCase();
+                const keyword = this.search.trim().toLowerCase();
 
                 const matchSearch =
                     gymmer.ho_ten.toLowerCase().includes(keyword) ||
