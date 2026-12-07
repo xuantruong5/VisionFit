@@ -93,4 +93,4 @@ RUN sed -i 's/\r$//' /usr/local/bin/start.sh /etc/nginx/sites-available/default 
 
 EXPOSE 3000
 
-CMD ["/usr/local/bin/start.sh"]
+CMD ["/bin/bash", "/usr/local/bin/start.sh"]
