@@ -1,3 +1,4 @@
+
 FROM php:8.2-fpm-bookworm
 
 ENV DEBIAN_FRONTEND=noninteractive \
@@ -11,8 +12,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
     AI_POSE_DIR=/app/modules/model_AI/build/visionfit-ai-pro \
     AI_POSE_PYTHON=/app/modules/model_AI/build/visionfit-ai-pro/.venv/bin/python
 
-# 1. System dependencies: PHP build libs, Nginx, Supervisor, Python 3, OpenCV/MediaPipe/HUD runtime libs
-
+# 1. System dependencies
 RUN apt-get update && apt-get install -y --no-install-recommends \
     git \
     unzip \
@@ -43,9 +43,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && docker-php-ext-install -j"$(nproc)" pdo_mysql pdo_sqlite mbstring exif pcntl bcmath gd zip \
     && rm -rf /var/lib/apt/lists/*
 
+# 2. Check system FFmpeg H.264 encoder
 RUN ffmpeg -hide_banner -encoders 2>/dev/null | grep -E 'libx264'
 
-# 2. PHP runtime tuning for video chunk uploads and AI analysis (matches PhanTichAiController 300s timeout)
+# 3. PHP runtime tuning
 RUN { \
     echo "upload_max_filesize = 128M"; \
     echo "post_max_size = 128M"; \
@@ -59,21 +60,27 @@ RUN { \
     echo "decorate_workers_output = no"; \
     } > /usr/local/etc/php-fpm.d/zz-visionfit.conf
 
-# 3. Composer
+# 4. Composer
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 WORKDIR /app
 
-# 4. Python AI environment (install CPU-only PyTorch first to keep image size small)
+# 5. Python AI environment
 COPY modules/model_AI/build/visionfit-ai-pro/requirements.txt /tmp/ai-requirements.txt
+
 RUN python3 -m venv /app/modules/model_AI/build/visionfit-ai-pro/.venv \
     && /app/modules/model_AI/build/visionfit-ai-pro/.venv/bin/pip install --upgrade pip \
     && /app/modules/model_AI/build/visionfit-ai-pro/.venv/bin/pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.2,<3" "torchvision>=0.17,<1" \
     && /app/modules/model_AI/build/visionfit-ai-pro/.venv/bin/pip install -r /tmp/ai-requirements.txt \
     && rm -f /tmp/ai-requirements.txt
 
-# 5. Backend (Laravel) dependencies & source
+# 6. Check OpenCV Python build information
+RUN /app/modules/model_AI/build/visionfit-ai-pro/.venv/bin/python -c \
+    "import cv2; print('OpenCV version:', cv2.__version__); print(cv2.getBuildInformation())"
+
+# 7. Backend dependencies
 COPY modules/backend/visionfit/composer.json modules/backend/visionfit/composer.lock /app/modules/backend/visionfit/
+
 RUN composer install \
     --working-dir=/app/modules/backend/visionfit \
     --no-dev \
@@ -83,16 +90,18 @@ RUN composer install \
     --no-interaction
 
 COPY modules/backend/visionfit /app/modules/backend/visionfit
+
 RUN composer dump-autoload --working-dir=/app/modules/backend/visionfit --optimize --no-dev \
     && php /app/modules/backend/visionfit/artisan package:discover --ansi || true
 
-# 6. VisionFit AI Pro source & trained models
+# 8. VisionFit AI Pro source & models
 COPY modules/model_AI/build/visionfit-ai-pro /app/modules/model_AI/build/visionfit-ai-pro
 
-# 7. Nginx, Supervisor & startup script
+# 9. Nginx, Supervisor & startup script
 COPY docker/nginx.conf /etc/nginx/sites-available/default
 COPY docker/supervisord.conf /etc/supervisor/conf.d/visionfit.conf
 COPY docker/start.sh /usr/local/bin/start.sh
+
 RUN sed -i 's/\r$//' /usr/local/bin/start.sh /etc/nginx/sites-available/default /etc/supervisor/conf.d/visionfit.conf \
     && chmod +x /usr/local/bin/start.sh
 
