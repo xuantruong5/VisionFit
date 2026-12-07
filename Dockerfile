@@ -12,6 +12,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
     AI_POSE_PYTHON=/app/modules/model_AI/build/visionfit-ai-pro/.venv/bin/python
 
 # 1. System dependencies: PHP build libs, Nginx, Supervisor, Python 3, OpenCV/MediaPipe/HUD runtime libs
+
 RUN apt-get update && apt-get install -y --no-install-recommends \
     git \
     unzip \
@@ -30,6 +31,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     python3-venv \
     python3-pip \
     ffmpeg \
+    libavcodec-extra \
+    libx264-164 \
     libgl1 \
     libglib2.0-0 \
     libsm6 \
@@ -39,6 +42,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
     && docker-php-ext-install -j"$(nproc)" pdo_mysql pdo_sqlite mbstring exif pcntl bcmath gd zip \
     && rm -rf /var/lib/apt/lists/*
+
+RUN ffmpeg -hide_banner -encoders 2>/dev/null | grep -E 'libx264'
 
 # 2. PHP runtime tuning for video chunk uploads and AI analysis (matches PhanTichAiController 300s timeout)
 RUN { \
