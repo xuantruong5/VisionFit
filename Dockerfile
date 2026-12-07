@@ -65,6 +65,7 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 WORKDIR /app
 
+
 # 5. Python AI environment
 COPY modules/model_AI/build/visionfit-ai-pro/requirements.txt /tmp/ai-requirements.txt
 
@@ -75,8 +76,10 @@ RUN python3 -m venv /app/modules/model_AI/build/visionfit-ai-pro/.venv \
     && rm -f /tmp/ai-requirements.txt
 
 # 6. Check OpenCV Python build information
+# 6. Check OpenCV and FFmpeg
 RUN /app/modules/model_AI/build/visionfit-ai-pro/.venv/bin/python -c \
-    "import cv2; print('OpenCV version:', cv2.__version__); print(cv2.getBuildInformation())"
+    "import cv2; print('OpenCV version:', cv2.__version__); print('OpenCV path:', cv2.__file__); print(cv2.getBuildInformation())" \
+    | grep -E 'OpenCV version:|OpenCV path:|Video I/O:|FFMPEG:|avcodec:|avformat:'
 
 # 7. Backend dependencies
 COPY modules/backend/visionfit/composer.json modules/backend/visionfit/composer.lock /app/modules/backend/visionfit/
