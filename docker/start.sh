@@ -14,14 +14,23 @@ mkdir -p \
     "${BACKEND_DIR}/storage/app/private/ai_pose_uploads" \
     "${BACKEND_DIR}/storage/app/public" \
     "${BACKEND_DIR}/bootstrap/cache" \
+    "${AI_DIR}/videos/uploads" \
     "${AI_DIR}/reports" \
+    "${AI_DIR}/data" \
+    "${AI_DIR}/models" \
+    "${AI_DIR}/logs" \
     /tmp/Ultralytics \
     /tmp/matplotlib
 
+chown www-data:www-data "${AI_DIR}"
 chown -R www-data:www-data \
     "${BACKEND_DIR}/storage" \
     "${BACKEND_DIR}/bootstrap/cache" \
+    "${AI_DIR}/videos" \
     "${AI_DIR}/reports" \
+    "${AI_DIR}/data" \
+    "${AI_DIR}/models" \
+    "${AI_DIR}/logs" \
     /tmp/Ultralytics \
     /tmp/matplotlib
 
