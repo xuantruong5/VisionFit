@@ -1,6 +1,7 @@
 
-#!/usr/bin/env bash
-set -euo pipefail
+
+#!/bin/sh
+set -eu
 
 BACKEND_DIR="/app/modules/backend/visionfit"
 AI_DIR="/app/modules/model_AI/build/visionfit-ai-pro"
