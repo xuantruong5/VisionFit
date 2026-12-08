@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use App\Http\Requests\Client\HoSo\StoreHoSoRequest;
 use App\Http\Requests\Client\HoSo\RegisterClientRequestv;
+use App\Http\Requests\Client\HoSo\UpdateProfileRequest;
 use App\Http\Requests\Client\DatLaiMatKhauRequest;
 use App\Http\Requests\Client\QuenMatKhauRequest;
 use App\Services\NutritionService;
@@ -21,6 +22,9 @@ use App\Services\RecommendationService;
 use App\Jobs\SendMailJob;
 use App\Models\ThongBao;
 use App\Models\Admin;
+use Illuminate\Support\Facades\Cache;
+use App\Http\Requests\Client\UploadAvatarRequest;
+use Illuminate\Support\Facades\Storage;
 
 
 
@@ -446,177 +450,97 @@ class MembersController extends Controller
     }
 
     // Cập nhật thông tin hồ sơ hội viên
-    public function updateProfile(Request $request)
+   public function updateProfile(UpdateProfileRequest $request)
     {
-        $client = Auth::guard('sanctum')->user() ?: Auth::guard('client')->user();
-        if (!$client && $request->filled('id_nguoi_dung')) {
-            $client = \App\Models\Client::find($request->id_nguoi_dung);
-        }
+        $client = Auth::guard('sanctum')->user();
 
         if (!$client) {
             return response()->json([
-                'status' => false,
                 'success' => false,
-                'message' => 'Không tìm thấy thông tin hội viên'
-            ], 404);
+                'message' => 'Vui lòng đăng nhập.',
+            ], 401);
         }
 
-        $request->validate([
-            'ho_ten' => 'nullable|string|max:255',
-            'so_dien_thoai' => 'nullable|string|max:20',
-            'email' => 'nullable|email|max:255',
-            'chieu_cao_cm' => 'nullable|numeric|min:30|max:250',
-            'can_nang_kg' => 'nullable|numeric|min:20|max:300',
-            'muc_tieu_hien_tai' => 'nullable|string|max:255',
-            'cap_do_hien_tai' => 'nullable|string|max:255',
-            'noi_tap_uu_tien' => 'nullable|string|max:255',
-            'dang_nguoi' => 'nullable|string|max:255',
-            'ngay_sinh' => 'nullable|string|max:50',
-            'gioi_tinh' => 'nullable',
-            'anh_dai_dien' => 'nullable|string',
+        $ngaySinh = $request->ngay_sinh;
+
+        if (!empty($ngaySinh)) {
+            $date = Carbon::createFromFormat('!d/m/Y', $ngaySinh);
+
+            if ($date->isAfter(today())) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Ngày sinh không được lớn hơn ngày hiện tại.',
+                ], 422);
+            }
+
+            $ngaySinh = $date->format('Y-m-d');
+        }
+
+        $gioiTinh = $request->gioi_tinh;
+
+        if (mb_strtolower((string) $gioiTinh) === 'nam') {
+            $gioiTinh = 0;
+        } elseif (
+            mb_strtolower((string) $gioiTinh) === 'nữ' ||
+            mb_strtolower((string) $gioiTinh) === 'nu'
+        ) {
+            $gioiTinh = 1;
+        }
+
+        $client->update([
+            'ho_ten' => $request->ho_ten,
+            'so_dien_thoai' => $request->so_dien_thoai,
+            'email' => $request->email,
+            'chieu_cao_cm' => $request->chieu_cao_cm,
+            'can_nang_kg' => $request->can_nang_kg,
+            'muc_tieu_hien_tai' => $request->muc_tieu_hien_tai,
+            'cap_do_hien_tai' => $request->cap_do_hien_tai,
+            'noi_tap_uu_tien' => $request->noi_tap_uu_tien,
+            'dang_nguoi' => $request->dang_nguoi,
+            'ngay_sinh' => $ngaySinh,
+            'gioi_tinh' => $gioiTinh,
         ]);
 
-        $dataUpdate = [];
-
-        if ($request->has('ho_ten') && $request->ho_ten !== null) {
-            $dataUpdate['ho_ten'] = $request->ho_ten;
-        }
-        if ($request->has('so_dien_thoai') && $request->so_dien_thoai !== null) {
-            $dataUpdate['so_dien_thoai'] = $request->so_dien_thoai;
-        }
-        if ($request->has('email') && !empty($request->email)) {
-            $exists = \App\Models\Client::where('email', $request->email)->where('id', '!=', $client->id)->exists();
-            if (!$exists) {
-                $dataUpdate['email'] = $request->email;
-            }
-        }
-        if ($request->has('chieu_cao_cm') && $request->chieu_cao_cm !== null) {
-            $dataUpdate['chieu_cao_cm'] = $request->chieu_cao_cm;
-        }
-        if ($request->has('can_nang_kg') && $request->can_nang_kg !== null) {
-            $dataUpdate['can_nang_kg'] = $request->can_nang_kg;
-        }
-        if (
-            isset($dataUpdate['chieu_cao_cm'], $dataUpdate['can_nang_kg'])
-            && (float) $dataUpdate['chieu_cao_cm'] > 0
-            && (float) $dataUpdate['can_nang_kg'] > 0
-        ) {
-            $dataUpdate['ngay_cap_nhat_chi_so'] = now();
-        }
-        if ($request->has('muc_tieu_hien_tai') && $request->muc_tieu_hien_tai !== null) {
-            $dataUpdate['muc_tieu_hien_tai'] = $request->muc_tieu_hien_tai;
-        }
-        if ($request->has('cap_do_hien_tai') && $request->cap_do_hien_tai !== null) {
-            $dataUpdate['cap_do_hien_tai'] = $request->cap_do_hien_tai;
-        }
-        if ($request->has('noi_tap_uu_tien') && $request->noi_tap_uu_tien !== null) {
-            $dataUpdate['noi_tap_uu_tien'] = $request->noi_tap_uu_tien;
-        }
-        if ($request->has('dang_nguoi') && $request->dang_nguoi !== null) {
-            $dataUpdate['dang_nguoi'] = $request->dang_nguoi;
-        }
-        if ($request->has('anh_dai_dien') && !empty($request->anh_dai_dien)) {
-            $dataUpdate['anh_dai_dien'] = $request->anh_dai_dien;
-        }
-
-        // Xử lý ngày sinh (hỗ trợ DD/MM/YYYY hoặc YYYY-MM-DD)
-        if ($request->filled('ngay_sinh')) {
-            $rawDate = trim($request->ngay_sinh);
-            if (preg_match('/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/', $rawDate, $m)) {
-                $dataUpdate['ngay_sinh'] = sprintf('%04d-%02d-%02d', $m[3], $m[2], $m[1]);
-            } else {
-                try {
-                    $dataUpdate['ngay_sinh'] = Carbon::parse($rawDate)->format('Y-m-d');
-                } catch (\Exception $e) {
-                    // giữ nguyên
-                }
-            }
-        }
-
-        // Xử lý giới tính: 'Nam' -> 0, 'Nữ' -> 1, hoặc số
-        if ($request->has('gioi_tinh')) {
-            $rawGender = trim((string)$request->gioi_tinh);
-            if (mb_strtolower($rawGender) === 'nam' || $rawGender === '0') {
-                $dataUpdate['gioi_tinh'] = 0;
-            } elseif (mb_strtolower($rawGender) === 'nữ' || mb_strtolower($rawGender) === 'nu' || $rawGender === '1') {
-                $dataUpdate['gioi_tinh'] = 1;
-            } else {
-                $dataUpdate['gioi_tinh'] = $rawGender;
-            }
-        }
-
-        // Xử lý upload avatar nếu gửi dạng file
-        if ($request->hasFile('avatar') || $request->hasFile('file')) {
-            $file = $request->file('avatar') ?? $request->file('file');
-            $path = $file->store('avatars', 'public');
-            $dataUpdate['anh_dai_dien'] = url(\Illuminate\Support\Facades\Storage::url($path));
-        }
-
-        if (!empty($dataUpdate)) {
-            $client->update($dataUpdate);
+        if ($request->filled('chieu_cao_cm') && $request->filled('can_nang_kg')) {
+            $client->update([
+                'ngay_cap_nhat_chi_so' => now(),
+            ]);
         }
 
         return response()->json([
-            'status' => true,
             'success' => true,
-            'message' => 'Cập nhật hồ sơ thành công',
-            'data' => $client
-        ]);
+            'message' => 'Cập nhật hồ sơ thành công.',
+            'data' => $client->fresh(),
+        ], 200);
     }
 
     // Tải lên ảnh đại diện mới
-    public function uploadAvatar(Request $request)
+    public function uploadAvatar(UploadAvatarRequest $request)
     {
-        $client = Auth::guard('sanctum')->user() ?: Auth::guard('client')->user();
-        if (!$client && $request->filled('id_nguoi_dung')) {
-            $client = \App\Models\Client::find($request->id_nguoi_dung);
-        }
-
-        if (!$client) {
+        $hoiVien = Auth::guard('sanctum')->user();
+        if (!$hoiVien) {
             return response()->json([
-                'status' => false,
-                'message' => 'Không tìm thấy thông tin hội viên'
-            ], 404);
+                'success' => false,
+                'message' => 'Vui lòng đăng nhập.',
+            ], 401);
         }
+        // Lưu ảnh mới vào storage
+        $avatarPath = $request->file('anh_dai_dien') ->store('avatars', 'public');
 
-        $request->validate([
-            'avatar' => 'nullable|file|mimes:jpg,jpeg,png,webp|max:10240',
-            'file' => 'nullable|file|mimes:jpg,jpeg,png,webp|max:10240',
-            'url' => 'nullable|string',
-        ]);
-
-        if ($request->filled('url')) {
-            $client->update(['anh_dai_dien' => $request->url]);
-            return response()->json([
-                'status' => true,
-                'success' => true,
-                'message' => 'Cập nhật ảnh đại diện thành công',
-                'url' => $request->url,
-                'data' => $client
-            ]);
+        // Xóa ảnh đại diện cũ nếu ảnh nằm trong thư mục avatars
+        if ($hoiVien->anh_dai_dien && str_starts_with($hoiVien->anh_dai_dien, 'avatars/')) {
+            Storage::disk('public')->delete($hoiVien->anh_dai_dien);
         }
-
-        $file = $request->file('avatar') ?? $request->file('file');
-
-        if ($file) {
-            $path = $file->store('avatars', 'public');
-            $url = url(\Illuminate\Support\Facades\Storage::url($path));
-
-            $client->update(['anh_dai_dien' => $url]);
-
-            return response()->json([
-                'status' => true,
-                'success' => true,
-                'message' => 'Cập nhật ảnh đại diện thành công',
-                'url' => $url,
-                'data' => $client
-            ]);
-        }
-
+        // Cập nhật ảnh đại diện
+        $hoiVien->anh_dai_dien = $avatarPath;
+        $hoiVien->save();
         return response()->json([
-            'status' => false,
-            'message' => 'Không tìm thấy file ảnh'
-        ], 400);
+            'success' => true,
+            'message' => 'Cập nhật ảnh đại diện thành công.',
+            'data' => [
+                'anh_dai_dien' => asset('storage/' . $avatarPath),
+            ],
+        ], 200);
     }
 
     // Đổi mật khẩu tài khoản hội viên
@@ -684,6 +608,16 @@ class MembersController extends Controller
                 'message' => 'Nếu email hợp lệ, mã xác thực sẽ được gửi đến email của bạn.'
             ], 200);
         }
+        $key = 'forgot_password:' . strtolower(trim($request->email));
+        $soLanGui = Cache::get($key, 0);
+        if ($soLanGui >= 3) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Bạn đã yêu cầu quá nhiều lần. Vui lòng thử lại sau 60 giây.'
+            ], 429);
+        }
+
+        Cache::put($key, $soLanGui + 1, now()->addSeconds(60));
 
         $otp = (string) random_int(100000, 999999);
 
