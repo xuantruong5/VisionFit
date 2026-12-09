@@ -104,6 +104,18 @@ class LichTapController extends Controller
         $gioBatDauMoi = $request->gio_bat_dau;
         $gioKetThucMoi = $request->gio_ket_thuc;
 
+        if (
+            $buoiTap->ngay_tap == $ngayMoi &&
+            substr($buoiTap->gio_bat_dau, 0, 5) == substr($gioBatDauMoi, 0, 5) &&
+            substr($buoiTap->gio_ket_thuc, 0, 5) == substr($gioKetThucMoi, 0, 5)
+        ) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Lịch PT đã được đổi trước đó.',
+            ]);
+        }
+        
+
         $batDau = strtotime($gioBatDauMoi);
         $ketThuc = strtotime($gioKetThucMoi);
 
@@ -257,6 +269,17 @@ class LichTapController extends Controller
         $ngayMoi = $request->ngay_tap;
         $gioBatDauMoi = $request->gio_bat_dau;
         $gioKetThucMoi = $request->gio_ket_thuc;
+        // Kiểm tra request đổi lịch trùng lặp
+        if (
+            $buoiTap->ngay_tap == $ngayMoi &&
+            substr($buoiTap->gio_bat_dau, 0, 5) == substr($gioBatDauMoi, 0, 5) &&
+            substr($buoiTap->gio_ket_thuc, 0, 5) == substr($gioKetThucMoi, 0, 5)
+        ) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Lịch PT đã được dời trước đó.',
+            ]);
+        }
 
         // Kiểm tra ngày không được trong quá khứ
         if ($ngayMoi < now()->toDateString()) {
