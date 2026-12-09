@@ -24,6 +24,20 @@ class TanSuatThuongController extends Controller
         ]);
         $idHoiVien = $hoiVien->id;
         $idDangKy = $request->id_dang_ky_chuong_trinh;
+        $kiemTra = DB::table('dang_ky_chuong_trinh')
+            ->where('id', $idDangKy)
+            ->where('id_hoi_vien', $idHoiVien)
+            ->where('tinh_trang', 1)
+            ->first();
+
+        if (!$kiemTra) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Không tìm thấy chương trình đăng ký hoặc bạn không có quyền truy cập.',
+            ], 404);
+        }
+
+
         // 1. Lấy danh sách ngày hoàn thành buổi tập
         $ngayTap = DB::table('lich_tap as lt')
             ->join('buoi_tap as bt', 'lt.id', '=', 'bt.id_lich_tap')
@@ -314,43 +328,46 @@ class TanSuatThuongController extends Controller
         ]);
     }
 
+    
     public function nhanPhanThuong(Request $request)
     {
         $hoiVien = Auth::guard('sanctum')->user();
+
         if (!$hoiVien) {
             return response()->json([
                 'success' => false,
                 'message' => 'Vui lòng đăng nhập.',
             ], 401);
         }
+
         $request->validate([
             'id' => 'required|integer',
         ]);
+
         $idHoiVien = $hoiVien->id;
         $idPhanThuong = $request->id;
 
-        $phanThuong = DB::table('phan_thuong_chuoi_tap')
+        $updated = DB::table('phan_thuong_chuoi_tap')
             ->where('id', $idPhanThuong)
             ->where('id_hoi_vien', $idHoiVien)
             ->where('tinh_trang', 0)
-            ->first();
-
-        if (!$phanThuong) {
-            return response()->json([
-                'message' => 'Phần thưởng không tồn tại hoặc đã nhận!'
-            ], 404);
-        }
-
-        DB::table('phan_thuong_chuoi_tap')
-            ->where('id', $idPhanThuong)
             ->update([
                 'tinh_trang' => 1,
                 'ngay_nhan' => now(),
                 'updated_at' => now(),
             ]);
 
+        if ($updated == 0) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Phần thưởng không tồn tại hoặc đã nhận!'
+            ], 404);
+        }
+
         return response()->json([
+            'success' => true,
             'message' => 'Nhận phần thưởng thành công!'
         ]);
     }
+
 }

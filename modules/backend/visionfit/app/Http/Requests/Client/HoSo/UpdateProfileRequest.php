@@ -24,7 +24,7 @@ class UpdateProfileRequest extends FormRequest
     {
         return [
             'ho_ten' => 'nullable|string|max:255',
-            'so_dien_thoai' => 'nullable|string|max:20',
+            'so_dien_thoai' => [ 'nullable', 'string','regex:/^(0|\+84)[0-9]{9}$/', ],
             'email' => 'nullable|email|max:255',
             'chieu_cao_cm' => 'required|numeric|min:30|max:250',
             'can_nang_kg' => 'required|numeric|min:20|max:300',
@@ -43,7 +43,7 @@ class UpdateProfileRequest extends FormRequest
             'ho_ten.max' => 'Họ tên không được vượt quá 255 ký tự.',
 
             'so_dien_thoai.string' => 'Số điện thoại không hợp lệ.',
-            'so_dien_thoai.max' => 'Số điện thoại không được vượt quá 20 ký tự.',
+            'so_dien_thoai.regex' => 'Số điện thoại phải có 10 chữ số hoặc bắt đầu bằng +84.',
 
             'email.email' => 'Email không đúng định dạng.',
             'email.max' => 'Email không được vượt quá 255 ký tự.',

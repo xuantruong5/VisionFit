@@ -185,7 +185,7 @@ const ChangeWorkoutScheduleScreen = ({ navigation,route }: any) => {
       if (response.data?.success) {
         Alert.alert(
           'Thành công',
-          'Đã gửi yêu cầu đổi lịch. Vui lòng chờ Trainer xác nhận.',
+          'Đổi lịch tập PT thành công. Lịch bạn đã đổi sẽ được gửi đến huấn luyện viên',
           [
             {
               text: 'Đồng ý',

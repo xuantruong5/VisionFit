@@ -374,10 +374,7 @@ class MembersController extends Controller
 
     public function getProfile(Request $request)
     {
-        $hoiVien = Auth::guard('sanctum')->user() ?: Auth::guard('client')->user();
-        if (!$hoiVien && $request->filled('id_nguoi_dung')) {
-            $hoiVien = \App\Models\Client::find($request->id_nguoi_dung);
-        }
+        $hoiVien = Auth::guard('sanctum')->user();
 
         if (!$hoiVien) {
             return response()->json([

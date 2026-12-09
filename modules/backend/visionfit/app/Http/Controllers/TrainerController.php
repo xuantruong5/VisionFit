@@ -57,6 +57,14 @@ class TrainerController extends Controller
         ]);
         if($check){
             $nhanVien = Auth::guard('trainer')->user();
+            if ($nhanVien->is_block == 1) {
+                Auth::guard('trainer')->logout();
+
+                return response()->json([
+                    'status' => false,
+                    'message' => 'Tài khoản của bạn đã bị khóa!'
+                ], 403);
+            }
             if($nhanVien->is_active == 0){
                 return response()->json([
                     'status' => false,
@@ -345,6 +353,7 @@ class TrainerController extends Controller
             ->join('clients as c', 'dk.id_hoi_vien', '=', 'c.id')
             ->leftJoin('goi_tap as gt', 'ct.id_goi_tap', '=', 'gt.id')
             ->leftJoin('lich_su_chi_so_dinh_duong as ls', 'c.id', '=', 'ls.id_user')
+            ->whereRaw('ls.id IS NULL OR ls.id = (  SELECT MAX(id) FROM lich_su_chi_so_dinh_duong WHERE id_user = c.id)')
             ->where('ct.id_trainer', $trainer->id)
             ->where('c.id', $id)
             ->whereIn('ct.tinh_trang', [1, 2, 3])
