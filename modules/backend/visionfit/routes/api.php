@@ -66,8 +66,8 @@ Route::get('/ke-hoach-an', [KeHoachAnController::class, 'keHoachAn']);
 
 // member
 
-Route::post('/ho-so/cap-nhat', [MembersController::class, 'updateProfile']);
-Route::post('/ho-so/avatar', [MembersController::class, 'uploadAvatar']);
+// Route::post('/ho-so/cap-nhat', [MembersController::class, 'updateProfile']);
+// Route::post('/ho-so/avatar', [MembersController::class, 'uploadAvatar']);
 
 // Route::get('/chuong-trinh-tap', [MembersController::class, 'getChuongTrinhTap']);
 // Route::get('/chuong-trinh-tap/khong-muc-tieu', [MembersController::class, 'getChuongTrinhTapKhongMucTieu']);
