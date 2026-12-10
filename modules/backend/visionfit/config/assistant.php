@@ -8,13 +8,13 @@ return [
 
     // Official Gemini REST API (Native Function Calling :generateContent + Embeddings :embedContent)
     'gemini_base_url' => env('GEMINI_BASE_URL', 'https://generativelanguage.googleapis.com/v1beta'),
-    'gemini_api_key' => env('GEMINI_API_KEY'),
+    'gemini_api_key' => env('GEMINI_API_KEY') ?: env('AI_API_KEY'),
 
     // Verified active models on /v1beta/models supporting generateContent + Native Function Calling
-    'gemini_model' => env('GEMINI_MODEL', 'gemini-flash-lite-latest'),
+    'gemini_model' => env('GEMINI_MODEL') ?: env('AI_MODEL', 'gemini-flash-lite-latest'),
     'gemini_fallback_models' => array_values(array_filter(array_map(
         'trim',
-        explode(',', (string) env('GEMINI_FALLBACK_MODELS', 'gemini-flash-lite-latest,gemini-3.5-flash-lite,gemini-3.8-flash,gemini-flash-latest'))
+        explode(',', (string) (env('GEMINI_FALLBACK_MODELS') ?: env('AI_FALLBACK_MODELS', 'gemini-flash-lite-latest,gemini-2.5-flash-lite,gemini-2.5-flash,gemini-flash-latest')))
     ))),
 
     // Verified Gemini Embedding model for semantic search in search_fitness_knowledge

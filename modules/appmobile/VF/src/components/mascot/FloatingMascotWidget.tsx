@@ -630,6 +630,7 @@ const MascotInner: React.FC<MascotProps> = ({
                 stage={currentStage}
                 state={currentState}
                 mode="bouncing"
+                paused={isChatVisible}
                 width={WIDGET_WIDTH}
                 height={WIDGET_HEIGHT}
               />

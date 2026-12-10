@@ -295,6 +295,122 @@ class AssistantController extends Controller
         return response()->json($payload, $httpStatus);
     }
 
+    /**
+     * POST /api/assistant/transcribe
+     * Chuyển đổi đoạn ghi âm giọng nói tiếng Việt (base64 m4a/wav/mp3) sang văn bản bằng Gemini Audio.
+     */
+    public function transcribe(Request $request): JsonResponse
+    {
+        $audioB64 = trim((string) $request->input('audio_base64', ''));
+        $mimeType = trim((string) $request->input('mime_type', 'audio/mp4')) ?: 'audio/mp4';
+
+        if ($audioB64 === '') {
+            return response()->json([
+                'status' => false,
+                'message' => 'Thiếu dữ liệu âm thanh để nhận diện.',
+            ], 422);
+        }
+
+        // Giới hạn tối đa ~6MB base64 (~4.5MB file ghi âm, tương đương > 10 phút AAC 32kbps)
+        if (strlen($audioB64) > 8_000_000) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Đoạn ghi âm quá dài, vui lòng nói ngắn gọn dưới 30 giây.',
+            ], 413);
+        }
+
+        $allowedMimes = ['audio/mp4', 'audio/m4a', 'audio/aac', 'audio/wav', 'audio/mpeg', 'audio/ogg', 'audio/webm', 'audio/3gpp'];
+        if (!in_array(strtolower($mimeType), $allowedMimes, true)) {
+            $mimeType = 'audio/mp4';
+        }
+
+        $apiKey = (string) config('assistant.gemini_api_key', '');
+        if ($apiKey === '') {
+            return response()->json([
+                'status' => false,
+                'message' => 'Dịch vụ nhận diện giọng nói AI chưa được cấu hình khóa API.',
+            ], 503);
+        }
+
+        $baseUrl = rtrim((string) config('assistant.gemini_base_url', 'https://generativelanguage.googleapis.com/v1beta'), '/');
+        $primaryModel = (string) config('assistant.gemini_model', 'gemini-flash-lite-latest');
+        $fallbackModels = (array) config('assistant.gemini_fallback_models', []);
+        // Ưu tiên model chuyên dụng nhận diện giọng nói (gemini-3.5-transcribe) để tránh 503 từ nhóm flash chung
+        $models = array_values(array_unique(array_filter(array_merge(
+            ['gemini-3.5-transcribe', 'gemini-3-flash-preview'],
+            [$primaryModel],
+            $fallbackModels,
+            ['gemini-3.8-flash', 'gemini-flash-lite-latest', 'gemini-flash-latest']
+        ))));
+        $sslVerify = (bool) config('assistant.ssl_verify', false);
+
+        $prompt = 'Bạn là bộ chuyển giọng nói thành văn bản (Speech-to-Text) cho ứng dụng tập gym VisionFit. '
+            . 'Hãy chép lại CHÍNH XÁC lời nói tiếng Việt (giữ nguyên các thuật ngữ gym như Squat, Push-up, Plank, Cardio, TDEE, BMI, Eat Clean nếu người dùng nói) trong đoạn âm thanh này. '
+            . 'CHỈ trả về đúng câu văn bản đã nhận diện, KHÔNG thêm giải thích, KHÔNG thêm mốc thời gian, KHÔNG thêm dấu ngoặc kép. '
+            . 'Nếu đoạn âm thanh chỉ có im lặng, nhiễu nền hoặc không có lời nói rõ ràng, trả về đúng một từ: EMPTY';
+
+        foreach ($models as $model) {
+            try {
+                $url = sprintf('%s/models/%s:generateContent?key=%s', $baseUrl, urlencode($model), urlencode($apiKey));
+                $response = \Illuminate\Support\Facades\Http::withOptions(['verify' => $sslVerify])
+                    ->timeout(18)
+                    ->post($url, [
+                        'contents' => [[
+                            'role' => 'user',
+                            'parts' => [
+                                ['text' => $prompt],
+                                ['inlineData' => [
+                                    'mimeType' => $mimeType,
+                                    'data' => $audioB64,
+                                ]],
+                            ],
+                        ]],
+                        'generationConfig' => [
+                            'temperature' => 0.0,
+                            'maxOutputTokens' => 256,
+                        ],
+                    ]);
+
+                if (!$response->successful()) {
+                    continue;
+                }
+
+                $parts = data_get($response->json(), 'candidates.0.content.parts', []);
+                $rawText = '';
+                foreach ((array) $parts as $part) {
+                    if (isset($part['text']) && is_string($part['text'])) {
+                        $rawText .= $part['text'];
+                    }
+                }
+                $text = trim($rawText);
+                // Loại bỏ các timestamp vô tình xuất hiện hoặc dấu ngoặc kép bao quanh
+                $text = preg_replace('/\b\d{1,2}:\d{2}\b/', '', $text) ?? $text;
+                $text = trim($text, " \t\n\r\0\x0B\"'“”");
+
+                if ($text === '' || stripos($text, 'EMPTY') === 0) {
+                    return response()->json([
+                        'status' => false,
+                        'text' => '',
+                        'message' => 'Không nghe thấy lời nói rõ ràng. Bạn hãy nói gần micro hơn rồi thử lại nhé.',
+                    ], 200);
+                }
+
+                return response()->json([
+                    'status' => true,
+                    'text' => $text,
+                    'model' => $model,
+                ]);
+            } catch (\Throwable $e) {
+                continue;
+            }
+        }
+
+        return response()->json([
+            'status' => false,
+            'message' => 'Không thể kết nối dịch vụ nhận diện giọng nói lúc này. Bạn có thể tiếp tục nhập chữ.',
+        ], 503);
+    }
+
     private function isValidIsoDate(string $v): bool
     {
         if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $v)) {
