@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -14,73 +14,20 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import LinearGradient from 'react-native-linear-gradient';
 import { launchCamera, launchImageLibrary } from 'react-native-image-picker';
 import Video from 'react-native-video';
-import apiFitlife, { BASE_URL } from '../../../general/api';
+import apiFitlife from '../../../general/api';
 import { COLORS, SHADOWS } from '../../../general/theme';
+import {
+  ExerciseChoice,
+  LocalVideoAsset,
+  LichSuItem,
+  taoUrlVideo,
+  useAiAnalysisState,
+  startBackgroundVideoAnalysis,
+  markAiAnalysisSeen,
+  clearAiAnalysisError,
+} from './aiAnalysisStore';
 
-type ExerciseChoice = 'auto' | 'squat' | 'push_up';
 type TabMode = 'phan_tich' | 'lich_su';
-
-interface LocalVideoAsset {
-  uri: string;
-  fileName?: string;
-  type?: string;
-}
-
-interface RepDetail {
-  repNumber: number;
-  status: string;
-  metricsSummary: string;
-  feedback: string;
-  advice?: string;
-}
-
-interface KetQuaPhanTich {
-  idBanGhi?: number;
-  trangThai?: string;
-  tenTrainer?: string | null;
-  title: string;
-  exerciseLabel: string;
-  annotatedVideoUrl: string | null;
-  score: number;
-  rating: string;
-  ratingColor: string;
-  validRepsText: string;
-  primaryAngleLabel: string;
-  primaryAngleVal: string;
-  secondaryAngleLabel: string;
-  secondaryAngleVal: string;
-  goodPoints: string[];
-  improvements: string[];
-  repsDetail: RepDetail[];
-}
-
-interface TomTatAi {
-  dat_chuan: boolean;
-  nhan_xet_ngan: string;
-  diem_tot: string[];
-  de_xuat_cai_thien: string[];
-  chi_tiet_rep: { rep: number; dat: boolean; thong_so: string; nhan_xet: string; goi_y?: string | null }[];
-}
-
-interface LichSuItem {
-  id: number;
-  ten_video: string;
-  ten_bai_tap: string;
-  tong_rep: number;
-  rep_dat: number;
-  diem_ai: number;
-  tom_tat_ai?: TomTatAi;
-  diem_trainer: number | null;
-  nhan_xet_trainer: string | null;
-  ten_trainer: string | null;
-  trang_thai: string;
-  ngay_gui: string;
-  thoi_gian_duyet: string | null;
-  video_url: string | null;
-}
-
-const APP_ENGINE = 'yolo_pose';
-const CHUNK_BYTES = 700 * 1024;
 
 // Hiển thị nhãn và màu theo trạng thái duyệt của HLV
 const layNhanTrangThai = (trangThai?: string) => {
@@ -90,153 +37,20 @@ const layNhanTrangThai = (trangThai?: string) => {
   return { label: 'Chờ HLV kiểm tra', color: '#D97706', bg: '#FEF3C7' };
 };
 
-// Đọc từng mảnh video sang base64 để upload không vướng giới hạn 2MB của PHP
-const docManhBase64 = (blob: Blob): Promise<string> =>
-  new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      const str = typeof reader.result === 'string' ? reader.result : '';
-      const idx = str.indexOf(',');
-      resolve(idx >= 0 ? str.slice(idx + 1) : str);
-    };
-    reader.onerror = () => reject(new Error('Không thể đọc file video từ thiết bị.'));
-    reader.readAsDataURL(blob);
-  });
-
-const taoUrlVideo = (path: string | null | undefined): string | null => {
-  if (!path) return null;
-  const sep = path.includes('?') ? '&' : '?';
-  return `${BASE_URL}${path.startsWith('/') ? '' : '/'}${path}${sep}t=${Date.now()}`;
-};
-
-// Chuẩn hóa dữ liệu JSON từ BE sang định dạng hiển thị
-const chuanHoaKetQua = (raw: any, displayTitle: string): KetQuaPhanTich => {
-  const report = raw?.report || {};
-  const exercise = String(raw?.detected_exercise || report?.exercise || 'squat').toLowerCase();
-  const isPushUp = exercise === 'push_up';
-  const exerciseLabel =
-    raw?.exercise_label || (isPushUp ? 'Hít đất (Push-up)' : 'Gánh đùi (Squat)');
-
-  const totalReps = Number(report?.total_reps_counted ?? 0);
-  const goodReps = Number(report?.good_reps_count ?? 0);
-  const score =
-    typeof report?.form_score_pct === 'number'
-      ? Math.round(report.form_score_pct)
-      : totalReps > 0
-      ? Math.round((goodReps / totalReps) * 100)
-      : 0;
-
-  const rating =
-    totalReps === 0
-      ? 'Chưa đủ biên độ Rep'
-      : score >= 85
-      ? 'Kỹ thuật xuất sắc'
-      : score >= 60
-      ? 'Khá tốt • Cần tinh chỉnh'
-      : 'Cần sửa kỹ thuật';
-  const ratingColor =
-    totalReps === 0 ? '#64748B' : score >= 85 ? '#10B981' : score >= 60 ? '#F59E0B' : '#EF4444';
-
-  const rawReps: any[] = Array.isArray(report?.reps_detail) ? report.reps_detail : [];
-  const pAngles: number[] = [];
-  const sAngles: number[] = [];
-  const goodSet = new Set<string>();
-  const badSet = new Set<string>();
-
-  const repsDetail: RepDetail[] = rawReps.map((r, idx) => {
-    const status = String(r?.status || 'BAD_FORM').toUpperCase();
-    let metricsSummary = '';
-
-    if (isPushUp) {
-      const elbow = typeof r?.min_elbow_angle === 'number' ? r.min_elbow_angle : null;
-      const spine = typeof r?.min_spine_angle === 'number' ? r.min_spine_angle : null;
-      if (elbow !== null) pAngles.push(elbow);
-      if (spine !== null) sAngles.push(spine);
-      metricsSummary = `Khuỷu đáy: ${elbow !== null ? elbow.toFixed(1) + '°' : '--'} • Trục plank: ${
-        spine !== null ? spine.toFixed(1) + '°' : '--'
-      }`;
-    } else {
-      const knee =
-        typeof r?.min_knee_angle === 'number'
-          ? r.min_knee_angle
-          : typeof r?.knee_angle_bottom === 'number'
-          ? r.knee_angle_bottom
-          : null;
-      const torso =
-        typeof r?.max_torso_lean_vert === 'number'
-          ? r.max_torso_lean_vert
-          : typeof r?.max_torso_lean === 'number'
-          ? r.max_torso_lean
-          : typeof r?.torso_lean_bottom === 'number'
-          ? r.torso_lean_bottom
-          : null;
-      if (knee !== null) pAngles.push(knee);
-      if (torso !== null) sAngles.push(torso);
-      metricsSummary = `Gối đáy: ${knee !== null ? knee.toFixed(1) + '°' : '--'} • Nghiêng thân: ${
-        torso !== null ? torso.toFixed(1) + '°' : '--'
-      }`;
-    }
-
-    const feedback = String(
-      r?.feedback || r?.reason || (status === 'GOOD_FORM' ? 'Đạt chuẩn kỹ thuật' : 'Cần điều chỉnh')
-    );
-    const advice = r?.correction_tip ? String(r.correction_tip) : r?.advice ? String(r.advice) : undefined;
-    if (status === 'GOOD_FORM') goodSet.add(feedback);
-    else badSet.add(advice ? `${feedback} → ${advice}` : feedback);
-
-    return {
-      repNumber: Number(r?.rep_number ?? idx + 1),
-      status,
-      metricsSummary,
-      feedback,
-      advice,
-    };
-  });
-
-  const avg = (arr: number[]) => (arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : null);
-  const avgP = avg(pAngles);
-  const avgS = avg(sAngles);
-
-  return {
-    idBanGhi: raw?.id_ban_ghi,
-    trangThai: raw?.trang_thai,
-    tenTrainer: raw?.ten_trainer || null,
-    title: displayTitle,
-    exerciseLabel,
-    annotatedVideoUrl: taoUrlVideo(raw?.annotated_video),
-    score,
-    rating,
-    ratingColor,
-    validRepsText: `${goodReps}/${totalReps} Reps`,
-    primaryAngleLabel: isPushUp ? 'Góc khuỷu tay TB' : 'Góc khớp gối TB',
-    primaryAngleVal:
-      avgP !== null ? `${avgP.toFixed(1)}° ${isPushUp ? '(chuẩn 70°-90°)' : '(chuẩn 65°-90°)'}` : '--',
-    secondaryAngleLabel: isPushUp ? 'Trục thân Plank TB' : 'Độ nghiêng thân TB',
-    secondaryAngleVal:
-      avgS !== null ? `${avgS.toFixed(1)}° ${isPushUp ? '(chuẩn 170°-180°)' : '(chuẩn 20°-35°)'}` : '--',
-    goodPoints: goodSet.size
-      ? Array.from(goodSet)
-      : [`VisionFit AI đã nhận diện bài ${exerciseLabel} và phân tích khung xương hoàn tất.`],
-    improvements: badSet.size
-      ? Array.from(badSet)
-      : totalReps === 0
-      ? ['Chưa ghi nhận rep hoàn chỉnh. Hãy quay góc ngang/45° thấy rõ toàn thân và thực hiện đủ biên độ.']
-      : ['Toàn bộ rep đều đạt chuẩn kỹ thuật! Hãy duy trì nhịp độ kiểm soát ổn định.'],
-    repsDetail,
-  };
-};
-
 const AiVideoAnalysisScreen = ({ navigation }: any) => {
+  const bgState = useAiAnalysisState();
+  const isAnalyzing = bgState.phase === 'uploading' || bgState.phase === 'analyzing';
+  const analysisResult = bgState.result;
+
   const [activeTab, setActiveTab] = useState<TabMode>('phan_tich');
   const [serverOnline, setServerOnline] = useState<boolean | null>(null);
-  const [exerciseMode, setExerciseMode] = useState<ExerciseChoice>('auto');
+  const [exerciseMode, setExerciseMode] = useState<ExerciseChoice>(bgState.exerciseMode || 'auto');
 
   const [selectedVideo, setSelectedVideo] = useState<LocalVideoAsset | null>(null);
-  const [isAnalyzing, setIsAnalyzing] = useState(false);
-  const dangGuiRef = useRef(false);
-  const [analysisResult, setAnalysisResult] = useState<KetQuaPhanTich | null>(null);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [localErrorMsg, setLocalErrorMsg] = useState<string | null>(null);
   const [videoError, setVideoError] = useState<string | null>(null);
+
+  const errorMsg = localErrorMsg || bgState.errorMsg;
 
   const [lichSu, setLichSu] = useState<LichSuItem[]>([]);
   const [loadingLichSu, setLoadingLichSu] = useState(false);
@@ -275,6 +89,7 @@ const AiVideoAnalysisScreen = ({ navigation }: any) => {
   };
 
   useEffect(() => {
+    markAiAnalysisSeen();
     apiFitlife
       .get('/ai-phan-tich/trang-thai', { timeout: 20000 })
       .then((res) => setServerOnline(Boolean(res.data?.status)))
@@ -282,13 +97,23 @@ const AiVideoAnalysisScreen = ({ navigation }: any) => {
     taiLichSu();
   }, []);
 
+  // Tự động cập nhật lịch sử và trạng thái khi tiến trình chạy ngầm hoàn tất
+  useEffect(() => {
+    if (bgState.phase === 'done') {
+      markAiAnalysisSeen();
+      setServerOnline(true);
+      taiLichSu();
+    }
+  }, [bgState.phase, bgState.historyRevision]);
+
   const handlePickVideo = () => {
     launchImageLibrary({ mediaType: 'video', videoQuality: 'medium' })
       .then((res) => {
         const file = res.assets?.[0];
         if (file?.uri) {
           setSelectedVideo({ uri: file.uri, fileName: file.fileName, type: file.type });
-          setErrorMsg(null);
+          setLocalErrorMsg(null);
+          clearAiAnalysisError();
         }
       })
       .catch(() => Alert.alert('Thông báo', 'Không thể mở thư viện video.'));
@@ -300,88 +125,26 @@ const AiVideoAnalysisScreen = ({ navigation }: any) => {
         const file = res.assets?.[0];
         if (file?.uri) {
           setSelectedVideo({ uri: file.uri, fileName: file.fileName, type: file.type });
-          setErrorMsg(null);
+          setLocalErrorMsg(null);
+          clearAiAnalysisError();
         }
       })
       .catch(() => Alert.alert('Thông báo', 'Không thể mở camera để quay video.'));
   };
 
-  const guiVideoLenBe = async (asset: LocalVideoAsset): Promise<KetQuaPhanTich> => {
-    const fileName = asset.fileName || `workout_${Date.now()}.mp4`;
-    const blob = await fetch(asset.uri).then((r) => r.blob());
-
-    if (blob.size <= 1_400_000) {
-      const formData = new FormData();
-      formData.append('video', {
-        uri: asset.uri,
-        name: fileName,
-        type: asset.type || 'video/mp4',
-      } as any);
-      formData.append('exercise', exerciseMode);
-      formData.append('engine', APP_ENGINE);
-
-      const res = await apiFitlife.post('/ai-phan-tich/phan-tich-truc-tiep', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-        timeout: 240000,
-      });
-      if (!res.data?.status) throw new Error(res.data?.message || 'Phân tích video thất bại.');
-      return chuanHoaKetQua(res.data.data, fileName);
-    }
-
-    const uploadId = `vf_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-    const totalChunks = Math.ceil(blob.size / CHUNK_BYTES);
-
-    for (let i = 0; i < totalChunks; i++) {
-      const slice = blob.slice(i * CHUNK_BYTES, Math.min((i + 1) * CHUNK_BYTES, blob.size));
-      const b64 = await docManhBase64(slice);
-      await apiFitlife.post(
-        '/ai-phan-tich/tai-manh-video',
-        { upload_id: uploadId, chunk_index: i, data: b64 },
-        { timeout: 30000 }
-      );
-    }
-
-    const res = await apiFitlife.post(
-      '/ai-phan-tich/phan-tich-video',
-      { upload_id: uploadId, filename: fileName, exercise: exerciseMode, engine: APP_ENGINE },
-      { timeout: 240000 }
-    );
-    if (!res.data?.status) throw new Error(res.data?.message || 'Phân tích video thất bại.');
-    return chuanHoaKetQua(res.data.data, fileName);
-  };
-
   const triggerAnalysis = () => {
-    if (dangGuiRef.current || isAnalyzing) return;
+    if (isAnalyzing) return;
     if (!selectedVideo) {
-      setErrorMsg('Vui lòng chọn video từ thư viện hoặc quay trực tiếp trước khi gửi phân tích.');
+      setLocalErrorMsg('Vui lòng chọn video từ thư viện hoặc quay trực tiếp trước khi gửi phân tích.');
       return;
     }
 
-    dangGuiRef.current = true;
-    const videoDangGui = selectedVideo;
-    setIsAnalyzing(true);
-    setErrorMsg(null);
+    setLocalErrorMsg(null);
     setVideoError(null);
-    setAnalysisResult(null);
-
-    guiVideoLenBe(videoDangGui)
-      .then((result) => {
-        setAnalysisResult(result);
-        setSelectedVideo(null);
-        setServerOnline(true);
-        taiLichSu();
-      })
-      .catch((err: any) => {
-        const msg =
-          err?.response?.data?.message ||
-          err?.message ||
-          `Không kết nối được máy chủ VisionFit (${BASE_URL}).`;
-        setErrorMsg(msg);
-      })
-      .finally(() => {
-        dangGuiRef.current = false;
-        setIsAnalyzing(false);
-      });
+    const started = startBackgroundVideoAnalysis(selectedVideo, exerciseMode);
+    if (started) {
+      setSelectedVideo(null);
+    }
   };
 
   return (
@@ -558,10 +321,29 @@ const AiVideoAnalysisScreen = ({ navigation }: any) => {
           {isAnalyzing ? (
             <View style={styles.analyzingCard}>
               <ActivityIndicator size="large" color={COLORS.primary} />
-              <Text style={styles.analyzingTitle}>VisionFit AI đang phân tích từng khung hình...</Text>
-              <Text style={styles.analyzingSub}>
-                Đang trích xuất khung xương, đo góc cơ sinh học và gửi kết quả cho Huấn luyện viên kiểm tra.
+              <Text style={styles.analyzingTitle}>
+                {bgState.statusText || 'VisionFit AI đang phân tích từng khung hình...'}
               </Text>
+              <View style={styles.progressBarTrack}>
+                <View
+                  style={[
+                    styles.progressBarFill,
+                    { width: `${Math.max(8, Math.min(100, bgState.progressPct))}%` },
+                  ]}
+                />
+              </View>
+              <Text style={styles.progressPctText}>{bgState.progressPct}%</Text>
+              <Text style={styles.analyzingSub}>
+                Bạn có thể quay lại và dùng các chức năng khác — AI vẫn tiếp tục phân tích ngầm và thông báo ngay khi có kết quả.
+              </Text>
+              <TouchableOpacity
+                style={styles.runBackgroundBtn}
+                onPress={() => navigation.goBack()}
+                activeOpacity={0.85}
+              >
+                <Ionicons name="albums-outline" size={16} color={COLORS.primary} />
+                <Text style={styles.runBackgroundBtnText}>Chạy ngầm & tiếp tục dùng app</Text>
+              </TouchableOpacity>
             </View>
           ) : analysisResult ? (
             <View style={styles.resultContainer}>
@@ -1159,6 +941,43 @@ const styles = StyleSheet.create({
     backgroundColor: '#F1F5F9',
   },
   toggleVideoText: { fontSize: 12, fontWeight: '700', color: COLORS.primary },
+  progressBarTrack: {
+    width: '100%',
+    height: 7,
+    backgroundColor: '#E2E8F0',
+    borderRadius: 99,
+    overflow: 'hidden',
+    marginTop: 12,
+  },
+  progressBarFill: {
+    height: '100%',
+    backgroundColor: COLORS.primary,
+    borderRadius: 99,
+  },
+  progressPctText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: COLORS.primary,
+    marginTop: 5,
+  },
+  runBackgroundBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    marginTop: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 12,
+    backgroundColor: '#E6F4F6',
+    borderWidth: 1,
+    borderColor: '#B2DFE5',
+  },
+  runBackgroundBtnText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: COLORS.primary,
+  },
 });
 
 export default AiVideoAnalysisScreen;

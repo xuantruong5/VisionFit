@@ -109,20 +109,21 @@ const MemberProfile = ({ navigation }: any) => {
     const [showDatePicker, setShowDatePicker] = useState(false);
     // Tính chỉ số BMI và xếp loại thể trạng
     const getBMIData = () => {
-        const heightM = parseFloat(member.chieu_cao_cm) / 100;
-        const weightKg = parseFloat(member.can_nang_kg);
-        if (heightM > 0 && weightKg > 0) {
+        const heightCm = parseFloat(String(member.chieu_cao_cm ?? '').trim());
+        const weightKg = parseFloat(String(member.can_nang_kg ?? '').trim());
+        const heightM = heightCm / 100;
+        if (Number.isFinite(heightM) && Number.isFinite(weightKg) && heightM > 0 && weightKg > 0) {
             const bmi = parseFloat((weightKg / (heightM * heightM)).toFixed(1));
-            let status = 'Bình thường';
+            let status = 'Cân đối chuẩn';
             let color = '#10B981';
 
             if (bmi < 18.5) {
                 status = 'Gầy';
                 color = '#FF9800';
-            } else if (bmi >= 18.5 && bmi < 24.9) {
+            } else if (bmi < 25) {
                 status = 'Cân đối chuẩn';
                 color = '#10B981';
-            } else if (bmi >= 25 && bmi < 29.9) {
+            } else if (bmi < 30) {
                 status = 'Thừa cân nhẹ';
                 color = '#FF9800';
             } else {
@@ -132,7 +133,7 @@ const MemberProfile = ({ navigation }: any) => {
 
             return { bmi, status, color };
         }
-        return { bmi: 22.2, status: 'Cân đối', color: '#10B981' };
+        return { bmi: null as number | null, status: 'Chưa cập nhật', color: '#9CA3AF' };
     };
 
     const bmiData = getBMIData();
@@ -631,7 +632,11 @@ const MemberProfile = ({ navigation }: any) => {
                             <ProfileItem
                                 icon="body-outline"
                                 title="Chỉ số cơ thể (Chiều cao / Cân nặng)"
-                                value={`${member.chieu_cao_cm} cm • ${member.can_nang_kg} kg`}
+                                value={
+                                    member.chieu_cao_cm && member.can_nang_kg
+                                        ? `${member.chieu_cao_cm} cm • ${member.can_nang_kg} kg`
+                                        : 'Chưa cập nhật'
+                                }
                             />
                             <View style={[styles.profileItem, styles.itemBorder]}>
                                 <View style={styles.itemIconWrap}>
@@ -640,7 +645,9 @@ const MemberProfile = ({ navigation }: any) => {
                                 <View style={styles.itemContent}>
                                     <Text style={styles.itemTitle}>Chỉ số khối cơ thể (BMI)</Text>
                                     <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 3 }}>
-                                        <Text style={styles.itemValue}>{bmiData.bmi} </Text>
+                                        <Text style={styles.itemValue}>
+                                            {bmiData.bmi !== null ? `${bmiData.bmi} ` : '— '}
+                                        </Text>
                                         <View style={[styles.bmiBadge, { backgroundColor: `${bmiData.color}20` }]}>
                                             <Text style={[styles.bmiBadgeText, { color: bmiData.color }]}>
                                                 {bmiData.status}

@@ -7,6 +7,7 @@ import React, { useEffect, useState } from "react";
 import Ionicons from "react-native-vector-icons/Ionicons";
 import { notificationEmitter } from "./src/general/notification";
 import { FloatingMascotWidget } from "./src/components/mascot/FloatingMascotWidget";
+import { AiAnalysisBanner } from "./src/page/member/AiVideoAnalysis/AiAnalysisBanner";
 import MemberHome from "./src/page/member/MemberHome";
 import WorkoutPlanScreen from "./src/page/member/WorkoutPlanScreen";
 import Homepage from "./src/page/trainners/HomePage";
@@ -432,6 +433,7 @@ const App = () => {
           <Stack.Screen name="ChatRoom" component={ChatRoom} />
         </Stack.Navigator>
       </NavigationContainer>
+      <AiAnalysisBanner currentRoute={currentRoute} />
       {currentRoute &&
         !HIDDEN_MASCOT_ROUTES.includes(currentRoute) &&
         !currentRoute.toLowerCase().includes('onloading') &&

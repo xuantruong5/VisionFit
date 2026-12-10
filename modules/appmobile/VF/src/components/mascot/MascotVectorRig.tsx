@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { AppState } from 'react-native';
 import Svg, {
   G,
   Path,
@@ -20,6 +21,7 @@ export interface MascotVectorRigProps {
   stage?: MascotStage;
   state?: MascotState;
   mode?: MascotMotionMode;
+  paused?: boolean;
   width?: number;
   height?: number;
 }
@@ -29,6 +31,7 @@ export const MascotVectorRig: React.FC<MascotVectorRigProps> = ({
   stage = 'starter',
   state = 'walking',
   mode = 'bouncing',
+  paused = false,
   width = 120,
   height = 144,
 }) => {
@@ -94,35 +97,40 @@ export const MascotVectorRig: React.FC<MascotVectorRigProps> = ({
         ribbonRed: '#D93829',
       };
 
-  // Vòng lặp animation thời gian thực tối ưu 30 FPS mượt mà chuẩn hoạt hình
+  // Vòng lặp animation tiết kiệm CPU: dùng setInterval nhịp thấp cho idle (~8 FPS) và dừng hẳn khi app background hoặc paused
   const [time, setTime] = useState(0);
+  const [isAppActive, setIsAppActive] = useState(AppState.currentState === 'active');
+
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (nextState) => {
+      setIsAppActive(nextState === 'active');
+    });
+    return () => sub.remove();
+  }, []);
 
   useEffect(() => {
     if (mode === 'static') {
       setTime(0);
       return;
     }
+    if (paused || !isAppActive) {
+      return;
+    }
 
-    let animId: number;
+    // Idle chỉ cần ~8 FPS (125ms) cho nhịp thở/chớp mắt nhẹ, trạng thái hoạt động ~15 FPS (66ms)
+    // Tránh chạy requestAnimationFrame 60Hz liên tục gây quá tải CPU trên thiết bị/Emulator
+    const frameInterval = state === 'idle' ? 125 : 66;
     let lastTime = Date.now();
-    let accumulatedTime = 0;
-    // Giảm 50% chi phí VDOM re-render, triệt tiêu hoàn toàn giật lag cho thiết bị
-    const frameInterval = state === 'idle' ? 45 : 33;
 
-    const loop = () => {
+    const timer = setInterval(() => {
       const now = Date.now();
-      const elapsed = now - lastTime;
-      if (elapsed >= frameInterval) {
-        lastTime = now - (elapsed % frameInterval);
-        accumulatedTime += elapsed / 1000;
-        setTime(accumulatedTime);
-      }
-      animId = requestAnimationFrame(loop);
-    };
+      const dt = Math.min((now - lastTime) / 1000, 0.25);
+      lastTime = now;
+      setTime((prev) => prev + dt);
+    }, frameInterval);
 
-    animId = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(animId);
-  }, [state, mode]);
+    return () => clearInterval(timer);
+  }, [state, mode, paused, isAppActive]);
 
   // Tính toán góc quay động học (Forward Kinematics) cho TẤT CẢ 10 TRẠNG THÁI (9 states trong lab + walking)
   let legLeftRot = 0;

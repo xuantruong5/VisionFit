@@ -1122,9 +1122,22 @@ class VisionFitWebHandler(SimpleHTTPRequestHandler):
         try:
             content_length = int(self.headers.get('Content-Length', 0))
             body = self.rfile.read(content_length).decode('utf-8')
-            data = json.loads(body)
+            try:
+                data = json.loads(body) if body else {}
+            except (ValueError, TypeError):
+                self.send_response(400)
+                self.send_header('Content-Type', 'application/json')
+                self.end_headers()
+                self.wfile.write(json.dumps({'error': 'Invalid JSON payload'}).encode('utf-8'))
+                return
+            if not isinstance(data, dict):
+                self.send_response(400)
+                self.send_header('Content-Type', 'application/json')
+                self.end_headers()
+                self.wfile.write(json.dumps({'error': 'Invalid JSON payload'}).encode('utf-8'))
+                return
             img_b64 = data.get('image', '')
-            if not img_b64:
+            if not img_b64 or not isinstance(img_b64, str):
                 self.send_response(400)
                 self.send_header('Content-Type', 'application/json')
                 self.end_headers()
@@ -1132,15 +1145,33 @@ class VisionFitWebHandler(SimpleHTTPRequestHandler):
                 return
 
             import base64
+            import binascii
             import cv2
             import numpy as np
 
             header, encoded = img_b64.split(',', 1) if ',' in img_b64 else ('', img_b64)
-            img_bytes = base64.b64decode(encoded)
+            try:
+                img_bytes = base64.b64decode(encoded.strip(), validate=True)
+            except (binascii.Error, ValueError, TypeError):
+                self.send_response(400)
+                self.send_header('Content-Type', 'application/json')
+                self.end_headers()
+                self.wfile.write(json.dumps({'error': 'Invalid image: malformed base64'}).encode('utf-8'))
+                return
+            if not img_bytes:
+                self.send_response(400)
+                self.send_header('Content-Type', 'application/json')
+                self.end_headers()
+                self.wfile.write(json.dumps({'error': 'Invalid image: empty payload'}).encode('utf-8'))
+                return
             nparr = np.frombuffer(img_bytes, np.uint8)
             img = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
             if img is None:
-                raise ValueError('Cannot decode image')
+                self.send_response(400)
+                self.send_header('Content-Type', 'application/json')
+                self.end_headers()
+                self.wfile.write(json.dumps({'error': 'Invalid image: cannot decode image'}).encode('utf-8'))
+                return
 
             rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
             fh, fw = rgb.shape[:2]
@@ -1170,11 +1201,12 @@ class VisionFitWebHandler(SimpleHTTPRequestHandler):
                       f"reps={analysis['completed_reps']} state={analysis['state']}", flush=True)
                 _PRED_STATS.update({'n': 0, 'ms': 0.0, 't': time.time()})
             engine_label = ENGINE_LABELS[engine_name]
+            resp_status = 'ok' if landmarks else 'no_pose'
 
             self.send_response(200)
             self.send_header('Content-Type', 'application/json')
             self.end_headers()
-            self.wfile.write(json.dumps({'status': 'ok', 'engine': engine_name, 'engine_label': engine_label, 'landmarks': landmarks, 'analysis': analysis, 'frame': {'w': fw, 'h': fh, 'mirrored': False}, 'checkpoint': {'name': ckpt['name'], 'sha256': ckpt['sha256']}, 'infer_ms': round(infer_ms, 1)}).encode('utf-8'))
+            self.wfile.write(json.dumps({'status': resp_status, 'engine': engine_name, 'engine_label': engine_label, 'landmarks': landmarks, 'analysis': analysis, 'frame': {'w': fw, 'h': fh, 'mirrored': False}, 'checkpoint': {'name': ckpt['name'], 'sha256': ckpt['sha256']}, 'infer_ms': round(infer_ms, 1)}).encode('utf-8'))
         except Exception as e:
             self.send_response(500)
             self.send_header('Content-Type', 'application/json')

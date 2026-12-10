@@ -15,4 +15,5 @@
         });
         \Illuminate\Support\Facades\Route::get('/knowledge/search', [\App\Http\Controllers\AssistantController::class, 'toolSearchKnowledge']);
         \Illuminate\Support\Facades\Route::post('/chat', [\App\Http\Controllers\AssistantController::class, 'chat']);
+        \Illuminate\Support\Facades\Route::post('/transcribe', [\App\Http\Controllers\AssistantController::class, 'transcribe']);
     });

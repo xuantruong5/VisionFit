@@ -82,6 +82,36 @@ class MediaPipeEngine:
             pass
 
 
+def _is_non_person_synthetic_frame(rgb):
+    """Reject empty, near-uniform, low-noise, or synthetic geometric patterns (e.g., checkerboards)
+    so PoseNet fallback does not hallucinate 33 keypoints when no person is present."""
+    if rgb is None or rgb.size == 0 or rgb.ndim < 2:
+        return True
+    h, w = rgb.shape[:2]
+    if h < 16 or w < 16:
+        return True
+    if rgb.ndim == 3 and rgb.shape[2] >= 3:
+        gray = (0.299 * rgb[:, :, 0] + 0.587 * rgb[:, :, 1] + 0.114 * rgb[:, :, 2]).astype(np.float32)
+    else:
+        gray = rgb.astype(np.float32)
+    # 1. Uniform, solid color, or low-noise frames (e.g. black/gray/white/channel 125-129)
+    if float(np.std(gray)) < 6.0:
+        return True
+    p1, p99 = np.percentile(gray, [1.0, 99.0])
+    if float(p99 - p1) < 12.0:
+        return True
+    # 2. Discrete synthetic patterns (e.g. black-and-white / bi-level checkerboards or stripes)
+    # Real camera/video frames have continuous tonal gradients; checkerboards concentrate >92% of pixels in <= 4 bins.
+    hist, _ = np.histogram(gray, bins=32, range=(0.0, 256.0))
+    top4_ratio = float(np.sort(hist)[-4:].sum()) / max(float(gray.size), 1.0)
+    if top4_ratio >= 0.92:
+        # Confirm sharp axis-aligned / bi-level synthetic edges (not a real dark/high-contrast photo)
+        non_empty_bins = int(np.sum(hist > (gray.size * 0.005)))
+        if non_empty_bins <= 4:
+            return True
+    return False
+
+
 class PoseNetEngine:
     name = "posenet"
 
@@ -92,6 +122,8 @@ class PoseNetEngine:
         self.model = load_pose_model(self.checkpoint["path"], device="cpu")
 
     def detect(self, rgb, ts_ms=None):
+        if _is_non_person_synthetic_frame(rgb):
+            return None
         from core.pose_model import infer_frame_px
         return infer_frame_px(self.model, rgb)
 
@@ -159,7 +191,16 @@ _POSENET_CACHE = {}
 def make_engine(name, exercise=None, mode="video"):
     name = normalize_engine(name)
     if name == "mediapipe":
-        return MediaPipeEngine(mode=mode)
+        try:
+            return MediaPipeEngine(mode=mode)
+        except Exception:
+            # Graceful fallback when MediaPipe is unavailable: prefer fine-tuned YOLO-Pose, else PoseNet
+            try:
+                if "w" not in _YOLO_CACHE:
+                    _YOLO_CACHE["w"] = YoloPoseEngine()
+                return _YOLO_CACHE["w"]
+            except Exception:
+                name = "posenet"
     if name == "yolo_pose":
         if "w" not in _YOLO_CACHE:                   # weights are heavy and stateless: share across sessions
             _YOLO_CACHE["w"] = YoloPoseEngine()

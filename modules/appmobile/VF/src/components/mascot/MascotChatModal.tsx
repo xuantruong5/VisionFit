@@ -12,6 +12,7 @@ import {
   Keyboard,
   BackHandler,
   Linking,
+  AppState,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Ionicons from 'react-native-vector-icons/Ionicons';
@@ -36,6 +37,19 @@ import {
 } from '../../general/rootNavigation';
 import { notify } from '../../general/notification';
 import { COLORS, SHADOWS } from '../../general/theme';
+import {
+  subscribeVoiceEvents,
+  requestMicrophonePermission,
+  showMicrophoneDeniedGuide,
+  startAudioRecording,
+  stopAudioRecording,
+  cancelAudioRecording,
+  transcribeVietnameseAudio,
+  cancelVoiceRecognition,
+  speakVietnamese,
+  stopTtsPlayback,
+  isNativeVoiceAvailable,
+} from './mascotVoiceService';
 
 interface MascotChatModalProps {
   visible: boolean;
@@ -69,6 +83,20 @@ export const MascotChatModal: React.FC<MascotChatModalProps> = ({
   const [isTyping, setIsTyping] = useState(false);
   const [selectorVisible, setSelectorVisible] = useState(false);
   const [keyboardHeight, setKeyboardHeight] = useState(0);
+
+  // Voice Input (STT - US-056) & Text-to-Speech (TTS - US-057)
+  const [isListening, setIsListening] = useState(false);
+  const [isTranscribing, setIsTranscribing] = useState(false);
+  const [recordSeconds, setRecordSeconds] = useState(0);
+  const [voiceBanner, setVoiceBanner] = useState<string | null>(null);
+  const [autoTtsEnabled, setAutoTtsEnabled] = useState(false);
+  const [speakingMsgId, setSpeakingMsgId] = useState<string | null>(null);
+  const visibleRef = useRef(visible);
+  visibleRef.current = visible;
+  const autoTtsRef = useRef(autoTtsEnabled);
+  autoTtsRef.current = autoTtsEnabled;
+  const recordTimerRef = useRef<any>(null);
+
   const scrollViewRef = useRef<any>(null);
   const inputRef = useRef<any>(null);
   const isShiftRef = useRef(false);
@@ -253,8 +281,260 @@ export const MascotChatModal: React.FC<MascotChatModalProps> = ({
     };
   }, [visible, currentSpecies]);
 
+  const clearRecordTimer = () => {
+    if (recordTimerRef.current) {
+      clearInterval(recordTimerRef.current);
+      recordTimerRef.current = null;
+    }
+  };
+
+  const stopAllAudioAndVoice = () => {
+    clearRecordTimer();
+    setSpeakingMsgId(null);
+    setIsListening(false);
+    setIsTranscribing(false);
+    setRecordSeconds(0);
+    setVoiceBanner(null);
+    stopTtsPlayback();
+    cancelAudioRecording();
+    cancelVoiceRecognition();
+  };
+
+  const handleCloseModal = () => {
+    stopAllAudioAndVoice();
+    onClose();
+  };
+
+  // Đăng ký lắng nghe sự kiện STT & TTS từ Native Module (US-056 & US-057)
+  useEffect(() => {
+    const unsub = subscribeVoiceEvents({
+      onVoiceStart: () => {
+        setIsListening(true);
+        setVoiceBanner('Đang nghe giọng nói tiếng Việt... Nói câu hỏi của bạn.');
+      },
+      onVoicePartial: (partialText) => {
+        if (partialText) {
+          setInputText(partialText);
+        }
+      },
+      onVoiceResult: (finalText) => {
+        setIsListening(false);
+        setVoiceBanner(null);
+        if (finalText) {
+          setInputText(finalText);
+        }
+      },
+      onVoiceError: (_code, message) => {
+        setIsListening(false);
+        setVoiceBanner(message || 'Không nhận diện được giọng nói. Bạn có thể nhập văn bản.');
+      },
+      onVoiceEnd: () => {
+        setIsListening(false);
+      },
+      onTtsStart: (uid) => {
+        if (!visibleRef.current) {
+          stopTtsPlayback();
+          return;
+        }
+        setSpeakingMsgId(uid || null);
+        triggerMascotState('speaking');
+      },
+      onTtsDone: (uid) => {
+        setSpeakingMsgId((cur) => (cur === uid ? null : cur));
+        triggerMascotState('idle');
+      },
+      onTtsStopped: (uid) => {
+        setSpeakingMsgId((cur) => (!uid || cur === uid ? null : cur));
+        triggerMascotState('idle');
+      },
+      onTtsInterrupted: () => {
+        // Bị ngắt bởi cuộc gọi đến / mất Audio Focus / ẩn màn hình (TC_MV_18)
+        setSpeakingMsgId(null);
+        triggerMascotState('idle');
+      },
+      onTtsError: (_uid, message) => {
+        setSpeakingMsgId(null);
+        triggerMascotState('idle');
+        if (visibleRef.current && message) {
+          notify({ type: 'info', message });
+        }
+      },
+    });
+    return unsub;
+  }, []);
+
+  // Tự động dừng ngay TTS & Micro khi đóng modal hoặc app mất focus / cuộc gọi đến (TC_MV_18)
+  useEffect(() => {
+    if (!visible) {
+      stopAllAudioAndVoice();
+    }
+  }, [visible]);
+
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (nextState) => {
+      if (nextState !== 'active') {
+        stopAllAudioAndVoice();
+      }
+    });
+    return () => sub.remove();
+  }, []);
+
+  const finishRecordingAndTranscribe = async () => {
+    clearRecordTimer();
+    setIsListening(false);
+    setIsTranscribing(true);
+    setVoiceBanner('Đang chuyển giọng nói tiếng Việt thành văn bản...');
+
+    try {
+      const audio = await stopAudioRecording();
+      if (!audio?.base64) {
+        setVoiceBanner('Không ghi nhận được âm thanh. Bạn hãy bấm micro và nói rõ hơn nhé.');
+        return;
+      }
+
+      if (typeof audio.peakAmplitude === 'number' && audio.peakAmplitude < 50) {
+        setVoiceBanner(
+          'Micro thiết bị không nhận được âm thanh (tín hiệu = 0). Trên Emulator MacBook hãy kiểm tra quyền Micro cho Android Studio / Emulator trong System Settings.'
+        );
+        return;
+      }
+
+      const result = await transcribeVietnameseAudio(audio.base64, audio.mimeType);
+      if (!visibleRef.current) return;
+
+      if (result.ok && result.text) {
+        setInputText((prev) => (prev.trim() ? `${prev.trim()} ${result.text}` : result.text));
+        setVoiceBanner(null);
+      } else {
+        setVoiceBanner(
+          result.message || 'Không nghe rõ câu nói. Bạn hãy nói gần micro hơn rồi thử lại nhé.'
+        );
+      }
+    } catch (e: any) {
+      if (!visibleRef.current) return;
+      const errMsg =
+        e?.response?.data?.message ||
+        e?.message ||
+        'Không thể chuyển giọng nói lúc này. Bạn có thể tiếp tục nhập chữ.';
+      setVoiceBanner(errMsg);
+    } finally {
+      setIsTranscribing(false);
+      setRecordSeconds(0);
+    }
+  };
+
+  const handleToggleMic = async () => {
+    if (isTyping || isTranscribing) return;
+
+    if (isListening) {
+      await finishRecordingAndTranscribe();
+      return;
+    }
+
+    // Dừng TTS nếu đang đọc trước khi mở Micro
+    if (speakingMsgId) {
+      await stopTtsPlayback();
+      setSpeakingMsgId(null);
+    }
+
+    const perm = await requestMicrophonePermission();
+    if (!perm.granted) {
+      setVoiceBanner('Chưa có quyền Microphone — hãy bật trong Cài đặt hoặc tiếp tục nhập chữ.');
+      showMicrophoneDeniedGuide(perm.deniedForever);
+      return;
+    }
+
+    if (!isNativeVoiceAvailable()) {
+      setVoiceBanner('Chức năng giọng nói cần bản build Android mới nhất. Bạn vẫn có thể nhập chữ bình thường.');
+      return;
+    }
+
+    try {
+      setRecordSeconds(0);
+      await startAudioRecording();
+      setIsListening(true);
+      setVoiceBanner('Đang thu âm tiếng Việt (00:00)... Bấm nút đỏ khi nói xong.');
+      clearRecordTimer();
+      let sec = 0;
+      recordTimerRef.current = setInterval(() => {
+        sec += 1;
+        setRecordSeconds(sec);
+        const mm = String(Math.floor(sec / 60)).padStart(2, '0');
+        const ss = String(sec % 60).padStart(2, '0');
+        setVoiceBanner(`Đang thu âm tiếng Việt (${mm}:${ss})... Bấm nút đỏ khi nói xong.`);
+        if (sec >= 20) {
+          finishRecordingAndTranscribe();
+        }
+      }, 1000);
+    } catch (e: any) {
+      clearRecordTimer();
+      setIsListening(false);
+      setVoiceBanner(
+        e?.message || 'Không thể bật micro ghi âm lúc này. Bạn có thể tiếp tục nhập chữ.'
+      );
+    }
+  };
+
+  const handleSpeakMessage = async (msgId: string, text: string) => {
+    if (speakingMsgId === msgId) {
+      await stopTtsPlayback();
+      setSpeakingMsgId(null);
+      triggerMascotState('idle');
+      return;
+    }
+
+    if (!isNativeVoiceAvailable()) {
+      notify({
+        type: 'info',
+        message: 'Dịch vụ đọc giọng nói tiếng Việt chưa sẵn sàng trên thiết bị này.',
+      });
+      return;
+    }
+
+    try {
+      if (isListening) {
+        await cancelVoiceRecognition();
+        setIsListening(false);
+      }
+      setSpeakingMsgId(msgId);
+      const started = await speakVietnamese(text, msgId);
+      if (!started) {
+        setSpeakingMsgId(null);
+        notify({
+          type: 'info',
+          message: 'Không thể phát giọng nói lúc này. Vui lòng kiểm tra dịch vụ TTS trên thiết bị.',
+        });
+      }
+    } catch (e: any) {
+      setSpeakingMsgId(null);
+      notify({
+        type: 'info',
+        message: e?.message || 'Dịch vụ đọc giọng nói không khả dụng lúc này.',
+      });
+    }
+  };
+
+  const handleToggleAutoTts = () => {
+    setAutoTtsEnabled((prev) => {
+      const next = !prev;
+      if (!next && speakingMsgId) {
+        stopTtsPlayback();
+        setSpeakingMsgId(null);
+        triggerMascotState('idle');
+      }
+      notify({
+        type: 'info',
+        message: next
+          ? '🔊 Đã bật tự động đọc câu trả lời tiếng Việt (TTS).'
+          : '🔇 Đã tắt tự động đọc giọng nói.',
+      });
+      return next;
+    });
+  };
+
   useEffect(() => {
     return () => {
+      stopAllAudioAndVoice();
       if (justSentTimerRef.current) {
         clearTimeout(justSentTimerRef.current);
       }
@@ -274,7 +554,7 @@ export const MascotChatModal: React.FC<MascotChatModalProps> = ({
         setSelectorVisible(false);
         return true;
       }
-      onClose();
+      handleCloseModal();
       return true;
     });
     return () => sub.remove();
@@ -419,6 +699,15 @@ export const MascotChatModal: React.FC<MascotChatModalProps> = ({
         retryQuery: !res.ok ? textToSend : undefined,
       };
       setMessages((prev) => [...prev, aiMsg]);
+      if (autoTtsRef.current && visibleRef.current && res.answer && isNativeVoiceAvailable()) {
+        speakVietnamese(res.answer, aiMsg.id)
+          .then((ok) => {
+            if (ok && visibleRef.current) {
+              setSpeakingMsgId(aiMsg.id);
+            }
+          })
+          .catch(() => {});
+      }
       if (aiMsg.autoNavigate && aiMsg.action?.type) {
         setAutoNav({ msgId: aiMsg.id, type: aiMsg.action.type, secondsLeft: AUTO_NAVIGATE_SECONDS });
       }
@@ -776,7 +1065,8 @@ export const MascotChatModal: React.FC<MascotChatModalProps> = ({
               <MascotVectorRig
                 species={currentSpecies}
                 stage={currentStage}
-                state={isTyping ? 'thinking' : 'speaking'}
+                state={isTyping ? 'thinking' : speakingMsgId ? 'speaking' : 'idle'}
+                paused={!visible || selectorVisible}
                 width={46}
                 height={54}
               />
@@ -800,6 +1090,19 @@ export const MascotChatModal: React.FC<MascotChatModalProps> = ({
 
           <View style={styles.headerActions}>
             <TouchableOpacity
+              style={[styles.ttsToggleBtn, autoTtsEnabled && styles.ttsToggleBtnActive]}
+              onPress={handleToggleAutoTts}
+              activeOpacity={0.75}
+              accessibilityLabel={autoTtsEnabled ? 'Tắt tự động đọc giọng nói' : 'Bật tự động đọc giọng nói'}
+            >
+              <Ionicons
+                name={autoTtsEnabled ? 'volume-high' : 'volume-mute-outline'}
+                size={18}
+                color={autoTtsEnabled ? '#FFFFFF' : COLORS.primary}
+              />
+            </TouchableOpacity>
+
+            <TouchableOpacity
               style={styles.bearBtn}
               onPress={() => setSelectorVisible(true)}
               activeOpacity={0.8}
@@ -819,7 +1122,7 @@ export const MascotChatModal: React.FC<MascotChatModalProps> = ({
 
             <TouchableOpacity
               style={styles.closeBtn}
-              onPress={onClose}
+              onPress={handleCloseModal}
               activeOpacity={0.7}
             >
               <Ionicons name="close" size={20} color={COLORS.textDark} />
@@ -920,14 +1223,44 @@ export const MascotChatModal: React.FC<MascotChatModalProps> = ({
                       )}
                     </>
                   )}
-                  <Text
-                    style={[
-                      styles.msgTime,
-                      isUser ? styles.msgTimeUser : styles.msgTimeAi,
-                    ]}
-                  >
-                    {msg.time}
-                  </Text>
+                  <View style={styles.msgFooterRow}>
+                    <Text
+                      style={[
+                        styles.msgTime,
+                        isUser ? styles.msgTimeUser : styles.msgTimeAi,
+                      ]}
+                    >
+                      {msg.time}
+                    </Text>
+                    {!isUser && (
+                      <TouchableOpacity
+                        style={[
+                          styles.speakBubbleBtn,
+                          speakingMsgId === msg.id && styles.speakBubbleBtnActive,
+                        ]}
+                        onPress={() => handleSpeakMessage(msg.id, msg.text)}
+                        activeOpacity={0.75}
+                        hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                        accessibilityLabel={
+                          speakingMsgId === msg.id ? 'Dừng đọc giọng nói' : 'Đọc câu trả lời bằng giọng nói'
+                        }
+                      >
+                        <Ionicons
+                          name={speakingMsgId === msg.id ? 'stop-circle' : 'volume-medium-outline'}
+                          size={14}
+                          color={speakingMsgId === msg.id ? '#FFFFFF' : COLORS.primary}
+                        />
+                        <Text
+                          style={[
+                            styles.speakBubbleBtnText,
+                            speakingMsgId === msg.id && styles.speakBubbleBtnTextActive,
+                          ]}
+                        >
+                          {speakingMsgId === msg.id ? 'Dừng' : 'Nghe'}
+                        </Text>
+                      </TouchableOpacity>
+                    )}
+                  </View>
                 </View>
               </View>
             );
@@ -969,12 +1302,70 @@ export const MascotChatModal: React.FC<MascotChatModalProps> = ({
           </ScrollView>
         </View>
 
+        {/* THANH TRẠNG THÁI NHẬP GIỌNG NÓI (STT) */}
+        {(isListening || isTranscribing || voiceBanner) && (
+          <View style={[styles.voiceStatusBar, isListening && styles.voiceStatusBarActive]}>
+            {isTranscribing ? (
+              <ActivityIndicator size="small" color={COLORS.primary} />
+            ) : (
+              <Ionicons
+                name={isListening ? 'radio-button-on' : 'information-circle-outline'}
+                size={15}
+                color={isListening ? '#DC2626' : COLORS.primary}
+              />
+            )}
+            <Text style={styles.voiceStatusText} numberOfLines={2}>
+              {voiceBanner || `Đang thu âm tiếng Việt (${recordSeconds}s)...`}
+            </Text>
+            {!isTranscribing && (
+              <TouchableOpacity
+                onPress={() => {
+                  if (isListening) {
+                    clearRecordTimer();
+                    cancelAudioRecording();
+                    setIsListening(false);
+                    setRecordSeconds(0);
+                  }
+                  setVoiceBanner(null);
+                }}
+                hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+              >
+                <Ionicons name="close" size={16} color={COLORS.textMuted} />
+              </TouchableOpacity>
+            )}
+          </View>
+        )}
+
         {/* KHUNG NHẬP CÂU HỎI */}
         <View style={styles.composerContainer}>
+          <TouchableOpacity
+            style={[
+              styles.micBtn,
+              isListening && styles.micBtnListening,
+              (isTyping || isTranscribing) && styles.micBtnDisabled,
+            ]}
+            onPress={handleToggleMic}
+            disabled={isTyping || isTranscribing}
+            activeOpacity={0.8}
+            accessibilityLabel={isListening ? 'Dừng thu giọng nói' : 'Nhập câu hỏi bằng giọng nói'}
+          >
+            {isTranscribing ? (
+              <ActivityIndicator size="small" color={COLORS.primary} />
+            ) : (
+              <Ionicons
+                name={isListening ? 'stop' : 'mic-outline'}
+                size={20}
+                color={isListening ? '#FFFFFF' : COLORS.primary}
+              />
+            )}
+          </TouchableOpacity>
+
           <TextInput
             ref={inputRef}
             style={styles.input}
-            placeholder="Hỏi VIF điều bạn đang quan tâm..."
+            placeholder={
+              isListening ? 'Đang nghe giọng nói tiếng Việt...' : 'Hỏi VIF điều bạn đang quan tâm...'
+            }
             placeholderTextColor={COLORS.textMuted}
             value={inputText}
             onChangeText={handleInputChange}
@@ -1417,6 +1808,87 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
     color: COLORS.accentRed,
+  },
+  ttsToggleBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: '#EBF7F8',
+    borderWidth: 1,
+    borderColor: '#CBE7EA',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  ttsToggleBtnActive: {
+    backgroundColor: COLORS.primary,
+    borderColor: COLORS.primary,
+  },
+  msgFooterRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 4,
+    gap: 8,
+  },
+  speakBubbleBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 10,
+    backgroundColor: '#EBF7F8',
+  },
+  speakBubbleBtnActive: {
+    backgroundColor: '#DC2626',
+  },
+  speakBubbleBtnText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: COLORS.primary,
+  },
+  speakBubbleBtnTextActive: {
+    color: '#FFFFFF',
+  },
+  voiceStatusBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginHorizontal: 14,
+    marginBottom: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 12,
+    backgroundColor: '#F0F9FA',
+    borderWidth: 1,
+    borderColor: '#CBE7EA',
+  },
+  voiceStatusBarActive: {
+    backgroundColor: '#FEF2F2',
+    borderColor: '#FECACA',
+  },
+  voiceStatusText: {
+    flex: 1,
+    fontSize: 12,
+    color: COLORS.textDark,
+    fontWeight: '600',
+  },
+  micBtn: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: '#EBF7F8',
+    borderWidth: 1,
+    borderColor: '#CBE7EA',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  micBtnListening: {
+    backgroundColor: '#DC2626',
+    borderColor: '#DC2626',
+  },
+  micBtnDisabled: {
+    opacity: 0.5,
   },
 });
 

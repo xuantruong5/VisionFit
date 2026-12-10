@@ -146,9 +146,22 @@ class VisionFitWebHandler(SimpleHTTPRequestHandler):
         try:
             content_length = int(self.headers.get('Content-Length', 0))
             body = self.rfile.read(content_length).decode('utf-8')
-            data = json.loads(body)
+            try:
+                data = json.loads(body) if body else {}
+            except (ValueError, TypeError):
+                self.send_response(400)
+                self.send_header('Content-Type', 'application/json')
+                self.end_headers()
+                self.wfile.write(json.dumps({'error': 'Invalid JSON payload'}).encode('utf-8'))
+                return
+            if not isinstance(data, dict):
+                self.send_response(400)
+                self.send_header('Content-Type', 'application/json')
+                self.end_headers()
+                self.wfile.write(json.dumps({'error': 'Invalid JSON payload'}).encode('utf-8'))
+                return
             img_b64 = data.get('image', '')
-            if not img_b64:
+            if not img_b64 or not isinstance(img_b64, str):
                 self.send_response(400)
                 self.send_header('Content-Type', 'application/json')
                 self.end_headers()
@@ -156,33 +169,53 @@ class VisionFitWebHandler(SimpleHTTPRequestHandler):
                 return
 
             import base64
+            import binascii
             import cv2
             import numpy as np
             from pose_detector import estimate_pose_from_bgr
 
             header, encoded = img_b64.split(',', 1) if ',' in img_b64 else ('', img_b64)
-            img_bytes = base64.b64decode(encoded)
+            try:
+                img_bytes = base64.b64decode(encoded.strip(), validate=True)
+            except (binascii.Error, ValueError, TypeError):
+                self.send_response(400)
+                self.send_header('Content-Type', 'application/json')
+                self.end_headers()
+                self.wfile.write(json.dumps({'error': 'Invalid image: malformed base64'}).encode('utf-8'))
+                return
+            if not img_bytes:
+                self.send_response(400)
+                self.send_header('Content-Type', 'application/json')
+                self.end_headers()
+                self.wfile.write(json.dumps({'error': 'Invalid image: empty payload'}).encode('utf-8'))
+                return
             nparr = np.frombuffer(img_bytes, np.uint8)
             img = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
             if img is None:
-                raise ValueError('Cannot decode image')
+                self.send_response(400)
+                self.send_header('Content-Type', 'application/json')
+                self.end_headers()
+                self.wfile.write(json.dumps({'error': 'Invalid image: cannot decode image'}).encode('utf-8'))
+                return
 
             # Use local high-precision Anatomical Pose Estimator (zero external model)
-            pts = estimate_pose_from_bgr(img)  # shape: (33, 4)
+            pts = estimate_pose_from_bgr(img)  # shape: (33, 4) or None
 
             landmarks = []
-            for i in range(len(pts)):
-                landmarks.append({
-                    'x': float(pts[i, 0]),
-                    'y': float(pts[i, 1]),
-                    'z': float(pts[i, 2]),
-                    'visibility': float(pts[i, 3])
-                })
+            if pts is not None:
+                for i in range(len(pts)):
+                    landmarks.append({
+                        'x': float(pts[i, 0]),
+                        'y': float(pts[i, 1]),
+                        'z': float(pts[i, 2]),
+                        'visibility': float(pts[i, 3])
+                    })
 
+            resp_status = 'ok' if landmarks else 'no_pose'
             self.send_response(200)
             self.send_header('Content-Type', 'application/json')
             self.end_headers()
-            self.wfile.write(json.dumps({'status': 'ok', 'landmarks': landmarks}).encode('utf-8'))
+            self.wfile.write(json.dumps({'status': resp_status, 'landmarks': landmarks}).encode('utf-8'))
         except Exception as e:
             self.send_response(500)
             self.send_header('Content-Type', 'application/json')
