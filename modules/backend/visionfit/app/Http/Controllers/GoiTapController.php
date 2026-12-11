@@ -389,20 +389,28 @@ class GoiTapController extends Controller
                 'message' => 'Không tìm thấy gói tập.'
             ], 404);
         }
-
-        // 4. Tìm người giới thiệu
-        $nguoiGioiThieu = Client::where(
-            'ma_gioi_thieu',
-            $maGioiThieu
-        )->first();
-
+        // 4. Tìm người giới thiệu và kiểm tra tài khoản bị khóa
+        $nguoiGioiThieu = Client::where( 'ma_gioi_thieu', $maGioiThieu)->first();
         if (!$nguoiGioiThieu) {
             return response()->json([
                 'success' => false,
                 'message' => 'Mã giới thiệu không tồn tại.'
             ], 422);
         }
-
+        // Kiểm tra tài khoản đã kích hoạt chưa
+        if ($nguoiGioiThieu->is_active != 1) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Tài khoản người giới thiệu chưa được kích hoạt hoặc đã ngừng hoạt động.'
+            ], 422);
+        }
+        // Kiểm tra tài khoản có bị khóa không
+        if ($nguoiGioiThieu->is_block == 1) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Tài khoản người giới thiệu đã bị khóa, không thể sử dụng mã giới thiệu này.'
+            ], 422);
+        }
         // 5. Không cho tự nhập mã của mình
         if ($nguoiGioiThieu->id == $hoiVien->id) {
             return response()->json([
