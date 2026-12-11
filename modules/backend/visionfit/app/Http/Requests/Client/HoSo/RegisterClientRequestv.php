@@ -25,7 +25,7 @@ class RegisterClientRequestv extends FormRequest
         return [
             'ho_ten' => 'required|string|max:255',
             'email' => [ 'required', 'string', 'email:rfc', 'regex:/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/', 'max:255', 'unique:clients,email', ],
-            'password' => 'required|string|min:6|max:255',
+            'password' => 'required|string|min:8|max:255|regex:/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]+$/',
         ];
     }
     public function messages(): array
@@ -42,8 +42,9 @@ class RegisterClientRequestv extends FormRequest
             'email.max' => 'Email không được vượt quá 255 ký tự.',
 
             'password.required' => 'Vui lòng nhập mật khẩu.',
-            'password.min' => 'Mật khẩu phải có ít nhất 6 ký tự.',
+            'password.min' => 'Mật khẩu phải có ít nhất 8 ký tự.',
             'password.max' => 'Mật khẩu không được vượt quá 255 ký tự.',
+            'password.regex' => 'Mật khẩu phải chứa ít nhất một ký tự viết hoa, một ký tự viết thường, một số và một ký tự đặc biệt.',
         ];
     }
 }
