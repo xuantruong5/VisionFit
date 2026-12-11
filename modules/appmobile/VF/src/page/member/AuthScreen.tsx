@@ -7,7 +7,7 @@ import apiFitlife from '../../general/api';
 import LinearGradient from "react-native-linear-gradient";
 import { COLORS, SHADOWS } from "../../general/theme";
 import { triggerAuthSessionChanged } from "../../components/mascot/mascotEvents";
-import { getMessaging, getToken,} from '@react-native-firebase/messaging';
+import { getMessaging, getToken, } from '@react-native-firebase/messaging';
 
 const AuthScreen = ({ navigation }: any) => {
     const [isRegister, setIsRegister] = useState(true);
@@ -30,6 +30,47 @@ const AuthScreen = ({ navigation }: any) => {
     const [loadingRegister, setLoadingRegister] = useState(false);
     const [timer, setTimer] = useState(600); // 10 phút đếm ngược (600s)
     const [otpAttemptsLeft, setOtpAttemptsLeft] = useState(3);
+
+
+
+
+
+    const passwordCriteria = [
+        {
+            label: 'Ít nhất 8 ký tự',
+            valid: password.length >= 8,
+        },
+        {
+            label: 'Có chữ cái viết hoa (A-Z)',
+            valid: /[A-Z]/.test(password),
+        },
+        {
+            label: 'Có chữ cái viết thường (a-z)',
+            valid: /[a-z]/.test(password),
+        },
+        {
+            label: 'Có chữ số (0-9)',
+            valid: /\d/.test(password),
+        },
+        {
+            label: 'Có ký tự đặc biệt (@$!%*?&)',
+            valid: /[@$!%*?&]/.test(password),
+        },
+    ];
+
+    const passwordStrength = passwordCriteria.filter(item => item.valid).length * 20;
+    const passwordStrengthLabel =
+        password.length === 0 ? 'Chưa nhập mật khẩu' :
+            passwordStrength <= 40 ? 'Yếu' :
+                passwordStrength <= 60 ? 'Trung bình' :
+                    passwordStrength <= 80 ? 'Khá' : 'Mạnh';
+
+    const passwordStrengthColor =
+        passwordStrength <= 40 ? '#EF4444' :
+            passwordStrength <= 60 ? '#F59E0B' :
+                passwordStrength <= 80 ? '#3B82F6' : '#22C55E';
+
+
 
     // Đếm ngược thời gian hiệu lực của mã OTP
     useEffect(() => {
@@ -533,6 +574,55 @@ const AuthScreen = ({ navigation }: any) => {
                                 />
                             </TouchableOpacity>
                         </View>
+                        {/* Đánh giá độ mạnh mật khẩu - chỉ hiển thị khi đăng ký */}
+                        {isRegister && password.length > 0 && (
+                            <View style={{ marginTop: 10 }}>
+
+                                {/* Phần trăm và mức độ */}
+                                <View style={{
+                                    flexDirection: 'row',
+                                    justifyContent: 'space-between',
+                                    marginBottom: 7,
+                                }}>
+                                    <Text style={{
+                                        fontSize: 12,
+                                        color: COLORS.textSecondary,
+                                    }}>
+                                        Độ mạnh mật khẩu
+                                    </Text>
+
+                                    <Text style={{
+                                        fontSize: 12,
+                                        fontWeight: '700',
+                                        color: passwordStrength === 0
+                                            ? COLORS.textLight
+                                            : passwordStrengthColor,
+                                    }}>
+                                        {passwordStrength}% - {passwordStrengthLabel}
+                                    </Text>
+                                </View>
+
+                                {/* Thanh tiến trình */}
+                                <View style={{ height: 7, backgroundColor: '#E5E7EB', borderRadius: 10, overflow: 'hidden', }}>
+                                    <View style={{ width: `${passwordStrength}%`, height: '100%', backgroundColor: passwordStrengthColor, borderRadius: 10, }} />
+                                </View>
+
+
+                                {/* Các tiêu chí */}
+                                <View
+                                    style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 10, rowGap: 7, }}>
+                                    {passwordCriteria.map((item, index) => (
+                                        <View key={index} style={{ width: '50%', flexDirection: 'row', alignItems: 'center', gap: 6, paddingRight: 4, }} >
+                                            <Ionicons name={item.valid ? 'checkmark-circle' : 'ellipse-outline'} size={14} color={item.valid ? '#22C55E' : COLORS.textLight} />
+
+                                            <Text style={{ fontSize: 11, color: item.valid ? '#22C55E' : COLORS.textSecondary, flexShrink: 1, }} >
+                                                {item.label}
+                                            </Text>
+                                        </View>
+                                    ))}
+                                </View>
+                            </View>
+                        )}
                     </View>
 
                     {/* Form Đăng ký */}

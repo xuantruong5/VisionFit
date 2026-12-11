@@ -25,7 +25,7 @@ class StoreRequest extends FormRequest
         return [
             'ho_ten' => ['required', 'string', 'max:255'],
             'email' => [ 'required','string','email:rfc','regex:/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/','max:255', 'unique:trainers,email',],
-            'password' => [ 'required', 'string','min:5','confirmed',],
+            'password' => [ 'required', 'string','min:8', 'max:255','regex:/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]+$/', 'confirmed',],
             'so_dien_thoai' => [ 'nullable', 'string', 'max:20',],
             'ngay_sinh' => [ 'nullable', 'date',],
             'gioi_tinh' => [ 'nullable', 'integer', 'in:0,1,2',],
@@ -44,8 +44,11 @@ class StoreRequest extends FormRequest
             'email.max' => 'Email không được vượt quá 255 ký tự.',
 
             'password.required' => 'Vui lòng nhập mật khẩu.',
-            'password.min' => 'Mật khẩu phải có ít nhất 5 ký tự.',
+            'password.min' => 'Mật khẩu phải có ít nhất 8 ký tự.',
+            'password.max' => 'Mật khẩu không được vượt quá 255 ký tự.',
+            'password.regex' => 'Mật khẩu phải có ít nhất một chữ hoa, một chữ thường, một chữ số và một ký tự đặc biệt (@$!%*?&).',
             'password.confirmed' => 'Xác nhận mật khẩu không khớp.',
+
             'gioi_tinh.in' => 'Giới tính không hợp lệ.',
             'cv.required' => 'Vui lòng chọn CV xin việc.',
             'cv.file' => 'File CV không hợp lệ.',
