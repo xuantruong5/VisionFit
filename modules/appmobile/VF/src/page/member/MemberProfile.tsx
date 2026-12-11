@@ -11,6 +11,7 @@ import Clipboard from '@react-native-clipboard/clipboard';
 import { mascotEmitter, MASCOT_EVENTS, triggerAuthSessionChanged, triggerWaterReminderSetting, WATER_REMINDER_STORAGE_KEY, } from '../../components/mascot/mascotEvents';
 import { ImageLibraryOptions, launchImageLibrary } from 'react-native-image-picker';
 import { Calendar, LocaleConfig } from 'react-native-calendars';
+import { getMessaging, getToken,} from '@react-native-firebase/messaging';
 
 // Dữ liệu mẫu hồ sơ ban đầu (Frontend Mock Data)
 const INITIAL_MEMBER = {
@@ -914,11 +915,7 @@ const MemberProfile = ({ navigation }: any) => {
                 </View>
 
                 {/* 6. NÚT ĐĂNG XUẤT TÀI KHOẢN */}
-                <TouchableOpacity
-                    style={styles.logoutButton}
-                    onPress={handleLogout}
-                    activeOpacity={0.8}
-                >
+                <TouchableOpacity style={styles.logoutButton} onPress={handleLogout} activeOpacity={0.8}>
                     <Ionicons name="log-out-outline" size={19} color={COLORS.accentRed} style={{ marginRight: 8 }} />
                     <Text style={styles.logoutText}>Đăng xuất tài khoản</Text>
                 </TouchableOpacity>

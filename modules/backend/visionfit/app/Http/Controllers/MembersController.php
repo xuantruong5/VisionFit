@@ -25,13 +25,14 @@ use App\Models\Admin;
 use Illuminate\Support\Facades\Cache;
 use App\Http\Requests\Client\UploadAvatarRequest;
 use Illuminate\Support\Facades\Storage;
+use App\Services\FirebaseService;
 
 
 
 class MembersController extends Controller
 {
    
-    public function register(RegisterClientRequestv $request)
+    public function register(RegisterClientRequestv $request, FirebaseService $firebase)
     {
         $data = $request->validated();
         // 1. Tạo mã giới thiệu tự động
@@ -53,16 +54,35 @@ class MembersController extends Controller
         $admins = Admin::where('tinh_trang', 1)->get();
 
         foreach ($admins as $admin) {
+            $tieuDe = 'Hội viên mới đăng ký';
+            $noiDung = 'Hội viên ' . $client->ho_ten .
+                        ' vừa đăng ký tài khoản VisionFit bằng email ' .
+                        $client->email;
+
+            // Lưu thông báo vào database
             ThongBao::create([
                 'id_nguoi_nhan' => $admin->id,
                 'vai_tro' => 'admin',
                 'loai' => 'success',
-                'tieu_de' => 'Hội viên mới đăng ký',
-                'noi_dung' => 'Hội viên ' . $client->ho_ten .
-                            ' vừa đăng ký tài khoản VisionFit bằng email ' .
-                            $client->email,
+                'tieu_de' => $tieuDe,
+                'noi_dung' => $noiDung,
                 'da_doc' => 0,
             ]);
+
+            // Lấy FCM Token của Admin
+            $devices = DB::table('device_tokens')
+                ->where('user_id', $admin->id)
+                ->where('role', 'admin')
+                ->get();
+
+            // Gửi FCM
+            foreach ($devices as $device) {
+                $firebase->sendToDevice(
+                    $device->fcm_token,
+                    $tieuDe,
+                    $noiDung
+                );
+            }
         }
         // 4. Gửi email chào mừng
         SendMailJob::dispatch(

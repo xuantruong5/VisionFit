@@ -7,6 +7,7 @@ import apiFitlife from '../../general/api';
 import LinearGradient from "react-native-linear-gradient";
 import { COLORS, SHADOWS } from "../../general/theme";
 import { triggerAuthSessionChanged } from "../../components/mascot/mascotEvents";
+import { getMessaging, getToken,} from '@react-native-firebase/messaging';
 
 const AuthScreen = ({ navigation }: any) => {
     const [isRegister, setIsRegister] = useState(true);
@@ -270,6 +271,41 @@ const AuthScreen = ({ navigation }: any) => {
         }
     };
 
+    const registerFcmToken = async (authToken: string, role: 'member' | 'trainer') => {
+        try {
+            const messagingInstance = getMessaging();
+            const fcmToken = await getToken(messagingInstance);
+
+            const endpoint = role === 'trainer'
+                ? '/trainer/device-token'
+                : '/client/device-token';
+
+            const response = await apiFitlife.post(
+                endpoint,
+                {
+                    fcm_token: fcmToken,
+                    device: 'android',
+                },
+                {
+                    headers: {
+                        Authorization: `Bearer ${authToken}`,
+                        Accept: 'application/json',
+                    },
+                }
+            );
+
+            console.log('ĐĂNG KÝ FCM THÀNH CÔNG:', role, response.data);
+
+        } catch (error: any) {
+            console.log(
+                'LỖI ĐĂNG KÝ FCM:',
+                error.response?.data || error.message
+            );
+        }
+    };
+
+
+
 
 
     const handleLogin = async () => {
@@ -299,6 +335,7 @@ const AuthScreen = ({ navigation }: any) => {
                         const trainerToken = trainerRes.data.token;
                         await AsyncStorage.setItem('token', trainerToken);
                         await AsyncStorage.setItem('role', 'trainer');
+                        await registerFcmToken(trainerToken, 'trainer');
                         triggerAuthSessionChanged();
 
                         Alert.alert('Thành công', 'Đăng nhập thành công với vai trò Huấn luyện viên');
@@ -324,6 +361,7 @@ const AuthScreen = ({ navigation }: any) => {
             const token = response.data.token;
             await AsyncStorage.setItem('token', token);
             await AsyncStorage.setItem('role', 'member');
+            await registerFcmToken(token, 'member');
             triggerAuthSessionChanged();
             console.log('Đăng nhập thành công, đang kiểm tra chương trình tập...');
 

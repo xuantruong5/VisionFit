@@ -187,6 +187,7 @@
 import gymLogin from '../../../assets/images/gym-login.jpg';
 import baseRequestAdmin from '../../../core/baseRequestAdmin';
 import { createToaster } from '@meforma/vue-toaster';
+import { getFirebaseToken } from '../../../core/firebase';
 
 const toaster = createToaster({ position: 'top-right' });
 
@@ -206,6 +207,38 @@ export default {
     },
 
     methods: {
+        async registerAdminFcm(authToken) {
+            try {
+                const fcmToken = await getFirebaseToken();
+
+                if (!fcmToken) {
+                    console.log('Không lấy được FCM Token Admin');
+                    return;
+                }
+
+                const response = await baseRequestAdmin.post(
+                    'admin/device-token',
+                    {
+                        fcm_token: fcmToken,
+                        device: 'web'
+                    },
+                    {
+                        headers: {
+                            Authorization: `Bearer ${authToken}`,
+                            Accept: 'application/json'
+                        }
+                    }
+                );
+
+                console.log('ĐĂNG KÝ FCM ADMIN THÀNH CÔNG:', response.data);
+
+            } catch (error) {
+                console.log(
+                    'LỖI ĐĂNG KÝ FCM ADMIN:',
+                    error.response?.data || error.message
+                );
+            }
+        },
         login() {
             if (this.loading) return;
             this.errorMessage = '';
@@ -220,6 +253,9 @@ export default {
                         localStorage.setItem( 'ho_ten_admin', res.data.ho_ten || 'VisionFit Admin' );
                         if (res.data.email) {  localStorage.setItem( 'email_admin', res.data.email );}
 
+                        // Đăng ký FCM cho Admin
+                        this.registerAdminFcm(res.data.token);
+
                         toaster.success(res.data.message);
                         this.$router.push('/admin/dashboard');
                     } else {
@@ -232,7 +268,7 @@ export default {
                     if (errors) {
                         Object.values(errors).forEach((error) => {
                             toaster.error(error[0]);
-                        });D
+                        });
                     } else {
                         const message =
                             err.response?.data?.message ||

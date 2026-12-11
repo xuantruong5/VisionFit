@@ -2,12 +2,7 @@
     <div class="vf-notify-root">
         <!-- Toast stack (góc trên phải) -->
         <transition-group name="vf-toast" tag="div" class="vf-toast-container">
-            <div
-                v-for="item in state.toasts"
-                :key="item.id"
-                class="vf-toast"
-                :class="`vf-toast--${item.type}`"
-            >
+            <div v-for="item in state.toasts" :key="item.id" class="vf-toast" :class="`vf-toast--${item.type}`">
                 <div class="vf-toast-icon">
                     <i v-if="item.type === 'success'" class="bi bi-check-circle-fill"></i>
                     <i v-else-if="item.type === 'error'" class="bi bi-x-circle-fill"></i>
@@ -26,11 +21,7 @@
 
         <!-- Confirm / Prompt Modal -->
         <transition name="vf-modal">
-            <div
-                v-if="state.dialog.visible"
-                class="vf-dialog-overlay"
-                @click.self="closeDialog(false)"
-            >
+            <div v-if="state.dialog.visible" class="vf-dialog-overlay" @click.self="closeDialog(false)">
                 <div class="vf-dialog-card" role="dialog" aria-modal="true">
                     <div class="vf-dialog-icon" :class="`vf-dialog-icon--${state.dialog.type}`">
                         <i v-if="state.dialog.type === 'danger'" class="bi bi-trash3-fill"></i>
@@ -43,30 +34,16 @@
                     <p class="vf-dialog-message">{{ state.dialog.message }}</p>
 
                     <div v-if="state.dialog.mode === 'prompt'" class="vf-dialog-input-wrap">
-                        <input
-                            ref="promptInput"
-                            v-model="state.dialog.inputValue"
-                            type="text"
-                            class="vf-dialog-input"
-                            :placeholder="state.dialog.inputPlaceholder"
-                            @keyup.enter="closeDialog(true)"
-                        />
+                        <input ref="promptInput" v-model="state.dialog.inputValue" type="text" class="vf-dialog-input"
+                            :placeholder="state.dialog.inputPlaceholder" @keyup.enter="closeDialog(true)" />
                     </div>
 
                     <div class="vf-dialog-actions">
-                        <button
-                            type="button"
-                            class="vf-btn-cancel"
-                            @click="closeDialog(false)"
-                        >
+                        <button type="button" class="vf-btn-cancel" @click="closeDialog(false)">
                             {{ state.dialog.cancelText }}
                         </button>
-                        <button
-                            type="button"
-                            class="vf-btn-confirm"
-                            :class="`vf-btn-confirm--${state.dialog.type}`"
-                            @click="closeDialog(true)"
-                        >
+                        <button type="button" class="vf-btn-confirm" :class="`vf-btn-confirm--${state.dialog.type}`"
+                            @click="closeDialog(true)">
                             {{ state.dialog.confirmText }}
                         </button>
                     </div>
@@ -77,15 +54,20 @@
 </template>
 
 <script>
+
 import { notifyState, removeToast, resolveDialog } from '../../../core/adminNotify';
+import { listenFirebaseMessage } from '../../../core/firebase';
 
 export default {
     name: 'AdminNotifyHost',
+
     data() {
         return {
             state: notifyState,
+            unsubscribeFcm: null,
         };
     },
+
     watch: {
         'state.dialog.visible'(val) {
             if (val && this.state.dialog.mode === 'prompt') {
@@ -96,27 +78,55 @@ export default {
             }
         },
     },
-    mounted() {
+
+    async mounted() {
         window.addEventListener('keydown', this.handleKeydown);
+
+        // Lắng nghe thông báo FCM khi Admin đang mở Web
+        this.unsubscribeFcm = await listenFirebaseMessage((payload) => {
+            console.log('ADMIN NHẬN FCM:', payload);
+
+            const title = payload.notification?.title || 'VisionFit';
+            const body = payload.notification?.body || '';
+
+            if (Notification.permission === 'granted') {
+                new Notification(title, {
+                    body: body,
+                    icon: '/favicon.ico',
+                    data: payload.data || {},
+                });
+            }
+        });
     },
+
     beforeUnmount() {
         window.removeEventListener('keydown', this.handleKeydown);
+
+        // Hủy lắng nghe FCM khi component bị hủy
+        if (this.unsubscribeFcm) {
+            this.unsubscribeFcm();
+        }
     },
+
     methods: {
         dismiss(id) {
             removeToast(id);
         },
+
         closeDialog(confirmed) {
             resolveDialog(confirmed);
         },
+
         handleKeydown(e) {
             if (!this.state.dialog.visible) return;
+
             if (e.key === 'Escape') {
                 this.closeDialog(false);
             }
         },
     },
 };
+
 </script>
 
 <style scoped>
@@ -149,12 +159,15 @@ export default {
 .vf-toast--success {
     border-left-color: #16a34a;
 }
+
 .vf-toast--error {
     border-left-color: #dc2626;
 }
+
 .vf-toast--warning {
     border-left-color: #d97706;
 }
+
 .vf-toast--info {
     border-left-color: #0d7f8d;
 }
@@ -174,14 +187,17 @@ export default {
     background: #dcfce7;
     color: #16a34a;
 }
+
 .vf-toast--error .vf-toast-icon {
     background: #fee2e2;
     color: #dc2626;
 }
+
 .vf-toast--warning .vf-toast-icon {
     background: #fef3c7;
     color: #d97706;
 }
+
 .vf-toast--info .vf-toast-icon {
     background: #dff6f8;
     color: #0d7f8d;
@@ -236,10 +252,12 @@ export default {
 .vf-toast-leave-active {
     transition: all 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
+
 .vf-toast-enter-from {
     opacity: 0;
     transform: translateX(28px) scale(0.96);
 }
+
 .vf-toast-leave-to {
     opacity: 0;
     transform: translateX(28px) scale(0.96);
@@ -284,14 +302,17 @@ export default {
     background: #fef3c7;
     color: #d97706;
 }
+
 .vf-dialog-icon--danger {
     background: #fee2e2;
     color: #dc2626;
 }
+
 .vf-dialog-icon--success {
     background: #dcfce7;
     color: #16a34a;
 }
+
 .vf-dialog-icon--info {
     background: #dff6f8;
     color: #0d7f8d;
@@ -357,6 +378,7 @@ export default {
     background: #ffffff;
     color: #486b71;
 }
+
 .vf-btn-cancel:hover {
     background: #f2f9fa;
     color: #11343a;
@@ -367,19 +389,24 @@ export default {
     background: #0d7f8d;
     color: #ffffff;
 }
+
 .vf-btn-confirm:hover {
     background: #096873;
     transform: translateY(-1px);
 }
+
 .vf-btn-confirm--danger {
     background: #dc2626;
 }
+
 .vf-btn-confirm--danger:hover {
     background: #b91c1c;
 }
+
 .vf-btn-confirm--warning {
     background: #d97706;
 }
+
 .vf-btn-confirm--warning:hover {
     background: #b45309;
 }
@@ -388,14 +415,17 @@ export default {
 .vf-modal-leave-active {
     transition: opacity 0.18s ease;
 }
+
 .vf-modal-enter-active .vf-dialog-card,
 .vf-modal-leave-active .vf-dialog-card {
     transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
+
 .vf-modal-enter-from,
 .vf-modal-leave-to {
     opacity: 0;
 }
+
 .vf-modal-enter-from .vf-dialog-card,
 .vf-modal-leave-to .vf-dialog-card {
     transform: scale(0.94) translateY(8px);
