@@ -14,6 +14,8 @@ class KhuyenMai extends Model
         'gia_tri_giam',
         'lan_dang_ky_tu',
         'lan_dang_ky_den',
+        'so_luong',
+        'da_su_dung',
         'ngay_bat_dau',
         'ngay_ket_thuc',
         'id_goi_tap',

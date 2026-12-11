@@ -65,6 +65,11 @@ const RegistrationReviewScreen = ({ navigation, route }: any) => {
   // Tính khuyến mãi
   const tinhKhuyenMai = async (maKhuyenMai?: string) => {
     if (!pkg?.id) return;
+    if (maKhuyenMai !== undefined && !maKhuyenMai.trim()) {
+        Alert.alert('Thông báo', 'Vui lòng nhập mã khuyến mãi.');
+        return;
+    }
+
     try {
       setPromotionLoading(true);
       const payload: any = {

@@ -28,42 +28,35 @@ type Registration = {
   so_buoi_pt: number | null;
   id_trainer: number | null;
   ho_ten: string | null;
+  ngay_bat_dau: string | null;
+  ngay_ket_thuc: string | null;
 };
 
 const MyPackagesScreen = ({ navigation }: any) => {
   const [registrations, setRegistrations] = useState<Registration[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    let active = true;
-    const loadData = async () => {
-      setLoading(true);
-      try {
-        const response = await apiFitlife.get('/client/goi-tap-cua-toi');
-        if (active) {
-          setRegistrations(response.data.data || []);
-        }
-      } catch (error: any) {
-        if (active) {
-          Alert.alert(
-            'Lỗi',
-            error.response?.data?.message ||
-            'Không thể tải danh sách gói tập.'
-          );
-        }
-      } finally {
-        if (active) {
-          setLoading(false);
-        }
-      }
-    };
+  const loadData = async () => {
+    setLoading(true);
+    try {
+      const response = await apiFitlife.get('/client/goi-tap-cua-toi');
+      setRegistrations(response.data.data || []);
+    } catch (error: any) {
+      Alert.alert(
+        'Lỗi',
+        error.response?.data?.message ||
+        'Không thể tải danh sách gói tập.'
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
 
-    loadData();
-
-    return () => {
-      active = false;
-    };
-  }, []);
+  useFocusEffect(
+    useCallback(() => {
+      loadData();
+    }, [])
+  );
 
   return (
     <SafeAreaView style={s.container} edges={['top', 'bottom']}>
@@ -143,25 +136,29 @@ const MyPackagesScreen = ({ navigation }: any) => {
               registrations.map(item => {
                 const total = Number(item.tong_tien || 0);
                 const methodName = item.phuong_thuc_thanh_toan || 'Chưa chọn';
+                const status = Number(item.tinh_trang);
+                const isCompleted = status === 2;
+                const isCancelled = status === 3;
                 const isPaid = Number(item.is_thanh_toan) === 1;
                 return (
                   <View key={item.id} style={s.packageCard}>
                     {/* Mã đăng ký và trạng thái */}
                     <View style={s.cardHeader}>
                       <View>
-                          <Text style={s.registrationCode}>
-                              VF-{String(item.id).padStart(5, '0')}
-                          </Text>
+                        <Text style={s.registrationCode}>
+                          VF-{String(item.id).padStart(5, '0')}
+                        </Text>
                       </View>
 
                       <View style={s.pendingBadge}>
-                          <Ionicons name={isPaid ? 'checkmark-circle-outline' : 'time-outline'} size={13} color={isPaid ? COLORS.accentGreen : COLORS.accentGold} />
-                          <Text style={s.pendingText}>
-                              {isPaid ? 'Đã thanh toán' : 'Chưa thanh toán'}
-                          </Text>
-                      </View>
-                  </View>
+                        <Ionicons name={isCompleted ? 'checkmark-done-circle-outline' : isCancelled ? 'close-circle-outline' : isPaid ? 'checkmark-circle-outline' : 'time-outline'} size={13}
+                          color={isCompleted ? COLORS.accentGreen : isCancelled ? '#EF4444' : isPaid ? COLORS.accentGreen : COLORS.accentGold} />
 
+                        <Text style={[s.pendingText, isCancelled && { color: '#EF4444' }, isCompleted && { color: COLORS.accentGreen },]} >
+                          {isCompleted ? 'Hoàn thành' : isCancelled ? 'Đã hủy' : isPaid ? 'Đã thanh toán' : 'Chưa thanh toán'}
+                        </Text>
+                      </View>
+                    </View>
                     <View style={s.divider} />
 
                     {/* Gói tập */}
@@ -221,6 +218,18 @@ const MyPackagesScreen = ({ navigation }: any) => {
                         <Text style={s.infoLabel}>Ngày đăng ký</Text>
                         <Text style={s.infoValue}>
                           {item.ngay_dang_ky ? new Date(item.ngay_dang_ky).toLocaleDateString('vi-VN') : '—'}
+                        </Text>
+                      </View>
+                      <View style={s.infoRow}>
+                        <Text style={s.infoLabel}>Ngày bắt đầu</Text>
+                        <Text style={s.infoValue}>
+                          {item.ngay_bat_dau ? new Date(item.ngay_bat_dau).toLocaleDateString('vi-VN') : '—'}
+                        </Text>
+                      </View>
+                      <View style={s.infoRow}>
+                        <Text style={s.infoLabel}>Ngày kết thúc</Text>
+                        <Text style={s.infoValue}>
+                          {item.ngay_ket_thuc ? new Date(item.ngay_ket_thuc).toLocaleDateString('vi-VN') : '—'}
                         </Text>
                       </View>
 
