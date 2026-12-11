@@ -185,6 +185,12 @@ class GoiTapController extends Controller
                 'message' => 'Không tìm thấy gói tập.'
             ], 404);
         }
+        if ($goiTap->tinh_trang != 1) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Gói tập đã ngừng hoạt động, không thể áp dụng khuyến mãi.'
+            ], 422);
+        }
 
         $giaGoc = (float) $goiTap->gia;
 
@@ -229,6 +235,17 @@ class GoiTapController extends Controller
                     'message' => 'Mã khuyến mãi không tồn tại hoặc đã ngừng hoạt động.',
                 ], 422);
             }
+            // Kiểm tra số lượt sử dụng còn lại
+            if (
+                $khuyenMai->so_luong !== null &&
+                $khuyenMai->da_su_dung >= $khuyenMai->so_luong
+            ) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Mã khuyến mãi đã hết lượt sử dụng.',
+                ], 422);
+            }
+
 
             // Kiểm tra thời gian
             $homNay = Carbon::today();
@@ -306,9 +323,8 @@ class GoiTapController extends Controller
         // 6. Kiểm tra tiền thưởng giới thiệu của A kể cả đăng ký lần đầu 
         $tienGiamGioiThieu = 0;
         $idGioiThieu = null;
-
         $gioiThieu = GioiThieu::where('id_nguoi_gioi_thieu', $hoiVien->id)
-            ->where('tinh_trang', 0)
+            ->where('tinh_trang', 1)
             ->where('da_su_dung', 0)
             ->where('thuong_nguoi_gioi_thieu', '>', 0)
             ->orderBy('id', 'asc')
@@ -320,19 +336,10 @@ class GoiTapController extends Controller
         } else {
             $idGioiThieu = null;
         }
-
-
-
-
-
-
-
         // 7. Tổng tiền giảm
         $tongTienGiam = $tienGiamKhuyenMai + $tienGiamGioiThieu;
-
         // Không cho giảm vượt quá giá gói tập
         $tongTienGiam = min($giaGoc, $tongTienGiam);
-
         // 8. Tổng tiền phải thanh toán
         $tongTien = $giaGoc - $tongTienGiam;
 

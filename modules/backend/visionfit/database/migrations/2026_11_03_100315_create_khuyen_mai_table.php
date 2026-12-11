@@ -19,6 +19,14 @@ return new class extends Migration
             $table->decimal('gia_tri_giam', 12, 2);
             $table->unsignedInteger('lan_dang_ky_tu')->default(1);
             $table->unsignedInteger('lan_dang_ky_den')->nullable();
+
+
+            // Số lượt sử dụng tối đa, null = không giới hạn
+            $table->unsignedInteger('so_luong')->nullable();
+            // Số lượt đã sử dụng thành công
+            $table->unsignedInteger('da_su_dung')->default(0);
+
+            
             $table->date('ngay_bat_dau');
             $table->date('ngay_ket_thuc')->nullable();
             // Null: áp dụng cho tất cả gói tập
