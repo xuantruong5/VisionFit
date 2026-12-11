@@ -9,6 +9,7 @@ import { TRAINER_COLORS as C, SOFT_SHADOW } from "../../general/theme";
 import { pick, types } from "@react-native-documents/picker";
 import apiFitlife from "../../general/api";
 import { triggerAuthSessionChanged } from "../../components/mascot/mascotEvents";
+import { getMessaging, getToken,} from '@react-native-firebase/messaging';
 const TrainerAuthScreen = ({ navigation }: any) => {
     const [activeTab, setActiveTab] = useState("social");
     const [showPassword, setShowPassword] = useState(false);
@@ -164,6 +165,38 @@ const TrainerAuthScreen = ({ navigation }: any) => {
             setCheckingCode(false);
         }
     };
+    const registerFcmToken = async (authToken: string) => {
+        try {
+            const messagingInstance = getMessaging();
+            const fcmToken = await getToken(messagingInstance);
+
+            console.log('FCM TOKEN TRAINER:', fcmToken);
+
+            const response = await apiFitlife.post(
+                '/trainer/device-token',
+                {
+                    fcm_token: fcmToken,
+                    device: 'android',
+                },
+                {
+                    headers: {
+                        Authorization: `Bearer ${authToken}`,
+                        Accept: 'application/json',
+                    },
+                }
+            );
+
+            console.log('ĐĂNG KÝ FCM TRAINER THÀNH CÔNG:', response.data);
+
+        } catch (error: any) {
+            console.log(
+                'LỖI ĐĂNG KÝ FCM TRAINER:',
+                error.response?.data || error.message
+            );
+        }
+    };
+
+
     const handleLoginTrainer = async () => {
         if (!codeVerified) {
             Alert.alert("Thông báo", "Vui lòng kiểm tra mã PT trước.");
@@ -187,9 +220,13 @@ const TrainerAuthScreen = ({ navigation }: any) => {
             );
 
             if (response.data?.status && response.data?.token) {
+                const trainerToken = response.data.token;
                 // Lưu token đăng nhập và reset phiên hội thoại chatbot
-                await AsyncStorage.setItem("token", response.data.token);
+                await AsyncStorage.setItem("token", trainerToken);
                 await AsyncStorage.setItem("role", "trainer");
+                console.log("BAT DAU DANG KY FCM TRAINER");
+                await registerFcmToken(trainerToken);
+                console.log("KET THUC DANG KY FCM TRAINER");
                 triggerAuthSessionChanged();
 
                 navigation.reset({

@@ -5,6 +5,7 @@ import { navigationRef } from "./src/general/rootNavigation";
 import { Alert, Animated, View, Text } from "react-native";
 import React, { useEffect, useState } from "react";
 import Ionicons from "react-native-vector-icons/Ionicons";
+import { getMessaging, onMessage, onNotificationOpenedApp, getInitialNotification, requestPermission, getToken, AuthorizationStatus,} from "@react-native-firebase/messaging";
 import { notificationEmitter } from "./src/general/notification";
 import { FloatingMascotWidget } from "./src/components/mascot/FloatingMascotWidget";
 import { AiAnalysisBanner } from "./src/page/member/AiVideoAnalysis/AiAnalysisBanner";
@@ -250,7 +251,7 @@ function MemberTabs() {
           else if (route.name === "Chatroom") name_icon = focused ? "chatbubbles" : "chatbubbles-outline";
           else if (route.name === "Sổ Tay") name_icon = focused ? "book-sharp" : "book-outline";
           else if (route.name === "Thêm") name_icon = focused ? "ellipsis-horizontal-circle-sharp" : "ellipsis-horizontal-outline";
-         
+
           return (
             <AnimatIcon
               name_icon={name_icon}
@@ -291,7 +292,7 @@ function MemberTabs() {
         <Tab.Screen name="Chatroom" component={ChatList} options={{ tabBarLabel: "Đoạn chat" }} />
         <Tab.Screen name="Sổ Tay" component={SoTayStack} />
         <Tab.Screen name="Thêm" component={MemberProfile} />
-        
+
       </Tab.Navigator>
 
     </View>
@@ -329,6 +330,86 @@ const App = () => {
       notificationEmitter.off("thong_bao", sub);
     };
   }, []);
+
+
+  // Lắng nghe thông báo FCM
+  useEffect(() => {
+    const messagingInstance = getMessaging();
+
+    // 1. Khi ứng dụng đang mở
+    const unsubscribeForeground = onMessage(
+      messagingInstance,
+      async remoteMessage => {
+        const title = remoteMessage.notification?.title || "VisionFit";
+        const body = remoteMessage.notification?.body || "";
+
+        console.log("FCM Foreground:", remoteMessage);
+
+        if (body) {
+          Alert.alert(title, body);
+        }
+      },
+    );
+
+    // 2. Khi nhấn thông báo lúc ứng dụng chạy nền
+    const unsubscribeOpened = onNotificationOpenedApp(
+      messagingInstance,
+      remoteMessage => {
+        console.log("FCM Opened:", remoteMessage);
+        console.log("FCM Data:", remoteMessage.data);
+      },
+    );
+
+    // 3. Khi nhấn thông báo để mở ứng dụng từ trạng thái đã tắt
+    getInitialNotification(messagingInstance)
+      .then(remoteMessage => {
+        if (remoteMessage) {
+          console.log("FCM Initial Notification:", remoteMessage);
+          console.log("FCM Data:", remoteMessage.data);
+        }
+      })
+      .catch(error => {
+        console.log("Lỗi lấy thông báo ban đầu:", error);
+      });
+
+    return () => {
+      unsubscribeForeground();
+      unsubscribeOpened();
+    };
+  }, []);
+
+
+  // Xin quyền nhận thông báo và lấy FCM Token
+  useEffect(() => {
+    const getFCMToken = async () => {
+      try {
+        const messagingInstance = getMessaging();
+
+        // 1. Xin quyền nhận thông báo
+        const authStatus = await requestPermission(messagingInstance);
+
+        const enabled =
+          authStatus === AuthorizationStatus.AUTHORIZED ||
+          authStatus === AuthorizationStatus.PROVISIONAL;
+
+        if (!enabled) {
+          console.log("Người dùng chưa cấp quyền thông báo");
+          return;
+        }
+
+        // 2. Lấy FCM Token
+        const token = await getToken(messagingInstance);
+
+        console.log("FCM TOKEN:", token);
+      } catch (error) {
+        console.log("Lỗi lấy FCM Token:", error);
+      }
+    };
+
+    getFCMToken();
+  }, []);
+
+
   return (
     <View style={{ flex: 1 }}>
       <NavigationContainer
@@ -425,7 +506,7 @@ const App = () => {
           <Stack.Screen name="TrainerSettings" component={TrainerSettings} />
           <Stack.Screen name="TrainerAiReview" component={TrainerAiReview} />
           <Stack.Screen name="MemberProfile" component={MemberProfile} />
-          <Stack.Screen name="selectcalendar" component={selectcalendar}/>
+          <Stack.Screen name="selectcalendar" component={selectcalendar} />
 
 
           {/* cua chat */}
@@ -441,8 +522,8 @@ const App = () => {
         !currentRoute.toLowerCase().includes('auth') &&
         !currentRoute.toLowerCase().includes('onboarding') && (
           <FloatingMascotWidget />
-      )}
- </View>
- );
+        )}
+    </View>
+  );
 };
 export default App;

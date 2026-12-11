@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "352909866328",
+    "project_id": "visionfit-22400",
+    "storage_bucket": "visionfit-22400.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:352909866328:android:425a4882631be654e0612d",
+        "android_client_info": {
+          "package_name": "com.visionfit"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBSFq9wNsS2AksqpqaO3txIBNsCuwYcjwc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
