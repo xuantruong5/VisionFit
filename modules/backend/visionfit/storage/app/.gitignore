@@ -1,4 +1,11 @@
 *
 !private/
 !public/
+!firebase/
 !.gitignore
+
+# Cho phép đẩy file giữ thư mục Firebase
+!firebase/.gitkeep
+
+# Không đẩy file chứa khóa bí mật
+/firebase/firebase-service-account.json
