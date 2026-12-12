@@ -1,6 +1,6 @@
 
-import {PermissionsAndroid, Platform} from 'react-native';
-import messaging from '@react-native-firebase/messaging';
+import { PermissionsAndroid, Platform } from 'react-native';
+import { getMessaging, getToken,} from '@react-native-firebase/messaging';
 
 // Xin quyền thông báo và lấy FCM Token
 export const getFCMToken = async (): Promise<string | null> => {
@@ -18,13 +18,13 @@ export const getFCMToken = async (): Promise<string | null> => {
     }
 
     // Lấy FCM Token của thiết bị
-    const token = await messaging().getToken();
+    const token = await getToken(getMessaging());
 
     console.log('FCM Token:', token);
 
     return token;
-  } catch (error) {
-    console.log('Lỗi lấy FCM Token:', error);
+  } catch (error: any) {
+    console.log('Lỗi lấy FCM Token:', error?.code, error?.message);
     return null;
   }
 };

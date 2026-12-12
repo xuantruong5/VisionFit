@@ -94,6 +94,8 @@ RUN composer install \
 
 COPY modules/backend/visionfit /app/modules/backend/visionfit
 
+
+
 RUN composer dump-autoload --working-dir=/app/modules/backend/visionfit --optimize --no-dev \
     && php /app/modules/backend/visionfit/artisan package:discover --ansi || true
 
