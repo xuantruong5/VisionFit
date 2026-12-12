@@ -66,8 +66,8 @@ const RegistrationReviewScreen = ({ navigation, route }: any) => {
   const tinhKhuyenMai = async (maKhuyenMai?: string) => {
     if (!pkg?.id) return;
     if (maKhuyenMai !== undefined && !maKhuyenMai.trim()) {
-        Alert.alert('Thông báo', 'Vui lòng nhập mã khuyến mãi.');
-        return;
+      Alert.alert('Thông báo', 'Vui lòng nhập mã khuyến mãi.');
+      return;
     }
 
     try {
@@ -78,7 +78,7 @@ const RegistrationReviewScreen = ({ navigation, route }: any) => {
       if (maKhuyenMai?.trim()) {
         payload.ma_khuyen_mai = maKhuyenMai.trim().toUpperCase();
       }
-      const response = await apiFitlife.post( '/client/tinh-khuyen-mai', payload );
+      const response = await apiFitlife.post('/client/tinh-khuyen-mai', payload);
 
       if (response.data.success) {
         setPromotionData(response.data.data);
@@ -119,18 +119,19 @@ const RegistrationReviewScreen = ({ navigation, route }: any) => {
     try {
       setReferralLoading(true);
 
-      const response = await apiFitlife.post( '/client/luu-ma-gioi-thieu',
+      const response = await apiFitlife.post('/client/luu-ma-gioi-thieu',
         {
           ma_gioi_thieu: maGioiThieu,
           id_goi_tap: Number(pkg.id),
         }
       );
 
-      if (response.data.success) { setReferralCode(maGioiThieu);
-         setReferrerName(response.data.data?.ten_nguoi_gioi_thieu || '');
+      if (response.data.success) {
+        setReferralCode(maGioiThieu);
+        setReferrerName(response.data.data?.ten_nguoi_gioi_thieu || '');
 
 
-        Alert.alert( 'Thông báo', response.data.message || 'Lưu mã giới thiệu thành công.');
+        Alert.alert('Thông báo', response.data.message || 'Lưu mã giới thiệu thành công.');
         // Tính lại khuyến mãi sau khi lưu mã
         await tinhKhuyenMai();
       } else {
@@ -213,27 +214,22 @@ const RegistrationReviewScreen = ({ navigation, route }: any) => {
     try {
       setSaving(true);
       // 1. Chuẩn bị dữ liệu đăng ký
-      const payload = { id_goi_tap: Number(pkg.id),
+      const payload = {
+        id_goi_tap: Number(pkg.id),
         id_chuong_trinh_tap: previewData?.chuong_trinh_tap?.id || null,
         id_noi_tap: previewData?.chuong_trinh_tap?.id_noi_tap || null,
         id_trainer: pt?.id || null,
-        ma_khuyen_mai:  promoCode.trim().toUpperCase() || null,
+        ma_khuyen_mai: promoCode.trim().toUpperCase() || null,
         ma_gioi_thieu: referralCode.trim().toUpperCase() || null,
-        tien_giam_khuyen_mai: Number( promotionData?.tien_giam_khuyen_mai || 0 ),
-        tien_giam_gioi_thieu: Number( promotionData?.tien_giam_gioi_thieu || 0 ),
-        lan_dang_ky: Number( promotionData?.lan_dang_ky || 1),
-        phan_tram_giam: Number(  promotionData?.phan_tram_giam || 0 ),
+        tien_giam_khuyen_mai: Number(promotionData?.tien_giam_khuyen_mai || 0),
+        tien_giam_gioi_thieu: Number(promotionData?.tien_giam_gioi_thieu || 0),
+        lan_dang_ky: Number(promotionData?.lan_dang_ky || 1),
+        phan_tram_giam: Number(promotionData?.phan_tram_giam || 0),
         phuong_thuc_thanh_toan: 'VietQR',
       };
-     console.log('===== KIỂM TRA ĐĂNG KÝ GÓI =====');
-    console.log('ID GÓI:', payload.id_goi_tap);
-    console.log('ID CHƯƠNG TRÌNH:', payload.id_chuong_trinh_tap);
-    console.log('ID NƠI TẬP:', payload.id_noi_tap);
-    console.log('PAYLOAD:', JSON.stringify(payload, null, 2));
 
       // 2. Gọi API tạo đăng ký gói
-      const response = await apiFitlife.post( '/client/dang-ky-goi', payload );
-
+      const response = await apiFitlife.post('/client/dang-ky-goi', payload);
       if (!response.data.success) {
         Alert.alert(
           'Thông báo',
@@ -246,7 +242,7 @@ const RegistrationReviewScreen = ({ navigation, route }: any) => {
       const dangKy = response.data.data;
       // 4. Chuyển sang màn hình thanh toán
       const names = navigation.getState()?.routeNames || [];
-      const target = names.includes('Payment')  ? 'Payment' : names.includes('PaymentScreen') ? 'PaymentScreen' : 'Payment';
+      const target = names.includes('Payment') ? 'Payment' : names.includes('PaymentScreen') ? 'PaymentScreen' : 'Payment';
 
       navigation.navigate(target, {
         draft: {
@@ -299,6 +295,16 @@ const RegistrationReviewScreen = ({ navigation, route }: any) => {
     }
   };
 
+  const handleCancel = () => {
+    Alert.alert('Xác nhận hủy đăng ký', 'Bạn có chắc chắn muốn hủy đăng ký gói tập này không?',
+      [
+        { text: 'Không', style: 'cancel', },
+        {
+          text: 'Hủy đăng ký', style: 'destructive',
+          onPress: () => { navigation.reset({ index: 0, routes: [{ name: 'MemberTabs', params: { screen: 'Kế Hoạch Tập', params: { screen: 'headerPage', }, }, },], }); },
+        },]);
+  };
+
 
 
   return (
@@ -306,15 +312,12 @@ const RegistrationReviewScreen = ({ navigation, route }: any) => {
       <StatusBar barStyle="dark-content" />
 
       {/* Header */}
-      <AppHeader
-        title="Xem lại đăng ký"
-        onBack={() => navigation.goBack()}
+      <AppHeader title="Xem lại đăng ký" onBack={() => navigation.goBack()}
         rightComponent={
           <View style={s.headerIcon}>
             <Ionicons name="reader-outline" size={20} color={COLORS.primary} />
           </View>
-        }
-      />
+        } />
 
       <View style={s.progress}>
         <View style={s.between}>
@@ -506,8 +509,8 @@ const RegistrationReviewScreen = ({ navigation, route }: any) => {
                 </Text>
 
                 <View style={s.promoInputRow}>
-                  <TextInput style={s.promoInput} placeholder="Nhập mã (VD: REF50)" placeholderTextColor="#94A3B8" value={referralCode}  onChangeText={setReferralCode} autoCapitalize="characters"editable={!referralLoading}  />
-                  <TouchableOpacity style={[s.applyButton,referralLoading && { opacity: 0.6 }]} onPress={luuMaGioiThieu} disabled={referralLoading}>
+                  <TextInput style={s.promoInput} placeholder="Nhập mã (VD: REF50)" placeholderTextColor="#94A3B8" value={referralCode} onChangeText={setReferralCode} autoCapitalize="characters" editable={!referralLoading} />
+                  <TouchableOpacity style={[s.applyButton, referralLoading && { opacity: 0.6 }]} onPress={luuMaGioiThieu} disabled={referralLoading}>
                     {referralLoading ? (
                       <ActivityIndicator size="small" color="#FFFFFF" />
                     ) : (
@@ -519,15 +522,15 @@ const RegistrationReviewScreen = ({ navigation, route }: any) => {
                 <View style={{ flexDirection: 'row', alignItems: 'flex-start', marginTop: 8 }}>
                   <Ionicons name="information-circle-outline" size={16} color="#F59E0B" />
                   <Text style={{ marginLeft: 5, fontSize: 12, color: '#64748B', flex: 1, lineHeight: 18, }}>
-                    Lưu ý: Nếu nhập sai mã giới thiệu, bạn có thể nhập lại mã khác cho đúng,Và người giới thiệu bạn chỉ được 1 lần áp dung mã giới thiệu 
+                    Lưu ý: Nếu nhập sai mã giới thiệu, bạn có thể nhập lại mã khác cho đúng,Và người giới thiệu bạn chỉ được 1 lần áp dung mã giới thiệu
                   </Text>
                 </View>
 
                 {referrerName !== '' && (
-                    <Text style={{ marginTop: 8, fontSize: 13, color: '#0D7F8D' }}>
-                      Người giới thiệu: {referrerName}
-                    </Text>
-                  )}
+                  <Text style={{ marginTop: 8, fontSize: 13, color: '#0D7F8D' }}>
+                    Người giới thiệu: {referrerName}
+                  </Text>
+                )}
               </View>
 
               <Text style={s.discountTitle}>Chi tiết ưu đãi</Text>
@@ -549,15 +552,15 @@ const RegistrationReviewScreen = ({ navigation, route }: any) => {
                     </Text>
                   </View>
                 )}
-               {Number(promotionData?.tien_giam_gioi_thieu || 0) > 0 && (
-                <View style={s.discountRow}>
-                  <Text style={s.discountLabel}>Ưu đãi giới thiệu</Text>
+                {Number(promotionData?.tien_giam_gioi_thieu || 0) > 0 && (
+                  <View style={s.discountRow}>
+                    <Text style={s.discountLabel}>Ưu đãi giới thiệu</Text>
 
-                  <Text style={s.discountValue2}>
-                    -{money(Number(promotionData.tien_giam_gioi_thieu))}
-                  </Text>
-                </View>
-              )}
+                    <Text style={s.discountValue2}>
+                      -{money(Number(promotionData.tien_giam_gioi_thieu))}
+                    </Text>
+                  </View>
+                )}
 
                 <View style={s.discountRow}>
                   <Text style={s.discountTotalLabel}>Tổng giảm</Text>
@@ -583,7 +586,7 @@ const RegistrationReviewScreen = ({ navigation, route }: any) => {
               </View>
 
               <Text style={s.priceNote}>
-                * Tổng tiền cuối cùng sẽ được Backend xác minh trước thanh toán.
+                * Quý khách vui lòng kiểm tra kỹ thông tin đăng ký trước khi tiếp tục thanh toán. Nếu không có nhu cầu, quý khách có thể chọn Hủy đăng ký.
               </Text>
 
               {optionalPT && (
@@ -603,10 +606,12 @@ const RegistrationReviewScreen = ({ navigation, route }: any) => {
                 <Text style={s.subText}>TỔNG TẠM TÍNH</Text>
                 <Text style={s.footerPrice}>{money(Number(promotionData?.tong_tien ?? price))}</Text>
               </View>
-              <View style={s.secureBadge}>
+              <TouchableOpacity style={s.secureBadge} onPress={handleCancel} disabled={saving}>
                 <Ionicons name="lock-closed-outline" size={15} color={COLORS.primary} />
-                <Text style={s.secureText}>Bước tiếp theo</Text>
-              </View>
+                <Text style={s.secureText}>
+                  Hủy đăng ký
+                </Text>
+              </TouchableOpacity>
             </View>
 
             <TouchableOpacity style={s.buttonWrap} activeOpacity={0.85} disabled={!canContinue || saving} onPress={handleContinue}>
@@ -967,7 +972,7 @@ const s = StyleSheet.create({
     backgroundColor: COLORS.surfaceTeal,
   },
   secureText: {
-    fontSize: 11,
+    fontSize: 14,
     color: COLORS.primary,
     fontWeight: '700',
   },
