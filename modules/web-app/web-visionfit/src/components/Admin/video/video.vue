@@ -1293,4 +1293,146 @@ export default {
         flex-wrap: wrap;
     }
 }
+
+/* Màn hình laptop: ô tìm kiếm chiếm cả hàng để không bị cắt chữ gợi ý */
+@media (max-width: 1360px) {
+    .filter-bar .search-box {
+        flex: 1 1 100%;
+    }
+
+    .filter-bar select,
+    .filter-bar .date-filter-box {
+        flex: 1 1 0;
+    }
+}
+
+/* ===== RESPONSIVE: TABLET ===== */
+@media (max-width: 991px) {
+    .page-header h2 {
+        font-size: 25px;
+    }
+
+    .modal-overlay {
+        padding: 12px;
+    }
+}
+
+/* ===== RESPONSIVE: ĐIỆN THOẠI ===== */
+@media (max-width: 640px) {
+    .page-header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+        margin-bottom: 16px;
+    }
+
+    .page-header > div:first-child {
+        min-width: 0;
+    }
+
+    .page-header h2 {
+        font-size: 23px;
+        line-height: 1.25;
+    }
+
+    .page-header p {
+        font-size: 14px;
+    }
+
+    .page-header > button,
+    .page-header > a {
+        align-self: flex-start;
+    }
+
+    .stat-row {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+    }
+
+    .mini-card {
+        min-width: 0;
+        padding: 14px;
+    }
+
+    .content-card {
+        padding: 14px;
+        border-radius: 16px;
+    }
+
+    .modal-overlay {
+        padding: 10px;
+    }
+
+    .modal-actions {
+        flex-wrap: wrap;
+    }
+
+    .filter-bar {
+        flex-direction: column;
+        align-items: stretch;
+        flex-wrap: nowrap;
+    }
+
+    .filter-bar .search-box {
+        flex: none;
+        width: 100%;
+        min-width: 0;
+    }
+
+    .filter-bar select {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .filter-bar select,
+    .filter-bar .date-filter-box {
+        flex: none;
+    }
+
+    .date-filter-box {
+        width: 100%;
+    }
+
+    .date-filter-box input[type="date"] {
+        flex: 1;
+    }
+
+    .video-info-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .preview-modal {
+        padding: 16px;
+    }
+
+    .table-responsive {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .video-table {
+        min-width: 760px;
+    }
+
+    /* Bảng trống: giữ dòng thông báo nằm trong khung nhìn */
+    .video-table:has(.empty-state) {
+        min-width: 0;
+    }
+
+    .video-table .empty-state {
+        position: sticky;
+        left: 0;
+        width: calc(100vw - 80px);
+    }
+
+    .pagination-bar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .pagination-controls {
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+}
 </style>

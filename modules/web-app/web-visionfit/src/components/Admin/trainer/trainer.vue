@@ -295,6 +295,14 @@
                                     </div>
                                 </td>
                             </tr>
+
+                            <tr v-if="pt_applicants.length === 0">
+                                <td colspan="6">
+                                    <div class="empty-state">
+                                        Chưa có ứng viên đăng ký làm PT
+                                    </div>
+                                </td>
+                            </tr>
                         </tbody>
                     </table>
                 </div>
@@ -1526,7 +1534,6 @@ export default {
     font-weight: 700;
     letter-spacing: 0.4px;
     text-transform: uppercase;
-    white-space: nowrap;
     color: #5f8b92;
     background: #f4fafb;
     border-bottom: 1.5px solid #e1eff1;
@@ -1784,6 +1791,7 @@ export default {
     color: #0d7f8d;
     font-size: 13px;
     font-weight: 700;
+    white-space: nowrap;
     cursor: pointer;
 }
 
@@ -2186,8 +2194,16 @@ export default {
 /* PAYROLL TABLE */
 .payroll-table th,
 .payroll-table td {
-    padding: 12px 10px;
+    padding: 12px 8px;
     font-size: 13px;
+}
+
+.payroll-table th.num {
+    white-space: normal;
+}
+
+.payroll-table td:first-child strong {
+    white-space: nowrap;
 }
 
 .payroll-code {
@@ -2610,6 +2626,143 @@ export default {
 
     .filter-bar {
         flex-wrap: wrap;
+    }
+}
+
+/* ===== RESPONSIVE (tablet / điện thoại) ===== */
+@media (max-width: 991px) {
+    .trainer-nav-tabs {
+        overflow-x: auto;
+    }
+
+    .trainer-nav-tab {
+        flex: 1 0 auto;
+        white-space: nowrap;
+    }
+}
+
+@media (max-width: 640px) {
+    .page-header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+    }
+
+    .page-header h2 {
+        font-size: 23px;
+    }
+
+    .page-header p {
+        font-size: 14px;
+    }
+
+    .btn-add {
+        align-self: flex-start;
+    }
+
+    .stat-row {
+        gap: 10px;
+    }
+
+    .mini-card {
+        padding: 13px;
+    }
+
+    .mini-card strong {
+        font-size: 22px;
+    }
+
+    .content-card {
+        padding: 14px;
+    }
+
+    .filter-bar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .search-box {
+        flex: none;
+        width: 100%;
+    }
+
+    .filter-bar select {
+        width: 100%;
+    }
+
+    .table-responsive {
+        overflow-x: auto;
+    }
+
+    .modal-box {
+        max-width: calc(100vw - 24px);
+        padding: 18px;
+    }
+
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .form-group.full {
+        grid-column: auto;
+    }
+
+    .trainer-nav-tabs {
+        flex-direction: column;
+        overflow-x: visible;
+    }
+
+    .trainer-nav-tab {
+        white-space: normal;
+    }
+
+    .stat-row {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .tab-intro-row {
+        grid-template-columns: 1fr;
+        align-items: stretch;
+        gap: 12px;
+    }
+
+    .total-payout-group {
+        align-items: flex-start;
+    }
+
+    .total-payout-group .btn-recalculate {
+        align-self: flex-start;
+    }
+
+    .trainer-table {
+        min-width: 720px;
+    }
+
+    .payroll-table {
+        min-width: 920px;
+    }
+
+    .payroll-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .payroll-filter {
+        width: 100%;
+    }
+
+    .payroll-filter-item {
+        flex: 1 1 auto;
+    }
+
+    .quick-setup-inputs {
+        grid-template-columns: 1fr;
+    }
+
+    /* bảng cuộn ngang: để dòng "chưa có dữ liệu" nằm ở phần đang nhìn thấy */
+    .empty-state {
+        padding: 24px 8px;
+        text-align: left;
     }
 }
 </style>

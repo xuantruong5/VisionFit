@@ -427,4 +427,98 @@ export default {
 @keyframes spin {
     to { transform: rotate(360deg); }
 }
+
+/* ===== RESPONSIVE (tablet / điện thoại) ===== */
+@media (max-width: 991px) {
+    .dashboard-header {
+        flex-wrap: wrap;
+        align-items: flex-start;
+        gap: 14px;
+    }
+}
+
+@media (max-width: 640px) {
+    .stat-footer {
+        white-space: normal;
+        font-size: 12px;
+        line-height: 1.4;
+    }
+
+    .dashboard-header {
+        flex-direction: column;
+        align-items: stretch;
+        margin-bottom: 16px;
+    }
+
+    .dashboard-header h2 {
+        font-size: 23px;
+    }
+
+    .dashboard-header p {
+        font-size: 14px;
+    }
+
+    .actions {
+        flex-wrap: wrap;
+    }
+
+    .actions > * {
+        flex: 1 1 0;
+    }
+
+    .actions .btn-refresh,
+    .actions .btn-primary {
+        width: 100%;
+        justify-content: center;
+        white-space: nowrap;
+    }
+
+    .range-menu {
+        width: min(300px, calc(100vw - 24px));
+    }
+
+    .row.g-4 {
+        --bs-gutter-x: 12px;
+        --bs-gutter-y: 12px;
+    }
+
+    .row.g-4 > .col-xl-3 {
+        width: 50%;
+    }
+
+    .stat-card {
+        padding: 14px;
+    }
+
+    .stat-icon {
+        top: 12px;
+        right: 12px;
+        width: 32px;
+        height: 32px;
+        font-size: 15px;
+        border-radius: 10px;
+    }
+
+    .stat-label {
+        font-size: 12.5px;
+        padding-right: 36px;
+    }
+
+    .content-card {
+        padding: 16px;
+    }
+
+    .card-header-flex {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .table-responsive .table {
+        min-width: 600px;
+    }
+
+    .table td[colspan] {
+        text-align: left !important;
+    }
+}
 </style>

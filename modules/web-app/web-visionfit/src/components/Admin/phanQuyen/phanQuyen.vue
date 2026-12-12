@@ -1248,4 +1248,103 @@ export default {
         flex-wrap: wrap;
     }
 }
+
+/* ===== RESPONSIVE: tablet & điện thoại ===== */
+@media (max-width: 991px) {
+    .page-header {
+        flex-wrap: wrap;
+        gap: 14px;
+    }
+
+    .tab-list {
+        display: flex;
+        width: 100%;
+    }
+
+    .tab-list button {
+        flex: 1;
+    }
+}
+
+@media (max-width: 640px) {
+    .page-header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+    }
+
+    .page-header h2 {
+        font-size: 23px;
+    }
+
+    .page-header > :last-child {
+        align-self: flex-start;
+    }
+
+    .page-header button {
+        white-space: nowrap;
+    }
+
+    .stat-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .filter-bar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .filter-bar .search-box,
+    .filter-bar select {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .table-responsive {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .account-table {
+        min-width: 720px;
+    }
+
+    /* Bảng trống: dòng thông báo luôn nằm giữa phần đang nhìn thấy */
+    .account-table .empty-state {
+        position: sticky;
+        left: 0;
+        width: calc(100vw - 72px);
+    }
+
+    .pagination-bar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+    }
+
+    .modal-box {
+        max-width: calc(100vw - 24px);
+    }
+
+    .info-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .permission-table-wrap {
+        overflow-x: auto;
+    }
+
+    .permission-table {
+        min-width: 640px;
+    }
+
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .form-group.full {
+        grid-column: auto;
+    }
+}
 </style>
