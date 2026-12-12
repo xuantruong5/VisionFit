@@ -31,6 +31,7 @@ class BaiTapSeeder extends Seeder
                 'anh_dai_dien' => 'https://liftmanual.com/wp-content/uploads/2023/04/barbell-bench-press.jpg',
                 'tinh_trang' => 1,
                 'thiet_bi' => 'Thanh tạ đòn, ghế tập',
+                'met' => 3.5,
                 // tập có dụng cụ tại nhà, gym 
             ],
             [
@@ -45,6 +46,7 @@ class BaiTapSeeder extends Seeder
                 'anh_dai_dien' => 'https://static.strengthlevel.com/images/exercises/dumbbell-floor-press/dumbbell-floor-press-400.avif',
                 'tinh_trang' => 1,
                 'thiet_bi' => 'Tạ đơn, thảm tập',
+                'met' => 3.5,
             ],// tập có dụng cụ tại nhà, gym 
             [
                 'ma_bai_tap' => 'BT0103',
@@ -58,6 +60,7 @@ class BaiTapSeeder extends Seeder
                 'anh_dai_dien' => 'https://liftmanual.com/wp-content/uploads/2023/04/band-low-chest-fly.jpg',
                 'tinh_trang' => 1,
                 'thiet_bi' => 'Dây kháng lực',
+                'met' => 3.5,
                  // tập ở nhà có dụng cụ , gym 
             ], 
             [ // tập ở nhà được và gym thư giãn khởi động 
@@ -72,6 +75,7 @@ class BaiTapSeeder extends Seeder
                 'anh_dai_dien' => 'https://liftmanual.com/wp-content/uploads/2026/05/push-up-m.jpg',
                 'tinh_trang' => 1,
                 'thiet_bi' => null,
+                'met' => 3.8,
                  
             ],// tập ở nhà được , gym 
             [
@@ -86,7 +90,8 @@ class BaiTapSeeder extends Seeder
                 'anh_dai_dien' => 'https://liftmanual.com/wp-content/uploads/2023/04/dumbbell-lying-on-floor-chest-press.jpg',
                 'tinh_trang' => 1,
                 'thiet_bi' => 'Tạ đơn, thảm tập',
-                 // tập ở nhà có dụng cụ, gym 
+                'met' => 3.5,
+                // tập ở nhà có dụng cụ, gym 
             ],
             [ // tập ở phòng gym 
                 'ma_bai_tap' => 'BT0106',
@@ -100,6 +105,7 @@ class BaiTapSeeder extends Seeder
                 'anh_dai_dien' => 'https://liftmanual.com/wp-content/uploads/2023/04/machine-inner-chest-press.jpg',
                 'tinh_trang' => 1,
                 'thiet_bi' => 'Máy tập ngực',
+                'met' => 3.5,
                  
             ],
             [ // tập ở phòng gym 
@@ -114,6 +120,7 @@ class BaiTapSeeder extends Seeder
                 'anh_dai_dien' => 'https://liftmanual.com/wp-content/uploads/2023/04/lever-pec-deck-fly.jpg',
                 'tinh_trang' => 1,
                 'thiet_bi' => 'Máy tập ngực',
+                'met' => 3.5,
                  
             ],
             [// tập ở phòng gym 
@@ -128,6 +135,7 @@ class BaiTapSeeder extends Seeder
                 'anh_dai_dien' => 'https://liftmanual.com/wp-content/uploads/2023/04/lever-decline-chest-press.jpg',
                 'tinh_trang' => 1,
                 'thiet_bi' => 'Máy tập ngực',
+                'met' => 3.5,
                  
             ],
             [// tập ở phòng gym 
@@ -142,6 +150,7 @@ class BaiTapSeeder extends Seeder
                 'anh_dai_dien' => 'https://liftmanual.com/wp-content/uploads/2023/04/cable-pushdown.jpg',
                 'tinh_trang' => 1,
                 'thiet_bi' => 'Máy cáp',
+                'met' => 3.5,
                  
             ],
             [
@@ -156,6 +165,7 @@ class BaiTapSeeder extends Seeder
                 'anh_dai_dien' => 'https://liftmanual.com/wp-content/uploads/2023/04/dumbbell-standing-kickback.jpg',
                 'tinh_trang' => 1,
                 'thiet_bi' => 'Tạ đơn',
+                'met' => 3.5,
                  
             ],// tập ở nhà có thiết bị or gym 
 
@@ -172,6 +182,7 @@ class BaiTapSeeder extends Seeder
                 'anh_dai_dien' => 'https://liftmanual.com/wp-content/uploads/2023/04/sled-hack-squat.jpg',
                 'tinh_trang' => 1,
                 'thiet_bi' => 'Máy Hack Squat',
+                'met' => 3.5,
                  
             ],
             [ // tập ở nhà có thiết bị, gym 
@@ -186,7 +197,8 @@ class BaiTapSeeder extends Seeder
                 'anh_dai_dien' => 'https://liftmanual.com/wp-content/uploads/2023/04/dumbbell-squat.jpg',
                 'tinh_trang' => 1,
                 'thiet_bi' => 'Tạ đơn',
-                 
+                'met' => 3.5,
+                 // tập ở nhà có thiết bị, gym
             ],
             [ // tập ở nhà được và gym thư giãn khởi động 
                 'ma_bai_tap' => 'BT0203',
@@ -200,6 +212,8 @@ class BaiTapSeeder extends Seeder
                 'anh_dai_dien' => 'https://liftmanual.com/wp-content/uploads/2023/04/lunge.jpg',
                 'tinh_trang' => 1,
                 'thiet_bi' => null,
+                'met' => 3.8,
+                    // tập ở nhà được, gym
                  
             ], 
             [ // tập ở phòng gym 
@@ -214,6 +228,7 @@ class BaiTapSeeder extends Seeder
                 'anh_dai_dien' => 'https://liftmanual.com/wp-content/uploads/2023/04/lever-seated-leg-press.jpg',
                 'tinh_trang' => 1,
                 'thiet_bi' => 'Máy đạp chân',
+                'met' => 3.5,
                  
             ],
             [// tập ở phòng gym
@@ -228,7 +243,7 @@ class BaiTapSeeder extends Seeder
                 'anh_dai_dien' => 'https://liftmanual.com/wp-content/uploads/2026/05/cable-seated-leg-extension.jpg',
                 'tinh_trang' => 1,
                 'thiet_bi' => 'Máy cáp, dây đeo cổ chân',
-                 
+                'met' => 3.5,
             ],
             [// tập ở phòng gym
                 'ma_bai_tap' => 'BT0206',
@@ -242,6 +257,7 @@ class BaiTapSeeder extends Seeder
                 'anh_dai_dien' => 'https://liftmanual.com/wp-content/uploads/2023/04/lever-seated-leg-curl.jpg',
                 'tinh_trang' => 1,
                 'thiet_bi' => 'Máy tập đùi sau',
+                'met' => 3.5,
                  
             ],
             [// tập ở phòng gym
@@ -256,6 +272,7 @@ class BaiTapSeeder extends Seeder
                 'anh_dai_dien' => 'https://liftmanual.com/wp-content/uploads/2023/04/lever-seated-hip-abduction.jpg',
                 'tinh_trang' => 1,
                 'thiet_bi' => 'Máy dang hông',
+                'met' => 3.5,
                  
             ],
             [// tập ở phòng gym và nhà 
@@ -270,6 +287,7 @@ class BaiTapSeeder extends Seeder
                 'anh_dai_dien' => 'https://liftmanual.com/wp-content/uploads/2023/04/heel-glute-bridge.jpg',
                 'tinh_trang' => 1,
                 'thiet_bi' => 'Thảm tập',
+                'met' => 3.8,
                  
             ], 
             [// tập ở phòng gym
@@ -284,6 +302,7 @@ class BaiTapSeeder extends Seeder
                 'anh_dai_dien' => 'https://liftmanual.com/wp-content/uploads/2026/05/lever-standing-calf-raise.jpg',
                 'tinh_trang' => 1,
                 'thiet_bi' => 'Máy tập bắp chân',
+                'met' => 3.5,
                  
             ],
             [// tập ở phòng gym
@@ -298,6 +317,7 @@ class BaiTapSeeder extends Seeder
                 'anh_dai_dien' => 'https://liftmanual.com/wp-content/uploads/2026/05/lever-seated-one-leg-calf-raise.jpg',
                 'tinh_trang' => 1,
                 'thiet_bi' => 'Máy tập bắp chân',
+                'met' => 3.5,
                  
             ],
 
@@ -314,6 +334,7 @@ class BaiTapSeeder extends Seeder
                 'anh_dai_dien' => 'https://i0.wp.com/muscu-street-et-crossfit.fr/wp-content/uploads/2023/04/Muscles-Jumping-jacks.001.jpeg?resize=1024%2C576&ssl=1',
                 'tinh_trang' => 1,
                 'thiet_bi' => null,
+                'met' => 7.5,
                  
             ], 
             [// tập ở nhà được và gym thư giãn khởi động 
@@ -328,6 +349,7 @@ class BaiTapSeeder extends Seeder
                 'anh_dai_dien' => 'https://liftmanual.com/wp-content/uploads/2023/04/sumo-air-squat.jpg',
                 'tinh_trang' => 1,
                 'thiet_bi' => null,
+                'met' => 3.8,
                  
             ], 
             [ // tập ở nhà được và gym 
@@ -342,6 +364,7 @@ class BaiTapSeeder extends Seeder
                 'anh_dai_dien' => 'https://liftmanual.com/wp-content/uploads/2023/04/decline-push-up.jpg',
                 'tinh_trang' => 1,
                 'thiet_bi' => 'Bục tập',
+                'met' => 3.8,
                  
             ], 
             [ // tập ở phòng gym 
@@ -356,6 +379,7 @@ class BaiTapSeeder extends Seeder
                 'anh_dai_dien' => 'https://liftmanual.com/wp-content/uploads/2023/04/assisted-triceps-dip.jpg',
                 'tinh_trang' => 1,
                 'thiet_bi' => 'Máy hỗ trợ Dip',
+                'met' => 3.5,
             ],
             
             [ // tập ở nhà và gym  được khởi động 
@@ -370,6 +394,7 @@ class BaiTapSeeder extends Seeder
                 'anh_dai_dien' => 'https://liftmanual.com/wp-content/uploads/2023/04/mountain-climber-jump.jpg',
                 'tinh_trang' => 1,
                 'thiet_bi' => null,
+                'met' => 8.0,
                  
             ],
             [// tập ở phòng gym 
@@ -384,6 +409,7 @@ class BaiTapSeeder extends Seeder
                 'anh_dai_dien' => 'https://liftmanual.com/wp-content/uploads/2023/04/cable-side-bend.jpg',
                 'tinh_trang' => 1,
                 'thiet_bi' => 'Máy cáp',
+                'met' => 3.5,
                  
             ],
             [// tập ở nhà và gym  được khởi động , thư giãn 
@@ -398,6 +424,7 @@ class BaiTapSeeder extends Seeder
                 'anh_dai_dien' => 'https://liftmanual.com/wp-content/uploads/2023/04/high-knee-run.jpg',
                 'tinh_trang' => 1,
                 'thiet_bi' => null,
+                'met' => 8.0,
                  
             ],
             [ // tập ở nhà và gym  được khởi động , thư giãn 
@@ -412,6 +439,7 @@ class BaiTapSeeder extends Seeder
                 'anh_dai_dien' => 'https://liftmanual.com/wp-content/uploads/2023/04/alternate-sprinter-lunge.jpg',
                 'tinh_trang' => 1,
                 'thiet_bi' => null,
+                'met' => 3.8,
                  
             ],
             [ // tập ở gym 
@@ -426,6 +454,7 @@ class BaiTapSeeder extends Seeder
                 'anh_dai_dien' => 'https://liftmanual.com/wp-content/uploads/2026/05/lever-seated-full-crunch.jpg',
                 'tinh_trang' => 1,
                 'thiet_bi' => 'Máy tập bụng',
+                'met' => 3.5,
                  
             ], 
             [// tập ở nhà và gym  được khởi động , thư giãn 
@@ -440,6 +469,7 @@ class BaiTapSeeder extends Seeder
                 'anh_dai_dien' => 'https://liftmanual.com/wp-content/uploads/2023/04/high-knee-run.jpg',
                 'tinh_trang' => 1,
                 'thiet_bi' => null,
+                'met' => 8.0,
                  
             ], 
 
@@ -456,6 +486,7 @@ class BaiTapSeeder extends Seeder
                 'anh_dai_dien' => 'https://liftmanual.com/wp-content/uploads/2023/04/cable-bar-lateral-pulldown.jpg',
                 'tinh_trang' => 1,
                 'thiet_bi' => 'Máy cáp, thanh kéo xô',
+                'met' => 3.5,
                  
             ],
             [// tập ở phòng gym ,
@@ -470,6 +501,7 @@ class BaiTapSeeder extends Seeder
                 'anh_dai_dien' => 'https://liftmanual.com/wp-content/uploads/2026/05/cable-low-seated-row-with-v-bar.jpg',
                 'tinh_trang' => 1,
                 'thiet_bi' => 'Máy cáp, tay cầm chữ V',
+                'met' => 3.5,
                  
             ],
             [// tập ở phòng gym và nhà ,
@@ -484,6 +516,7 @@ class BaiTapSeeder extends Seeder
                 'anh_dai_dien' => 'https://liftmanual.com/wp-content/uploads/2023/04/dumbbell-single-arm-bent-over-row.jpg',
                 'tinh_trang' => 1,
                 'thiet_bi' => 'Tạ đơn',
+                'met' => 3.5,
                  
             ],
             [// tập ở phòng gym và nhà ,
@@ -498,6 +531,7 @@ class BaiTapSeeder extends Seeder
                 'anh_dai_dien' => 'https://liftmanual.com/wp-content/uploads/2023/04/strongman-deadlift.jpg',
                 'tinh_trang' => 1,
                 'thiet_bi' => 'Thanh tạ đòn, bánh tạ',
+                'met' => 3.5,
                  
             ],
             [// tập ở phòng gym và nhà ,
@@ -512,6 +546,7 @@ class BaiTapSeeder extends Seeder
                 'anh_dai_dien' => 'https://liftmanual.com/wp-content/uploads/2023/04/barbell-bent-over-row.jpg',
                 'tinh_trang' => 1,
                 'thiet_bi' => 'Thanh tạ đòn, bánh tạ',
+                'met' => 3.5,
                  
             ],
             [// tập ở phòng gym,
@@ -526,6 +561,7 @@ class BaiTapSeeder extends Seeder
                 'anh_dai_dien' => 'https://liftmanual.com/wp-content/uploads/2023/04/cable-standing-face-pull.jpg',
                 'tinh_trang' => 1,
                 'thiet_bi' => 'Máy cáp, dây kéo',
+                'met' => 3.5,
                  
             ],
             [// tập ở phòng gym và nhà ,
@@ -540,6 +576,7 @@ class BaiTapSeeder extends Seeder
                 'anh_dai_dien' => 'https://liftmanual.com/wp-content/uploads/2023/04/dumbbell-biceps-curl.jpg',
                 'tinh_trang' => 1,
                 'thiet_bi' => 'Tạ đơn',
+                'met' => 3.5,
                  
             ],
             [// tập ở phòng gym và nhà ,
@@ -554,6 +591,7 @@ class BaiTapSeeder extends Seeder
                 'anh_dai_dien' => 'https://liftmanual.com/wp-content/uploads/2023/04/barbell-alternate-biceps-curl.jpg',
                 'tinh_trang' => 1,
                 'thiet_bi' => 'Thanh tạ đòn',
+                'met' => 3.5,
                  
             ],
             [// tập ở phòng gym và nhà ,
@@ -568,6 +606,7 @@ class BaiTapSeeder extends Seeder
                 'anh_dai_dien' => 'https://liftmanual.com/wp-content/uploads/2023/04/dumbbell-hammer-curl.jpg',
                 'tinh_trang' => 1,
                 'thiet_bi' => 'Tạ đơn',
+                'met' => 3.5,
                  
             ],
             [// tập ở phòng gym,
@@ -582,6 +621,7 @@ class BaiTapSeeder extends Seeder
                 'anh_dai_dien' => 'https://liftmanual.com/wp-content/uploads/2023/04/cable-close-grip-curl.jpg',
                 'tinh_trang' => 1,
                 'thiet_bi' => 'Máy cáp, tay cầm',
+                'met' => 3.5,
                  
             ],
 
@@ -598,6 +638,7 @@ class BaiTapSeeder extends Seeder
                 'anh_dai_dien' => 'https://liftmanual.com/wp-content/uploads/2023/04/dumbbell-standing-overhead-press.jpg',
                 'tinh_trang' => 1,
                 'thiet_bi' => 'Tạ đơn',
+                'met' => 3.5,
                  
             ],
             [// tập ở phòng gym và nhà ,
@@ -612,6 +653,7 @@ class BaiTapSeeder extends Seeder
                 'anh_dai_dien' => 'https://liftmanual.com/wp-content/uploads/2023/04/barbell-overhead-carry.gif',
                 'tinh_trang' => 1,
                 'thiet_bi' => 'Thanh tạ đòn',
+                'met' => 3.5,
                  
             ],
             [// tập ở phòng gym và nhà ,
@@ -626,6 +668,7 @@ class BaiTapSeeder extends Seeder
                 'anh_dai_dien' => 'https://liftmanual.com/wp-content/uploads/2023/04/dumbbell-lateral-raise.jpg',
                 'tinh_trang' => 1,
                 'thiet_bi' => 'Tạ đơn',
+                'met' => 3.5,
                  
             ],
             [// tập ở phòng gym và nhà ,
@@ -640,6 +683,7 @@ class BaiTapSeeder extends Seeder
                 'anh_dai_dien' => 'https://liftmanual.com/wp-content/uploads/2023/04/dumbbell-front-raise.jpg',
                 'tinh_trang' => 1,
                 'thiet_bi' => 'Tạ đơn',
+                'met' => 3.5,
                  
             ],
             [// tập ở phòng gym và nhà ,
@@ -654,6 +698,7 @@ class BaiTapSeeder extends Seeder
                 'anh_dai_dien' => 'https://liftmanual.com/wp-content/uploads/2023/04/band-reverse-fly.jpg',
                 'tinh_trang' => 1,
                 'thiet_bi' => 'Dây kháng lực',
+                'met' => 3.5,
                  
             ],
             [// tập ở phòng gym,
@@ -668,6 +713,7 @@ class BaiTapSeeder extends Seeder
                 'anh_dai_dien' => 'https://liftmanual.com/wp-content/uploads/2023/04/cable-one-arm-reverse-fly.jpg',
                 'tinh_trang' => 1,
                 'thiet_bi' => 'Máy cáp, tay cầm đơ',
+                'met' => 3.5,
                  
             ],
             [// tập ở phòng gym và nhà ,
@@ -682,6 +728,7 @@ class BaiTapSeeder extends Seeder
                 'anh_dai_dien' => 'https://liftmanual.com/wp-content/uploads/2023/04/dumbbell-shrug.jpg',
                 'tinh_trang' => 1,
                 'thiet_bi' => 'Tạ đơn',
+                'met' => 3.5,
                  
             ],
             [// tập ở phòng gym và nhà ,
@@ -696,6 +743,7 @@ class BaiTapSeeder extends Seeder
                 'anh_dai_dien' => 'https://liftmanual.com/wp-content/uploads/2023/04/barbell-wide-grip-upright-row.jpg',
                 'tinh_trang' => 1,
                 'thiet_bi' => 'Thanh tạ đòn',
+                'met' => 3.5,
                  
             ],
             [// tập ở phòng gym và nhà ,
@@ -710,6 +758,7 @@ class BaiTapSeeder extends Seeder
                 'anh_dai_dien' => 'https://liftmanual.com/wp-content/uploads/2023/04/dumbbell-arnold-press.jpg',
                 'tinh_trang' => 1,
                 'thiet_bi' => 'Tạ đơn',
+                'met' => 3.5,
                  
             ],
             [ // tập ở phòng gym ,
@@ -724,6 +773,7 @@ class BaiTapSeeder extends Seeder
                 'anh_dai_dien' => 'https://liftmanual.com/wp-content/uploads/2023/04/cycle-cross-trainer.gif',
                 'tinh_trang' => 1,
                 'thiet_bi' => 'Máy tập elip',
+                'met' => 5.0,
                  
             ],
 
@@ -740,6 +790,7 @@ class BaiTapSeeder extends Seeder
                 'anh_dai_dien' => 'https://liftmanual.com/wp-content/uploads/2023/04/russian-twist.jpg',
                 'tinh_trang' => 1,
                 'thiet_bi' => null,
+                'met' => 3.8,
             ], 
             [// tập ở phòng gym và nhà giảm cân, khởi động , thư giãn ,
                 'ma_bai_tap' => 'BT2402',
@@ -753,6 +804,7 @@ class BaiTapSeeder extends Seeder
                 'anh_dai_dien' => 'https://liftmanual.com/wp-content/uploads/2023/04/bicycle-crunch.jpg',
                 'tinh_trang' => 1,
                 'thiet_bi' => 'Thảm tập',
+                'met' => 3.8,
             ], 
             [// tập ở phòng gym và nhà giảm cân, khởi động , thư giãn ,
                 'ma_bai_tap' => 'BT2403',
@@ -766,6 +818,7 @@ class BaiTapSeeder extends Seeder
                 'anh_dai_dien' => 'https://liftmanual.com/wp-content/uploads/2023/04/reverse-crunch.jpg',
                 'tinh_trang' => 1,
                 'thiet_bi' => 'Thảm tập',
+                'met' => 3.8,
                  
             ],
             [// tập ở phòng gym và nhà giảm cân, khởi động , thư giãn ,
@@ -780,6 +833,7 @@ class BaiTapSeeder extends Seeder
                 'anh_dai_dien' => 'https://liftmanual.com/wp-content/uploads/2023/04/lying-leg-raise.jpg',
                 'tinh_trang' => 1,
                 'thiet_bi' => 'Thảm tập',
+                'met' => 3.8,
                  
             ], 
             [ // tập ở phòng gym,
@@ -794,6 +848,7 @@ class BaiTapSeeder extends Seeder
                 'anh_dai_dien' => 'https://liftmanual.com/wp-content/uploads/2023/04/lever-seated-crunch.jpg',
                 'tinh_trang' => 1,
                 'thiet_bi' => 'Máy tập bụng',
+                'met' => 3.5,
             ],
             [// tập ở phòng gym,
                 'ma_bai_tap' => 'BT2406',
@@ -807,6 +862,7 @@ class BaiTapSeeder extends Seeder
                 'anh_dai_dien' => 'https://liftmanual.com/wp-content/uploads/2023/04/cable-twisting-standing-high-row.jpg',
                 'tinh_trang' => 1,
                 'thiet_bi' => 'Máy cáp, tay cầm',
+                'met' => 3.5,
             ],
             [// tập ở phòng gym và nhà giảm cân, khởi động , thư giãn ,
                 'ma_bai_tap' => 'BT2407',
@@ -820,6 +876,7 @@ class BaiTapSeeder extends Seeder
                 'anh_dai_dien' => 'https://liftmanual.com/wp-content/uploads/2023/04/side-plank.jpg',
                 'tinh_trang' => 1,
                 'thiet_bi' => 'Thảm tập',
+                'met' => 3.0,
                  
             ],  
             [// tập ở phòng gym và nhà giảm cân, khởi động , thư giãn ,
@@ -834,6 +891,7 @@ class BaiTapSeeder extends Seeder
                 'anh_dai_dien' => 'https://liftmanual.com/wp-content/uploads/2023/04/dead-bug.jpg',
                 'tinh_trang' => 1,
                 'thiet_bi' => 'Thảm tập',
+                'met' => 3.5,
                  
             ],
             [// tập ở phòng gym,
@@ -848,6 +906,7 @@ class BaiTapSeeder extends Seeder
                 'anh_dai_dien' => 'https://liftmanual.com/wp-content/uploads/2026/05/lever-trunk-rotation.jpg',
                 'tinh_trang' => 1,
                 'thiet_bi' => 'Máy xoay thân',
+                'met' => 3.5,
             ],
             [// tập ở phòng gym,
                 'ma_bai_tap' => 'BT2410',
@@ -861,88 +920,8 @@ class BaiTapSeeder extends Seeder
                 'anh_dai_dien' => 'https://liftmanual.com/wp-content/uploads/2023/04/captains-chair-leg-raise.jpg',
                 'tinh_trang' => 1,
                 'thiet_bi' => 'Máy Captain Chair',
+                'met' => 3.8,
             ],
         ]);
-        // Gán MET cho từng bài tập
-            $metBaiTap = [
-                // Chương trình 1: Ngực và tay sau
-                'BT0101' => 3.5, // Barbell Bench Press
-                'BT0102' => 3.5, // Dumbbell Floor Press
-                'BT0103' => 3.5, // Band Low Chest Fly
-                'BT0104' => 3.8, // Push-Up
-                'BT0105' => 3.5, // Dumbbell Lying on Floor Chest Press
-                'BT0106' => 3.5, // Machine Inner Chest Press
-                'BT0107' => 3.5, // Pec Deck Fly
-                'BT0108' => 3.5, // Machine Decline Chest Press
-                'BT0109' => 3.5, // Cable Pushdown
-                'BT0110' => 3.5, // Dumbbell Standing Kickback
-
-                // Chương trình 2: Chân và mông
-                'BT0201' => 3.5, // Sled Hack Squat
-                'BT0202' => 3.5, // Dumbbell Squat
-                'BT0203' => 3.8, // Lunge bước tới
-                'BT0204' => 3.5, // Seated Leg Press
-                'BT0205' => 3.5, // Cable Seated Leg Extension
-                'BT0206' => 3.5, // Seated Leg Curl
-                'BT0207' => 3.5, // Seated Hip Abduction
-                'BT0208' => 3.8, // Glute Bridge
-                'BT0209' => 3.5, // Machine Standing Calf Raise
-                'BT0210' => 3.5, // Seated Calf Raise
-
-                // Chương trình 3: Toàn thân
-                'BT0301' => 7.5, // Jumping Jack
-                'BT0302' => 3.8, // Bodyweight Squat
-                'BT0303' => 3.8, // Decline Push-Up
-                'BT0304' => 3.5, // Assisted Triceps Dip
-                'BT0305' => 8.0, // Mountain Climber Jump
-                'BT0306' => 3.5, // Cable Side Bend
-                'BT0307' => 8.0, // High Knees
-                'BT0308' => 3.8, // Alternating Lunges
-                'BT0309' => 3.5, // Machine Seated Full Crunch
-                'BT0310' => 8.0, // High Knees Running
-
-                // Chương trình 22: Lưng và tay trước
-                'BT2201' => 3.5, // Cable Bar Lateral Pulldown
-                'BT2202' => 3.5, // Cable Low Seated Row with V Bar
-                'BT2203' => 3.5, // Dumbbell Single Arm Bent Over Row
-                'BT2204' => 3.5, // Strongman Deadlift
-                'BT2205' => 3.5, // Barbell Bent Over Row
-                'BT2206' => 3.5, // Cable Standing Face Pull
-                'BT2207' => 3.5, // Dumbbell Biceps Curl
-                'BT2208' => 3.5, // Barbell Alternate Biceps Curl
-                'BT2209' => 3.5, // Dumbbell Hammer Curl
-                'BT2210' => 3.5, // Cable Close Grip Curl
-
-                // Chương trình 23: Vai
-                'BT2301' => 3.5, // Đẩy vai với tạ đơn
-                'BT2302' => 3.5, // Barbell Overhead Carry
-                'BT2303' => 3.5, // Dumbbell Lateral Raise
-                'BT2304' => 3.5, // Dumbbell Front Raise
-                'BT2305' => 3.5, // Band Reverse Fly
-                'BT2306' => 3.5, // Cable One Arm Reverse Fly
-                'BT2307' => 3.5, // Dumbbell Shrug
-                'BT2308' => 3.5, // Barbell Wide Grip Upright Row
-                'BT2309' => 3.5, // Dumbbell Arnold Press
-                'BT2310' => 5.0, // Walk Elliptical Cross Trainer
-
-                // Chương trình 24: Bụng
-                'BT2401' => 3.8, // Russian Twist
-                'BT2402' => 3.8, // Bicycle Crunch
-                'BT2403' => 3.8, // Reverse Crunch
-                'BT2404' => 3.8, // Lying Leg Raise
-                'BT2405' => 3.5, // Machine Seated Crunch
-                'BT2406' => 3.5, // Cable Twisting Standing High Row
-                'BT2407' => 3.0, // Side Plank
-                'BT2408' => 3.5, // Dead Bug
-                'BT2409' => 3.5, // Machine Trunk Rotation
-                'BT2410' => 3.8, // Captains Chair Leg Raise
-            ];
-
-            // Cập nhật MET vào bảng bài tập
-            foreach ($metBaiTap as $maBaiTap => $met) {
-                DB::table('bai_tap')
-                    ->where('ma_bai_tap', $maBaiTap)
-                    ->update(['met' => $met]);
-            }
     }
 }
