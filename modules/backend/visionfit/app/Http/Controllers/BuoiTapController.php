@@ -16,6 +16,7 @@ use App\Models\LichSuHiepTap;
 use App\Models\DangKyChuongTrinhBaiTap;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use App\Services\FirebaseService;
 use Carbon\Carbon;
 
 
@@ -279,6 +280,16 @@ class BuoiTapController extends Controller
         ];
     }
 
+    private function tinhCaloBaiTap( TienDoBaiTap $tienDo, float $canNang): float {
+        $baiTap = DB::table('bai_tap') ->where('id', $tienDo->id_bai_tap)->first();
+        if (!$baiTap || !$baiTap->met || $canNang <= 0) {  return 0;}
+        $thoiGianGiay = (float) ($tienDo->thoi_gian_thuc_te_giay ?? 0);
+        if ($thoiGianGiay <= 0) { $thoiGianGiay = (float) ($tienDo->so_phut_thuc_te ?? 0) * 60;}
+        if ($thoiGianGiay <= 0) { return 0;}
+        $kcal = ( $baiTap->met * 3.5 * $canNang * $thoiGianGiay) / 12000;
+        return round($kcal, 2);
+    }
+
     
     public function capNhatTienDo( CapNhatTienDoRequest $request, $id, $idTienDo) 
     {
@@ -286,7 +297,7 @@ class BuoiTapController extends Controller
         if (!$user) {
             return response()->json([
                 'success' => false,
-                'message' => 'Chưa đăng nhập',
+                'message' => 'Ban can chưa đăng nhập',
             ], 401);
         }
         $data = $request->validated();
@@ -344,8 +355,15 @@ class BuoiTapController extends Controller
 
         // 4. Cập nhật dữ liệu tập luyện thực tế.
         $tienDo->fill($data);
-        $tienDo->phan_tram_hoan_thanh =
-            $this->tinhPhanTramBaiTap($tienDo);
+
+        // Gắn bài tập này với buổi tập hiện tại.
+        $tienDo->id_buoi_tap = $buoiTap->id;
+
+        $canNang = (float) ($user->can_nang_kg ?? 0);
+
+        $tienDo->kcal_tieu_hao = $this->tinhCaloBaiTap( $tienDo, $canNang);
+
+        $tienDo->phan_tram_hoan_thanh = $this->tinhPhanTramBaiTap($tienDo);
         $tienDo->tinh_trang = 1;
         $tienDo->save();
 
@@ -601,7 +619,7 @@ class BuoiTapController extends Controller
 
 
     
-    public function ketThuc(KetThucBuoiTapRequest $request, $id)
+    public function ketThuc( KetThucBuoiTapRequest $request, $id, FirebaseService $firebase)
     {
         // 1. Kiểm tra đăng nhập
         $user = Auth::guard('sanctum')->user();
@@ -672,39 +690,27 @@ class BuoiTapController extends Controller
         }
 
         // 6. Lấy tiến độ của tất cả bài tập trong ngày hiện tại
-        $tienDos = TienDoBaiTap::where(
-            'id_dang_ky_chuong_trinh',
-            $dangKy->id
-        )
-            ->where(
-                'id_chuong_trinh_bai_tap',
-                $buoiTap->id_chuong_trinh_bai_tap
-            )
+        $tienDos = TienDoBaiTap::where( 'id_dang_ky_chuong_trinh', $dangKy->id )
+            ->where( 'id_chuong_trinh_bai_tap', $buoiTap->id_chuong_trinh_bai_tap )
             ->get();
 
+        // Tính tổng calo của riêng buổi tập hiện tại.
+        $tongCalo = TienDoBaiTap::where('id_buoi_tap', $buoiTap->id)
+            ->sum('kcal_tieu_hao');
+        $tongCalo = round((float) $tongCalo, 2);
+
+
         $tongSoBai = $tienDos->count();
-
         $tongSoLanLap = (int) $tienDos->sum('so_rep_thuc_te');
+        $soBaiHoanThanh = $tienDos ->where('tinh_trang', 2)->count();
+        $tongPhanTram = (float) $tienDos->sum( 'phan_tram_hoan_thanh' );
 
-        $soBaiHoanThanh = $tienDos
-            ->where('tinh_trang', 2)
-            ->count();
-
-        $tongPhanTram = (float) $tienDos->sum(
-            'phan_tram_hoan_thanh'
-        );
-
-        $phanTram = $tongSoBai > 0
-            ? round($tongPhanTram / $tongSoBai, 2)
-            : 0;
+        $phanTram = $tongSoBai > 0 ? round($tongPhanTram / $tongSoBai, 2) : 0;
 
         // 7. Xác định trạng thái kết thúc buổi tập
         // 2 = tất cả bài tập hoàn thành
         // 3 = còn bài tập chưa hoàn thành
-        $tinhTrang = (
-            $tongSoBai > 0
-            && $soBaiHoanThanh === $tongSoBai
-        ) ? 2 : 3;
+        $tinhTrang = ( $tongSoBai > 0  && $soBaiHoanThanh === $tongSoBai) ? 2 : 3;
 
         // 8. Lưu kết quả buổi tập
         $buoiTap->thoi_gian_ket_thuc = $now;
@@ -716,9 +722,32 @@ class BuoiTapController extends Controller
         }
 
         $buoiTap->tong_so_lan_lap = $tongSoLanLap;
+        $buoiTap->calo_tieu_thu = $tongCalo;
         $buoiTap->phan_tram_hoan_thanh = $phanTram;
         $buoiTap->tinh_trang = $tinhTrang;
         $buoiTap->save();
+
+        // 9. Gửi thông báo Firebase chúc mừng hội viên hoàn thành buổi tập
+        $devices = DB::table('device_tokens')
+            ->where('user_id', $buoiTap->id_hoi_vien)
+            ->where('role', 'hoi_vien')
+            ->get();
+        $tongCaloThongBao = number_format($tongCalo, 2, ',', '.');
+
+        foreach ($devices as $device) {
+            $firebase->sendToDevice(
+                $device->fcm_token,
+                'Chúc mừng bạn đã hoàn thành buổi tập! 🎉',
+                'Bạn đã tiêu thụ được ' . $tongCaloThongBao .
+                ' kcal trong buổi tập hôm nay. Hãy tiếp tục cố gắng nhé! 💪',
+                [
+                    'type' => 'hoan_thanh_buoi_tap',
+                    'id_buoi_tap' => (string) $buoiTap->id,
+                ]
+            );
+        }
+
+
 
         // 9. Nếu hoàn thành tất cả bài tập, mở ngày tập tiếp theo
         $ngayTiepTheo = null;
@@ -755,6 +784,7 @@ class BuoiTapController extends Controller
                 'tong_thoi_gian_giay' => $tongThoiGian,
                 'tong_thoi_gian_nghi' => $buoiTap->tong_thoi_gian_nghi,
                 'tong_so_lan_lap' => $tongSoLanLap,
+                'calo_tieu_thu' => (float) $buoiTap->calo_tieu_thu,
                 'phan_tram_hoan_thanh' => $phanTram,
                 'tong_so_bai_tap' => $tongSoBai,
                 'so_bai_hoan_thanh' => $soBaiHoanThanh,
@@ -1478,6 +1508,7 @@ class BuoiTapController extends Controller
                 'ls.trong_luong_ta_thuc_te',
                 'ls.ghi_chu',
                 'td.id_bai_tap',
+                'td.kcal_tieu_hao',
                 'bt.ten_bai_tap',
                 'bt.anh_dai_dien'
             )
@@ -1496,6 +1527,7 @@ class BuoiTapController extends Controller
                     'id_bai_tap' => $baiTap->id_bai_tap,
                     'ten_bai_tap' => $baiTap->ten_bai_tap,
                     'anh_dai_dien' => $baiTap->anh_dai_dien,
+                    'kcal_tieu_hao' => (float) $baiTap->kcal_tieu_hao,
 
                     // Tổng thực tế của bài tập
                     'tong_so_hiep' => $hieps->count(),
@@ -1544,8 +1576,7 @@ class BuoiTapController extends Controller
                 'phan_tram_hoan_thanh' => $buoiTap->phan_tram_hoan_thanh,
                 'tong_thoi_gian_giay' => $buoiTap->tong_thoi_gian_giay,
                 'tong_thoi_gian_nghi' => $buoiTap->tong_thoi_gian_nghi,
-                'calo_tieu_thu' => $buoiTap->calo_tieu_thu,
-
+                'calo_tieu_thu' => (float) ($buoiTap->calo_tieu_thu ?? 0),
                 // Tổng yêu cầu
                 'tong_so_bai_tap_yeu_cau' => $baiTaps->count(),
                 'tong_rep_yeu_cau' => $tongRepYeuCau,

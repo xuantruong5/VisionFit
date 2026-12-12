@@ -205,8 +205,8 @@ const MyPlansModal = ({ visible, onClose, navigation }: any) => {
                                         <Text style={styles.duration}>
                                             {item.so_ngay || 24} ngày tập luyện ({item.so_buoi_moi_tuan || 3} buổi mỗi tuần)
                                         </Text>
+                                        <Text style={styles.completed}>Ngày dự kiến kết thúc: {item.ngay_du_kien_ket_thuc || "Chưa xác định"}</Text>
                                         <Text style={styles.completed}>Tập luyện hoàn tất: 0</Text>
-
                                         <TouchableOpacity style={styles.trashBtnCard} onPress={() => handleDelete(item.id || item.id_chuong_trinh, item.ten_chuong_trinh)} activeOpacity={0.8} >
                                             <Ionicons name="trash-outline" size={18} color="#FFF" />
                                         </TouchableOpacity>

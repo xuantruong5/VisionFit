@@ -1,6 +1,10 @@
 <template>
     <header class="top-rocker">
         <div class="top-left">
+            <button class="menu-toggle" title="Mở menu" @click="toggleSidebar">
+                <i class="bi bi-list"></i>
+            </button>
+
             <div class="page-info">
                 <span>VISIONFIT</span>
                 <strong>Admin Portal</strong>
@@ -310,6 +314,10 @@ export default {
             }
         },
 
+        toggleSidebar() {
+            window.dispatchEvent(new CustomEvent('admin-menu-toggle'));
+        },
+
         goAccount() {
             this.showMenu = false;
             this.$router.push('/admin/phan-quyen');
@@ -339,6 +347,65 @@ export default {
 </script>
 
 <style scoped>
+.menu-toggle {
+    display: none;
+    width: 40px;
+    height: 40px;
+    margin-right: 12px;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border: 1px solid #d8eef1;
+    border-radius: 11px;
+    background: #f4fbfc;
+    color: #0d7f8d;
+    font-size: 22px;
+    cursor: pointer;
+}
+
+@media (max-width: 991px) {
+    .menu-toggle {
+        display: flex;
+    }
+
+    .top-rocker {
+        padding: 0 16px !important;
+    }
+}
+
+@media (max-width: 640px) {
+    .top-rocker {
+        height: 64px !important;
+    }
+
+    .system-status,
+    .divider,
+    .admin-info,
+    .arrow {
+        display: none !important;
+    }
+
+    .top-right {
+        gap: 8px !important;
+    }
+
+    .page-info>strong {
+        font-size: 14.5px !important;
+    }
+
+    .notification-menu {
+        position: fixed !important;
+        top: 70px !important;
+        left: 10px !important;
+        right: 10px !important;
+        width: auto !important;
+    }
+
+    .profile-menu {
+        max-width: calc(100vw - 20px);
+    }
+}
+
 .top-rocker {
     position: sticky;
     top: 0;

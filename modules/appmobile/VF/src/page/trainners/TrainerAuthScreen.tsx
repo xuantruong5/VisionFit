@@ -9,6 +9,7 @@ import { TRAINER_COLORS as C, SOFT_SHADOW } from "../../general/theme";
 import { pick, types } from "@react-native-documents/picker";
 import apiFitlife from "../../general/api";
 import { triggerAuthSessionChanged } from "../../components/mascot/mascotEvents";
+import { getMessaging, getToken, } from '@react-native-firebase/messaging';
 const TrainerAuthScreen = ({ navigation }: any) => {
     const [activeTab, setActiveTab] = useState("social");
     const [showPassword, setShowPassword] = useState(false);
@@ -30,35 +31,51 @@ const TrainerAuthScreen = ({ navigation }: any) => {
     const [accountPass, setAccountPass] = useState("");
     const [loading, setLoading] = useState(false);
 
+
+
+
+    const passwordCriteria = [
+        {
+            label: "Ít nhất 8 ký tự",
+            valid: password.length >= 8,
+        },
+        {
+            label: "Có chữ cái viết hoa (A-Z)",
+            valid: /[A-Z]/.test(password),
+        },
+        {
+            label: "Có chữ cái viết thường (a-z)",
+            valid: /[a-z]/.test(password),
+        },
+        {
+            label: "Có chữ số (0-9)",
+            valid: /\d/.test(password),
+        },
+        {
+            label: "Có ký tự đặc biệt (@$!%*?&)",
+            valid: /[@$!%*?&]/.test(password),
+        },
+    ];
+
+    const passwordStrength =
+        passwordCriteria.filter(item => item.valid).length * 20;
+
+    const passwordStrengthLabel =
+        password.length === 0 ? "Chưa nhập mật khẩu" :
+            passwordStrength <= 40 ? "Yếu" :
+                passwordStrength <= 60 ? "Trung bình" :
+                    passwordStrength <= 80 ? "Khá" : "Mạnh";
+
+    const passwordStrengthColor =
+        passwordStrength <= 40 ? "#EF4444" :
+            passwordStrength <= 60 ? "#F59E0B" :
+                passwordStrength <= 80 ? "#3B82F6" : "#22C55E";
+
+
+
     const handleRegister = async () => {
-        // 1. Kiểm tra dữ liệu
-        if (
-            !email.trim() ||
-            !password.trim() ||
-            !confirmPassword.trim() ||
-            !firstName.trim() ||
-            !lastName.trim()
-        ) {
-            Alert.alert("Thông báo", "Vui lòng nhập đầy đủ thông tin.");
-            return;
-        }
-
-        if (password.length < 5) {
-            Alert.alert("Thông báo", "Mật khẩu phải có ít nhất 5 ký tự.");
-            return;
-        }
-
-        if (password !== confirmPassword) {
-            Alert.alert("Thông báo", "Mật khẩu nhập lại không khớp.");
-            return;
-        }
-        if (!cvFile) {
-            Alert.alert("Thông báo", "Vui lòng chọn CV xin việc.");
-            return;
-        }
+        setLoading(true);
         try {
-            setLoading(true);
-            // 2. Tạo FormData
             const formData = new FormData();
             formData.append("ho_ten", `${lastName.trim()} ${firstName.trim()}`);
             formData.append("email", email.trim());
@@ -67,14 +84,16 @@ const TrainerAuthScreen = ({ navigation }: any) => {
             if (referralCode.trim()) {
                 formData.append("ma_gioi_thieu", referralCode.trim().toUpperCase());
             }
-            // 3. Thêm file CV
-            formData.append("cv", {
-                uri: cvFile.uri,
-                name: cvFile.name || "cv-trainer.pdf",
-                type: cvFile.type || "application/octet-stream",
-            } as any);
-            // 4. Gọi API đăng ký
-            const response = await apiFitlife.post("/trainer/dang-ky", formData,
+            if (cvFile) {
+                formData.append("cv", {
+                    uri: cvFile.uri,
+                    name: cvFile.name || "cv-trainer.pdf",
+                    type: cvFile.type || "application/octet-stream",
+                } as any);
+            }
+            const response = await apiFitlife.post(
+                "/trainer/dang-ky",
+                formData,
                 {
                     headers: {
                         Accept: "application/json",
@@ -82,11 +101,12 @@ const TrainerAuthScreen = ({ navigation }: any) => {
                     },
                 }
             );
+
             if (response.data.success) {
                 console.log("Đăng ký Trainer:", response.data.data);
-                // 5. Thông báo thành công
+
                 setShowSuccessModal(true);
-                // Xóa dữ liệu sau khi đăng ký thành công
+
                 setEmail("");
                 setPassword("");
                 setConfirmPassword("");
@@ -97,23 +117,31 @@ const TrainerAuthScreen = ({ navigation }: any) => {
             }
 
         } catch (error: any) {
-            console.log("Lỗi đăng ký Trainer:", error.response?.data || error);
+            console.log(
+                "Lỗi đăng ký Trainer:",
+                JSON.stringify(error.response?.data || error.message, null, 2)
+            );
+
             const errors = error.response?.data?.errors;
+
             if (errors) {
-                const errorMessage = Object.values(errors)
-                    .flat()
-                    .join("\n");
-                Alert.alert("Đăng ký thất bại", errorMessage);
+                Alert.alert(
+                    "Đăng ký thất bại",
+                    Object.values(errors).flat().join("\n")
+                );
             } else {
                 Alert.alert(
                     "Đăng ký thất bại",
-                    error.response?.data?.message || "Không thể kết nối máy chủ. Vui lòng thử lại."
+                    error.response?.data?.message ||
+                    "Không thể kết nối máy chủ. Vui lòng thử lại."
                 );
             }
         } finally {
             setLoading(false);
         }
     };
+
+
     const handlePickCV = async () => {
         try {
             const [file] = await pick({
@@ -164,6 +192,38 @@ const TrainerAuthScreen = ({ navigation }: any) => {
             setCheckingCode(false);
         }
     };
+    const registerFcmToken = async (authToken: string) => {
+        try {
+            const messagingInstance = getMessaging();
+            const fcmToken = await getToken(messagingInstance);
+
+            console.log('FCM TOKEN TRAINER:', fcmToken);
+
+            const response = await apiFitlife.post(
+                '/trainer/device-token',
+                {
+                    fcm_token: fcmToken,
+                    device: 'android',
+                },
+                {
+                    headers: {
+                        Authorization: `Bearer ${authToken}`,
+                        Accept: 'application/json',
+                    },
+                }
+            );
+
+            console.log('ĐĂNG KÝ FCM TRAINER THÀNH CÔNG:', response.data);
+
+        } catch (error: any) {
+            console.log(
+                'LỖI ĐĂNG KÝ FCM TRAINER:',
+                error.response?.data || error.message
+            );
+        }
+    };
+
+
     const handleLoginTrainer = async () => {
         if (!codeVerified) {
             Alert.alert("Thông báo", "Vui lòng kiểm tra mã PT trước.");
@@ -187,9 +247,13 @@ const TrainerAuthScreen = ({ navigation }: any) => {
             );
 
             if (response.data?.status && response.data?.token) {
+                const trainerToken = response.data.token;
                 // Lưu token đăng nhập và reset phiên hội thoại chatbot
-                await AsyncStorage.setItem("token", response.data.token);
+                await AsyncStorage.setItem("token", trainerToken);
                 await AsyncStorage.setItem("role", "trainer");
+                console.log("BAT DAU DANG KY FCM TRAINER");
+                await registerFcmToken(trainerToken);
+                console.log("KET THUC DANG KY FCM TRAINER");
                 triggerAuthSessionChanged();
 
                 navigation.reset({
@@ -270,16 +334,16 @@ const TrainerAuthScreen = ({ navigation }: any) => {
 
                                         {/* Mã chưa xác thực: hiện nút kiểm tra */}
                                         {ptCode.trim().length > 0 && !codeVerified && (
-                                            <TouchableOpacity  style={styles.arrowButton} onPress={handleCheckPTCode} disabled={checkingCode} activeOpacity={0.85} >
+                                            <TouchableOpacity style={styles.arrowButton} onPress={handleCheckPTCode} disabled={checkingCode} activeOpacity={0.85} >
                                                 {checkingCode ? (
                                                     <ActivityIndicator color={C.white} />
                                                 ) : (
-                                                    <Ionicons name="checkmark"  size={wp("5.5%")} color={C.white} />
+                                                    <Ionicons name="checkmark" size={wp("5.5%")} color={C.white} />
                                                 )}
                                             </TouchableOpacity>
                                         )}
 
-                                    
+
 
                                     </View>
 
@@ -430,7 +494,35 @@ const TrainerAuthScreen = ({ navigation }: any) => {
                                     <Ionicons name={showPassword ? "eye-outline" : "eye-off-outline"} size={wp("6%")} color={C.textLight} />
                                 </TouchableOpacity>
                             </View>
+                            {password.length > 0 && (
+                                <View style={{ marginTop: 10 }}>
+                                    <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 6, }}>
+                                        <Text style={{ fontSize: 12, color: C.textLight }}>
+                                            Độ mạnh mật khẩu
+                                        </Text>
+                                        <Text style={{ fontSize: 12, fontWeight: "600", color: passwordStrengthColor, }}>
+                                            {passwordStrengthLabel}
+                                        </Text>
+                                    </View>
+                                    <View style={{ height: 6, backgroundColor: "#E5E7EB", borderRadius: 10, overflow: "hidden", }}>
+                                        <View style={{ width: `${passwordStrength}%`, height: "100%", backgroundColor: passwordStrengthColor, borderRadius: 10, }} />
+                                    </View>
+
+                                    <View style={{ marginTop: 10 }}>
+                                        {passwordCriteria.map((item, index) => (
+                                            <View key={index} style={{ flexDirection: "row", alignItems: "center", marginBottom: 5, }} >
+                                                <Ionicons name={item.valid ? "checkmark-circle" : "close-circle-outline"} size={15} color={item.valid ? "#16A34A" : "#9CA3AF"} />
+                                                <Text style={{ marginLeft: 7, fontSize: 12, color: item.valid ? "#16A34A" : C.textLight, }}>
+                                                    {item.label}
+                                                </Text>
+                                            </View>
+                                        ))}
+                                    </View>
+                                </View>
+                            )}
                         </View>
+
+
                         {/* NHẬP LẠI MẬT KHẨU */}
                         <View style={styles.inputGroup}>
                             <Text style={styles.label}>
@@ -448,7 +540,7 @@ const TrainerAuthScreen = ({ navigation }: any) => {
                                 />
 
                                 <TouchableOpacity style={styles.eyeButton} onPress={() => setShowConfirmPassword(!showConfirmPassword)} >
-                                    <Ionicons  name={showConfirmPassword ? "eye-outline" : "eye-off-outline"} size={wp("6%")}  color={C.textLight}  />
+                                    <Ionicons name={showConfirmPassword ? "eye-outline" : "eye-off-outline"} size={wp("6%")} color={C.textLight} />
                                 </TouchableOpacity>
                             </View>
                         </View>
@@ -471,12 +563,12 @@ const TrainerAuthScreen = ({ navigation }: any) => {
                                 CV xin việc (PDF/DOC/DOCX)
                             </Text>
 
-                            <TouchableOpacity style={styles.cvButton} activeOpacity={0.85}  onPress={handlePickCV} >
+                            <TouchableOpacity style={styles.cvButton} activeOpacity={0.85} onPress={handlePickCV} >
                                 <Ionicons name="document-attach-outline" size={wp("6%")} color={C.primaryDark} />
                                 <Text style={styles.cvText} numberOfLines={1}>
                                     {cvFile ? cvFile.name : "Chọn file CV từ điện thoại"}
                                 </Text>
-                                <Ionicons  name="folder-open-outline" size={wp("5.5%")} color={C.primaryDark} />
+                                <Ionicons name="folder-open-outline" size={wp("5.5%")} color={C.primaryDark} />
                             </TouchableOpacity>
 
                             {cvFile && (
@@ -504,7 +596,7 @@ const TrainerAuthScreen = ({ navigation }: any) => {
                             </Text>
                         </TouchableOpacity>
 
-                        <TouchableOpacity  style={styles.registerButton} onPress={handleRegister} activeOpacity={0.85} disabled={loading} >
+                        <TouchableOpacity style={styles.registerButton} onPress={handleRegister} activeOpacity={0.85} disabled={loading} >
                             {loading ? (
                                 <ActivityIndicator color={C.white} />
                             ) : (

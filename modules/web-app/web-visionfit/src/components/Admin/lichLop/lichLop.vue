@@ -1580,4 +1580,155 @@ export default {
     font-size: 13.5px;
     color: #71949a;
 }
+
+/* ===== RESPONSIVE: TABLET ===== */
+@media (max-width: 991px) {
+    .page-header h2 {
+        font-size: 25px;
+    }
+
+    .modal-overlay {
+        padding: 12px;
+    }
+
+    .schedule-nav-tab {
+        padding: 10px 10px;
+        font-size: 13.5px;
+    }
+
+    .table-responsive {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .request-table {
+        min-width: 900px;
+    }
+
+    .request-table .action-btn-group button,
+    .request-table .status {
+        white-space: nowrap;
+    }
+}
+
+/* ===== RESPONSIVE: ĐIỆN THOẠI ===== */
+@media (max-width: 640px) {
+    .page-header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+        margin-bottom: 16px;
+    }
+
+    .page-header > div:first-child {
+        min-width: 0;
+    }
+
+    .page-header h2 {
+        font-size: 23px;
+        line-height: 1.25;
+    }
+
+    .page-header p {
+        font-size: 14px;
+    }
+
+    .page-header > button,
+    .page-header > a {
+        align-self: flex-start;
+    }
+
+    .stat-row {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+    }
+
+    .mini-card {
+        min-width: 0;
+        padding: 14px;
+    }
+
+    .content-card {
+        padding: 14px;
+        border-radius: 16px;
+    }
+
+    .modal-overlay {
+        padding: 10px;
+    }
+
+    .modal-actions {
+        flex-wrap: wrap;
+    }
+
+    .toolbar {
+        flex-direction: column;
+        align-items: stretch;
+        flex-wrap: nowrap;
+    }
+
+    .toolbar .search-box {
+        flex: none;
+        width: 100%;
+        min-width: 0;
+    }
+
+    .toolbar select {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .schedule-nav-tabs {
+        flex-direction: column;
+    }
+
+    .class-card {
+        grid-template-columns: 1fr;
+    }
+
+    .class-time {
+        flex-direction: row;
+        justify-content: flex-start;
+        gap: 8px;
+        padding: 10px 16px;
+        border-right: none;
+        border-bottom: 1px solid #d8eef1;
+    }
+
+    .class-info {
+        min-width: 0;
+    }
+
+    .class-meta {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .class-actions {
+        flex-wrap: wrap;
+        justify-content: stretch;
+    }
+
+    .class-actions button {
+        flex: 1 1 0;
+        white-space: nowrap;
+    }
+
+    .status {
+        white-space: nowrap;
+    }
+
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .modal-box {
+        padding: 16px;
+    }
+
+    .table-responsive {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+}
 </style>

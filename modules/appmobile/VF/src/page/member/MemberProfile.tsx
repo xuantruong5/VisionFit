@@ -8,13 +8,10 @@ import { COLORS, SHADOWS } from '../../general/theme';
 import apiFitlife from '../../general/api';
 import QRCode from 'react-native-qrcode-svg';
 import Clipboard from '@react-native-clipboard/clipboard';
-import {
-    mascotEmitter,
-    MASCOT_EVENTS,
-    triggerAuthSessionChanged,
-    triggerWaterReminderSetting,
-    WATER_REMINDER_STORAGE_KEY,
-} from '../../components/mascot/mascotEvents';
+import { mascotEmitter, MASCOT_EVENTS, triggerAuthSessionChanged, triggerWaterReminderSetting, WATER_REMINDER_STORAGE_KEY, } from '../../components/mascot/mascotEvents';
+import { ImageLibraryOptions, launchImageLibrary } from 'react-native-image-picker';
+import { Calendar, LocaleConfig } from 'react-native-calendars';
+import { getMessaging, getToken,} from '@react-native-firebase/messaging';
 
 // Dữ liệu mẫu hồ sơ ban đầu (Frontend Mock Data)
 const INITIAL_MEMBER = {
@@ -56,6 +53,26 @@ const PRESET_AVATARS = [
     'https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?w=400&auto=format&fit=crop&q=80',
 ];
 
+LocaleConfig.locales['vi'] = {
+    monthNames: [
+        'Tháng 1', 'Tháng 2', 'Tháng 3', 'Tháng 4',
+        'Tháng 5', 'Tháng 6', 'Tháng 7', 'Tháng 8',
+        'Tháng 9', 'Tháng 10', 'Tháng 11', 'Tháng 12',
+    ],
+    monthNamesShort: [
+        'Thg 1', 'Thg 2', 'Thg 3', 'Thg 4',
+        'Thg 5', 'Thg 6', 'Thg 7', 'Thg 8',
+        'Thg 9', 'Thg 10', 'Thg 11', 'Thg 12',
+    ],
+    dayNames: [
+        'Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư',
+        'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy',
+    ],
+    dayNamesShort: ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'],
+    today: 'Hôm nay',
+};
+LocaleConfig.defaultLocale = 'vi';
+
 const MemberProfile = ({ navigation }: any) => {
     // Thông tin hội viên
     const [member, setMember] = useState(INITIAL_MEMBER);
@@ -90,22 +107,24 @@ const MemberProfile = ({ navigation }: any) => {
     const [showNewPass, setShowNewPass] = useState(false);
     const [showConfirmPass, setShowConfirmPass] = useState(false);
 
+    const [showDatePicker, setShowDatePicker] = useState(false);
     // Tính chỉ số BMI và xếp loại thể trạng
     const getBMIData = () => {
-        const heightM = parseFloat(member.chieu_cao_cm) / 100;
-        const weightKg = parseFloat(member.can_nang_kg);
-        if (heightM > 0 && weightKg > 0) {
+        const heightCm = parseFloat(String(member.chieu_cao_cm ?? '').trim());
+        const weightKg = parseFloat(String(member.can_nang_kg ?? '').trim());
+        const heightM = heightCm / 100;
+        if (Number.isFinite(heightM) && Number.isFinite(weightKg) && heightM > 0 && weightKg > 0) {
             const bmi = parseFloat((weightKg / (heightM * heightM)).toFixed(1));
-            let status = 'Bình thường';
+            let status = 'Cân đối chuẩn';
             let color = '#10B981';
 
             if (bmi < 18.5) {
                 status = 'Gầy';
                 color = '#FF9800';
-            } else if (bmi >= 18.5 && bmi < 24.9) {
+            } else if (bmi < 25) {
                 status = 'Cân đối chuẩn';
                 color = '#10B981';
-            } else if (bmi >= 25 && bmi < 29.9) {
+            } else if (bmi < 30) {
                 status = 'Thừa cân nhẹ';
                 color = '#FF9800';
             } else {
@@ -115,7 +134,7 @@ const MemberProfile = ({ navigation }: any) => {
 
             return { bmi, status, color };
         }
-        return { bmi: 22.2, status: 'Cân đối', color: '#10B981' };
+        return { bmi: null as number | null, status: 'Chưa cập nhật', color: '#9CA3AF' };
     };
 
     const bmiData = getBMIData();
@@ -202,7 +221,7 @@ const MemberProfile = ({ navigation }: any) => {
                         setWaterIntervalHours(parsed.intervalHours);
                     }
                 })
-                .catch(() => {});
+                .catch(() => { });
         };
 
         loadWaterSetting();
@@ -271,17 +290,62 @@ const MemberProfile = ({ navigation }: any) => {
     };
 
     // Đổi ảnh đại diện và lưu vào Database
-    const handleSelectAvatar = async (url: string) => {
-        setMember((prev) => ({ ...prev, anh_dai_dien: url }));
-        setShowAvatarPicker(false);
+
+    const handleSelectAvatar = async (url?: string) => {
         try {
-            await apiFitlife.post('/client/profile/avatar', { url });
-            Alert.alert('Thành công', 'Đã lưu ảnh đại diện mới vào hệ thống!');
-            fetchProfile();
+            let imageUri = url;
+            // Nếu không có URL thì mở thư viện điện thoại
+            if (!imageUri) {
+                const options: ImageLibraryOptions = {
+                    mediaType: 'photo',
+                    selectionLimit: 1,
+                    quality: 0.8,
+                };
+                const result = await launchImageLibrary(options);
+                if (result.didCancel) return;
+                if (result.errorCode) {
+                    Alert.alert('Lỗi', 'Không thể mở thư viện ảnh. Vui lòng thử lại!');
+                    return;
+                }
+                imageUri = result.assets?.[0]?.uri;
+                if (!imageUri) return;
+            }
+            setShowAvatarPicker(false);
+            const formData = new FormData();
+            formData.append('anh_dai_dien', {
+                uri: imageUri,
+                type: 'image/jpeg',
+                name: 'avatar.jpg',
+            } as any);
+            const response = await apiFitlife.post('/client/profile/avatar', formData,
+                {
+                    headers: {
+                        'Content-Type': 'multipart/form-data',
+                    },
+                }
+            );
+
+            if (response.data.success) {
+                setMember((prev) => ({
+                    ...prev,
+                    anh_dai_dien: response.data.data.anh_dai_dien,
+                }));
+
+                Alert.alert('Thành công', 'Đã cập nhật ảnh đại diện!');
+                fetchProfile();
+            }
         } catch (error: any) {
-            console.log('Lỗi cập nhật avatar:', error.response?.data || error.message);
+            console.log(
+                'Lỗi cập nhật avatar:',
+                error.response?.data || error.message
+            );
+            Alert.alert(
+                'Thất bại',
+                error.response?.data?.message || 'Không thể cập nhật ảnh đại diện!'
+            );
         }
     };
+
 
     // Đổi mật khẩu tài khoản
     const handleChangePassword = async () => {
@@ -569,7 +633,11 @@ const MemberProfile = ({ navigation }: any) => {
                             <ProfileItem
                                 icon="body-outline"
                                 title="Chỉ số cơ thể (Chiều cao / Cân nặng)"
-                                value={`${member.chieu_cao_cm} cm • ${member.can_nang_kg} kg`}
+                                value={
+                                    member.chieu_cao_cm && member.can_nang_kg
+                                        ? `${member.chieu_cao_cm} cm • ${member.can_nang_kg} kg`
+                                        : 'Chưa cập nhật'
+                                }
                             />
                             <View style={[styles.profileItem, styles.itemBorder]}>
                                 <View style={styles.itemIconWrap}>
@@ -578,7 +646,9 @@ const MemberProfile = ({ navigation }: any) => {
                                 <View style={styles.itemContent}>
                                     <Text style={styles.itemTitle}>Chỉ số khối cơ thể (BMI)</Text>
                                     <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 3 }}>
-                                        <Text style={styles.itemValue}>{bmiData.bmi} </Text>
+                                        <Text style={styles.itemValue}>
+                                            {bmiData.bmi !== null ? `${bmiData.bmi} ` : '— '}
+                                        </Text>
                                         <View style={[styles.bmiBadge, { backgroundColor: `${bmiData.color}20` }]}>
                                             <Text style={[styles.bmiBadgeText, { color: bmiData.color }]}>
                                                 {bmiData.status}
@@ -845,11 +915,7 @@ const MemberProfile = ({ navigation }: any) => {
                 </View>
 
                 {/* 6. NÚT ĐĂNG XUẤT TÀI KHOẢN */}
-                <TouchableOpacity
-                    style={styles.logoutButton}
-                    onPress={handleLogout}
-                    activeOpacity={0.8}
-                >
+                <TouchableOpacity style={styles.logoutButton} onPress={handleLogout} activeOpacity={0.8}>
                     <Ionicons name="log-out-outline" size={19} color={COLORS.accentRed} style={{ marginRight: 8 }} />
                     <Text style={styles.logoutText}>Đăng xuất tài khoản</Text>
                 </TouchableOpacity>
@@ -858,12 +924,7 @@ const MemberProfile = ({ navigation }: any) => {
             </ScrollView>
 
             {/* MODAL 1: CHỈNH SỬA HỒ SƠ */}
-            <Modal
-                visible={showEditModal}
-                animationType="slide"
-                transparent={true}
-                onRequestClose={() => setShowEditModal(false)}
-            >
+            <Modal visible={showEditModal} animationType="slide" transparent={true} onRequestClose={() => setShowEditModal(false)} >
                 <View style={styles.modalOverlay}>
                     <View style={styles.modalContainer}>
                         <View style={styles.dragHandle} />
@@ -872,10 +933,7 @@ const MemberProfile = ({ navigation }: any) => {
                                 <Text style={styles.modalTitle}>Chỉnh sửa thông tin</Text>
                                 <Text style={styles.modalSubtitle}>Cập nhật thông tin cá nhân & thể trạng</Text>
                             </View>
-                            <TouchableOpacity
-                                style={styles.modalCloseBtn}
-                                onPress={() => setShowEditModal(false)}
-                            >
+                            <TouchableOpacity style={styles.modalCloseBtn} onPress={() => setShowEditModal(false)}>
                                 <Ionicons name="close" size={20} color={COLORS.textSecondary} />
                             </TouchableOpacity>
                         </View>
@@ -883,13 +941,7 @@ const MemberProfile = ({ navigation }: any) => {
                         <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 460 }}>
                             <View style={styles.inputGroup}>
                                 <Text style={styles.inputLabel}>Họ và tên *</Text>
-                                <TextInput
-                                    style={styles.textInput}
-                                    value={editForm.ho_ten}
-                                    onChangeText={(val) => setEditForm({ ...editForm, ho_ten: val })}
-                                    placeholder="Nhập họ và tên..."
-                                    placeholderTextColor={COLORS.textLight}
-                                />
+                                <TextInput style={styles.textInput} value={editForm.ho_ten} onChangeText={(val) => setEditForm({ ...editForm, ho_ten: val })} placeholder="Nhập họ và tên..." placeholderTextColor={COLORS.textLight} />
                             </View>
 
                             <View style={styles.inputGroup}>
@@ -945,13 +997,14 @@ const MemberProfile = ({ navigation }: any) => {
                             <View style={{ flexDirection: 'row', gap: 12 }}>
                                 <View style={[styles.inputGroup, { flex: 1 }]}>
                                     <Text style={styles.inputLabel}>Ngày sinh</Text>
-                                    <TextInput
-                                        style={styles.textInput}
-                                        value={editForm.ngay_sinh}
-                                        onChangeText={(val) => setEditForm({ ...editForm, ngay_sinh: val })}
-                                        placeholder="DD/MM/YYYY"
-                                        placeholderTextColor={COLORS.textLight}
-                                    />
+                                    <TouchableOpacity style={[styles.textInput, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', },]}
+                                        onPress={() => setShowDatePicker(true)}
+                                        activeOpacity={0.8} >
+                                        <Text style={{ color: editForm.ngay_sinh ? COLORS.textPrimary : COLORS.textLight, fontSize: 14, }} >
+                                            {editForm.ngay_sinh || 'DD/MM/YYYY'}
+                                        </Text>
+                                        <Ionicons name="calendar-outline" size={19} color={COLORS.primary} />
+                                    </TouchableOpacity>
                                 </View>
 
                                 <View style={[styles.inputGroup, { flex: 1 }]}>
@@ -959,7 +1012,9 @@ const MemberProfile = ({ navigation }: any) => {
                                     <TextInput
                                         style={styles.textInput}
                                         value={editForm.gioi_tinh}
-                                        onChangeText={(val) => setEditForm({ ...editForm, gioi_tinh: val })}
+                                        onChangeText={(val) =>
+                                            setEditForm({ ...editForm, gioi_tinh: val })
+                                        }
                                         placeholder="Nam / Nữ"
                                         placeholderTextColor={COLORS.textLight}
                                     />
@@ -1025,6 +1080,72 @@ const MemberProfile = ({ navigation }: any) => {
                 </View>
             </Modal>
 
+            <Modal visible={showDatePicker} animationType="fade" transparent={true} statusBarTranslucent={true} onRequestClose={() => setShowDatePicker(false)} >
+                {/* View ngoài cùng: căn giữa màn hình */}
+                <View style={[styles.modalOverlay, { justifyContent: 'center', alignItems: 'center', },]} >
+                    {/* Khung lịch */}
+                    <View style={{ backgroundColor: COLORS.white, borderRadius: 20, padding: 16, width: '92%', }} >
+                        {/* Tiêu đề */}
+                        <View style={styles.modalHeader}>
+                            <View>
+                                <Text style={styles.modalTitle}>Chọn ngày sinh</Text>
+                                <Text style={styles.modalSubtitle}>
+                                    Vui lòng chọn ngày sinh của bạn
+                                </Text>
+                            </View>
+                            <TouchableOpacity style={styles.modalCloseBtn} onPress={() => setShowDatePicker(false)}>
+                                <Ionicons name="close" size={20} color={COLORS.textSecondary} />
+                            </TouchableOpacity>
+                        </View>
+
+                        {/* Lịch */}
+                        <Calendar
+                            current={
+                                editForm.ngay_sinh
+                                    ? editForm.ngay_sinh.split('/').reverse().join('-')
+                                    : undefined
+                            }
+                            maxDate={(() => {
+                                const today = new Date();
+                                return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+                            })()}
+                            markedDates={
+                                editForm.ngay_sinh
+                                    ? {
+                                        [editForm.ngay_sinh.split('/').reverse().join('-')]: {
+                                            selected: true,
+                                            selectedColor: COLORS.primary,
+                                        },
+                                    }
+                                    : {}
+                            }
+                            onDayPress={(day) => {
+                                const [year, month, date] = day.dateString.split('-');
+                                setEditForm({ ...editForm, ngay_sinh: `${date}/${month}/${year}`, });
+
+                                setShowDatePicker(false);
+                            }}
+                            enableSwipeMonths={true}
+                            theme={{
+                                todayTextColor: COLORS.primary,
+                                arrowColor: COLORS.primary,
+                                selectedDayBackgroundColor: COLORS.primary,
+                                selectedDayTextColor: COLORS.white,
+                                textMonthFontWeight: 'bold',
+                                textDayFontSize: 14,
+                                textMonthFontSize: 16,
+                            }}
+                        />
+
+                        <TouchableOpacity style={[styles.cancelBtn, { marginTop: 12 }]} onPress={() => setShowDatePicker(false)} >
+                            <Text style={styles.cancelBtnText}>Đóng</Text>
+                        </TouchableOpacity>
+                    </View>
+                </View>
+            </Modal>
+
+
+
             {/* MODAL 2: THẺ VIP THÀNH VIÊN ĐIỆN TỬ */}
             <Modal visible={showCardModal} animationType="fade" transparent={true} onRequestClose={() => setShowCardModal(false)} >
                 <View style={styles.modalOverlay}>
@@ -1072,14 +1193,14 @@ const MemberProfile = ({ navigation }: any) => {
                             <View style={styles.qrBox}>
                                 {member.ma_thanh_vien ? (
                                     <QRCode value={JSON.stringify({
-                                                ma_thanh_vien: member.ma_thanh_vien,
-                                                ho_ten: member.ho_ten,
-                                                so_dien_thoai: member.so_dien_thoai,
-                                                email: member.email,
-                                                goi_tap: member.goi_tap,
-                                                ngay_bat_dau: member.ngay_bat_dau,
-                                                ngay_het_han: member.ngay_het_han,
-                                            })} size={180}  color="#102F3A" backgroundColor="#FFFFFF" />
+                                        ma_thanh_vien: member.ma_thanh_vien,
+                                        ho_ten: member.ho_ten,
+                                        so_dien_thoai: member.so_dien_thoai,
+                                        email: member.email,
+                                        goi_tap: member.goi_tap,
+                                        ngay_bat_dau: member.ngay_bat_dau,
+                                        ngay_het_han: member.ngay_het_han,
+                                    })} size={180} color="#102F3A" backgroundColor="#FFFFFF" />
                                 ) : (
                                     <Text style={styles.qrCodeNote}>
                                         Chưa có mã thành viên
@@ -1107,12 +1228,7 @@ const MemberProfile = ({ navigation }: any) => {
             </Modal>
 
             {/* MODAL 3: CHỌN NHANH ẢNH ĐẠI DIỆN */}
-            <Modal
-                visible={showAvatarPicker}
-                animationType="slide"
-                transparent={true}
-                onRequestClose={() => setShowAvatarPicker(false)}
-            >
+            <Modal visible={showAvatarPicker} animationType="slide" transparent={true} onRequestClose={() => setShowAvatarPicker(false)} >
                 <View style={styles.modalOverlay}>
                     <View style={styles.avatarPickerContainer}>
                         <View style={styles.dragHandle} />
@@ -1129,15 +1245,8 @@ const MemberProfile = ({ navigation }: any) => {
 
                         <View style={styles.avatarGrid}>
                             {PRESET_AVATARS.map((url, idx) => (
-                                <TouchableOpacity
-                                    key={idx}
-                                    onPress={() => handleSelectAvatar(url)}
-                                    style={[
-                                        styles.avatarOption,
-                                        member.anh_dai_dien === url && styles.avatarOptionSelected,
-                                    ]}
-                                    activeOpacity={0.8}
-                                >
+                                <TouchableOpacity key={idx} onPress={() => handleSelectAvatar(url)}
+                                    style={[styles.avatarOption, member.anh_dai_dien === url && styles.avatarOptionSelected,]} activeOpacity={0.8} >
                                     <Image source={{ uri: url }} style={styles.avatarOptionImg} />
                                     {member.anh_dai_dien === url && (
                                         <View style={styles.avatarCheckBadge}>
@@ -1148,14 +1257,7 @@ const MemberProfile = ({ navigation }: any) => {
                             ))}
                         </View>
 
-                        <TouchableOpacity
-                            style={styles.customUploadBtn}
-                            onPress={() => {
-                                setShowAvatarPicker(false);
-                                Alert.alert('Tải ảnh lên', 'Chọn ảnh từ thư viện máy ảnh của bạn');
-                            }}
-                            activeOpacity={0.8}
-                        >
+                        <TouchableOpacity style={styles.customUploadBtn} onPress={() => handleSelectAvatar()} activeOpacity={0.8} >
                             <Ionicons name="images-outline" size={18} color={COLORS.primary} style={{ marginRight: 8 }} />
                             <Text style={styles.customUploadBtnText}>Tải ảnh từ điện thoại</Text>
                         </TouchableOpacity>

@@ -13,6 +13,7 @@ use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use App\Models\Admin;
 use App\Models\ThongBao;
+use App\Models\KhuyenMai;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
@@ -102,6 +103,18 @@ class ThanhToanTuDongCommand extends Command
                         if (!$updated) {
                             break;
                         }
+                        // Cập nhật số lượt sử dụng mã khuyến mãi
+                        if ($chiTiet->ma_khuyen_mai) {
+                            KhuyenMai::where('ma_khuyen_mai', $chiTiet->ma_khuyen_mai)
+                                ->increment('da_su_dung');
+                        }
+
+                        // Xác nhận lượt giới thiệu của hội viên đã thanh toán
+                        GioiThieu::where('id_hoi_vien_duoc_gioi_thieu', $dangKy->id_hoi_vien)
+                            ->where('tinh_trang', 0)
+                            ->update([
+                                'tinh_trang' => 1,
+                            ]);
 
                         // 7. Cập nhật thời hạn gói
                         $ngayBatDauGoi = Carbon::now();
@@ -120,6 +133,8 @@ class ThanhToanTuDongCommand extends Command
                                 ->where('da_su_dung', 0)
                                 ->update(['da_su_dung' => 1,]);
                         }
+                        
+
 
                         // 8. Gửi email xác nhận
                         $hoiVien = Client::find($dangKy->id_hoi_vien);

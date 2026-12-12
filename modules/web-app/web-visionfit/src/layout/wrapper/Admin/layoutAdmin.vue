@@ -42,4 +42,16 @@ export default {
     width: 100%;
     padding: 26px 28px 50px;
 }
+
+@media (max-width: 991px) {
+    .admin-content {
+        padding: 22px 20px 44px;
+    }
+}
+
+@media (max-width: 640px) {
+    .admin-content {
+        padding: 16px 12px 40px;
+    }
+}
 </style>

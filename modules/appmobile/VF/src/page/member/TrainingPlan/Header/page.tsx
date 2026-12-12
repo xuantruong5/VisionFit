@@ -337,6 +337,16 @@ const HeaderPage = ({ navigation, route }: any) => {
                     <Text style={styles.notificationMessage}>
                       {item.noi_dung}
                     </Text>
+
+                    <Text style={styles.notificationTime}>
+                      {new Date(item.created_at).toLocaleString("vi-VN", {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                        day: "2-digit",
+                        month: "2-digit",
+                        year: "numeric",
+                      })}
+                    </Text>
                   </TouchableOpacity>
 
                   {/* Thùng rác chỉ hiện khi nhấn giữ */}
@@ -591,5 +601,10 @@ const styles = StyleSheet.create({
     color: COLORS.primary,
     fontWeight: "700",
     fontSize: 13,
+  },
+  notificationTime: {
+    fontSize: 11,
+    color: "#999",
+    marginTop: 5,
   },
 });

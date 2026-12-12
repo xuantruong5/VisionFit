@@ -1,5 +1,7 @@
 <template>
-    <aside class="sidebar">
+    <div v-if="mobileOpen" class="sidebar-backdrop" @click="mobileOpen = false"></div>
+
+    <aside class="sidebar" :class="{ 'is-open': mobileOpen }">
         <!-- LOGO -->
         <div class="brand">
             <div class="brand-logo">
@@ -229,6 +231,8 @@ export default {
 
     data() {
         return {
+            mobileOpen: false,
+
             openGroup: {
                 management: false,
                 service: false,
@@ -280,9 +284,18 @@ export default {
             immediate: true,
 
             handler() {
+                this.mobileOpen = false;
                 this.openActiveGroup();
             }
         }
+    },
+
+    mounted() {
+        window.addEventListener('admin-menu-toggle', this.toggleMobileMenu);
+    },
+
+    beforeUnmount() {
+        window.removeEventListener('admin-menu-toggle', this.toggleMobileMenu);
     },
 
     methods: {
@@ -291,12 +304,26 @@ export default {
             return this.currentPath === path || this.currentPath.startsWith(path + '/');
         },
 
+        toggleMobileMenu() {
+            this.mobileOpen = !this.mobileOpen;
+        },
+
+        // Mở nhóm này thì đóng các nhóm khác để menu không dài quá màn hình
         toggleGroup(group) {
-            this.openGroup[group] =
-                !this.openGroup[group];
+            const willOpen = !this.openGroup[group];
+
+            Object.keys(this.openGroup).forEach((key) => {
+                this.openGroup[key] = false;
+            });
+
+            this.openGroup[group] = willOpen;
         },
 
         openActiveGroup() {
+            Object.keys(this.openGroup).forEach((key) => {
+                this.openGroup[key] = false;
+            });
+
             if (this.isManagementActive) {
                 this.openGroup.management = true;
             }
@@ -530,6 +557,8 @@ export default {
     align-items: center;
 
     gap: 10px;
+
+    white-space: nowrap;
 }
 
 .menu-group.active {
@@ -832,6 +861,40 @@ export default {
     .brand {
         padding-left: 17px;
         padding-right: 17px;
+    }
+}
+
+/* MÀN HÌNH NHỎ: menu thu vào, bấm nút ☰ ở thanh trên để mở */
+.sidebar-backdrop {
+    display: none;
+}
+
+@media (max-width: 991px) {
+    .sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        z-index: 1000;
+
+        width: 270px;
+        max-width: 85vw;
+
+        transform: translateX(-100%);
+        transition: transform 0.25s ease;
+    }
+
+    .sidebar.is-open {
+        transform: translateX(0);
+    }
+
+    .sidebar-backdrop {
+        display: block;
+
+        position: fixed;
+        inset: 0;
+        z-index: 999;
+
+        background: rgba(17, 52, 58, 0.35);
     }
 }
 

@@ -7,7 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use App\Models\ThongBao;
-
+use App\Services\FirebaseService;
 use App\Models\ChiTietDangKyGoi;
 use App\Models\BuoiTapPT;
 
@@ -103,6 +103,18 @@ class LichTapController extends Controller
         $ngayMoi = $request->ngay_tap;
         $gioBatDauMoi = $request->gio_bat_dau;
         $gioKetThucMoi = $request->gio_ket_thuc;
+
+        if (
+            $buoiTap->ngay_tap == $ngayMoi &&
+            substr($buoiTap->gio_bat_dau, 0, 5) == substr($gioBatDauMoi, 0, 5) &&
+            substr($buoiTap->gio_ket_thuc, 0, 5) == substr($gioKetThucMoi, 0, 5)
+        ) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Lịch PT đã được đổi trước đó.',
+            ]);
+        }
+        
 
         $batDau = strtotime($gioBatDauMoi);
         $ketThuc = strtotime($gioKetThucMoi);
@@ -221,7 +233,7 @@ class LichTapController extends Controller
         ]);
     }
 
-    public function doiLich(UpdateLichRequest $request)
+    public function doiLich(UpdateLichRequest $request, FirebaseService $firebase)
     {
         // 1. Lấy Trainer đăng nhập
         $trainer = Auth::guard('sanctum')->user();
@@ -257,6 +269,17 @@ class LichTapController extends Controller
         $ngayMoi = $request->ngay_tap;
         $gioBatDauMoi = $request->gio_bat_dau;
         $gioKetThucMoi = $request->gio_ket_thuc;
+        // Kiểm tra request đổi lịch trùng lặp
+        if (
+            $buoiTap->ngay_tap == $ngayMoi &&
+            substr($buoiTap->gio_bat_dau, 0, 5) == substr($gioBatDauMoi, 0, 5) &&
+            substr($buoiTap->gio_ket_thuc, 0, 5) == substr($gioKetThucMoi, 0, 5)
+        ) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Lịch PT đã được dời trước đó.',
+            ]);
+        }
 
         // Kiểm tra ngày không được trong quá khứ
         if ($ngayMoi < now()->toDateString()) {
@@ -357,6 +380,24 @@ class LichTapController extends Controller
                 ' [BUOI_TAP_PT:' . $buoiTap->id . ']',
             'da_doc' => 0,
         ]);
+        // 9. Gửi thông báo Firebase đến thiết bị của hội viên
+        $devices = DB::table('device_tokens')
+            ->where('user_id', $buoiTap->id_hoi_vien)
+            ->where('role', 'hoi_vien')
+            ->get();
+
+        foreach ($devices as $device) {
+            $firebase->sendToDevice(
+                $device->fcm_token,
+                'Huấn luyện viên đã dời lịch PT',
+                'Lịch PT của bạn đã được dời sang ngày ' . $ngayMoi .
+                ' từ ' . $gioBatDauMoi . ' đến ' . $gioKetThucMoi . '.',
+                [
+                    'type' => 'doi_lich_pt',
+                    'id_buoi_tap_pt' => (string) $buoiTap->id,
+                ]
+            );
+        }
 
         return response()->json([
             'success' => true,

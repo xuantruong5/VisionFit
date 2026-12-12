@@ -6,7 +6,7 @@ import { notify } from './notification';
 
 export const BASE_URL = "https://visionfit.ethiodeploy.app";
 
-// export const BASE_URL = "http://172.29.192.1:8000";
+export const BASE_URL = "http://172.29.192.1:8000";
 
 // export const BASE_URL = "https://levitra-heather-reporters-tricks.trycloudflare.com";
 

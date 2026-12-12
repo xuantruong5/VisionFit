@@ -379,6 +379,7 @@ class DangKyChuongTrinhController extends Controller
                 'dang_ky_chuong_trinh.id',
                 'dang_ky_chuong_trinh.id_chuong_trinh',
                 'dang_ky_chuong_trinh.tinh_trang',
+                DB::raw("DATE_FORMAT(dang_ky_chuong_trinh.ngay_du_kien_ket_thuc, '%d/%m/%Y') as ngay_du_kien_ket_thuc"),
                 'ct.ten_chuong_trinh',
                 'nt.ten_noi_tap',
                 'ct.so_sao',

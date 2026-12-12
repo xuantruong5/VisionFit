@@ -593,6 +593,7 @@ export default {
 
 .gymmer-table th {
     padding: 11px 10px;
+    white-space: nowrap;
     border-bottom: 1px solid #d8eef1;
     color: #84a5aa;
     font-size: 13px;
@@ -605,7 +606,8 @@ export default {
     padding: 13px 10px;
     border-bottom: 1px solid #eef6f7;
     color: #34585d;
-    font-size: 15px;
+    font-size: 14px;
+    vertical-align: middle;
 }
 
 .gymmer-table tbody tr {
@@ -676,6 +678,7 @@ export default {
     border-radius: 999px;
     font-size: 13px;
     font-weight: 700;
+    white-space: nowrap;
 }
 
 .status.active {
@@ -698,17 +701,22 @@ export default {
 .warning-text {
     color: #b47a23;
     font-size: 13.5px;
+    white-space: nowrap;
 }
 
 .empty-text {
     color: #94a3b8;
     font-size: 13.5px;
+    white-space: nowrap;
 }
 
 .action-cell {
-    display: flex;
-    gap: 6px;
-    align-items: center;
+    white-space: nowrap;
+    text-align: right;
+}
+
+.action-cell button + button {
+    margin-left: 6px;
 }
 
 .btn-edit-sm {
@@ -947,6 +955,90 @@ export default {
 @media (max-width: 1000px) {
     .stat-row {
         grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+/* ===== RESPONSIVE (tablet / điện thoại) ===== */
+@media (max-width: 991px) {
+    .filter-bar {
+        flex-wrap: wrap;
+    }
+}
+
+@media (max-width: 640px) {
+    .page-header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+    }
+
+    .page-header h2 {
+        font-size: 23px;
+    }
+
+    .page-header p {
+        font-size: 14px;
+    }
+
+    .btn-add {
+        align-self: flex-start;
+    }
+
+    .stat-row {
+        gap: 10px;
+    }
+
+    .mini-card {
+        padding: 13px;
+    }
+
+    .mini-card strong {
+        font-size: 22px;
+    }
+
+    .content-card {
+        padding: 14px;
+    }
+
+    .filter-bar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .search-box {
+        flex: none;
+        width: 100%;
+    }
+
+    .filter-bar select {
+        width: 100%;
+    }
+
+    .table-responsive {
+        overflow-x: auto;
+    }
+
+    .modal-box {
+        max-width: calc(100vw - 24px);
+        padding: 18px;
+    }
+
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .form-group.full {
+        grid-column: auto;
+    }
+
+    .gymmer-table {
+        min-width: 760px;
+    }
+
+    /* bảng cuộn ngang: để dòng "chưa có dữ liệu" nằm ở phần đang nhìn thấy */
+    .empty-state {
+        padding: 24px 8px;
+        text-align: left;
     }
 }
 </style>

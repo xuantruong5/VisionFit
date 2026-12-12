@@ -70,11 +70,33 @@ class AnatomicalPoseEstimator:
         self.standing_aspect = None
         self.frame_count = 0
 
+    @staticmethod
+    def _is_non_person_synthetic_frame(bgr_image):
+        if bgr_image is None or bgr_image.size == 0 or bgr_image.ndim < 2:
+            return True
+        h, w = bgr_image.shape[:2]
+        if h < 16 or w < 16:
+            return True
+        gray = cv2.cvtColor(bgr_image, cv2.COLOR_BGR2GRAY).astype(np.float32) if bgr_image.ndim == 3 else bgr_image.astype(np.float32)
+        if float(np.std(gray)) < 6.0:
+            return True
+        p1, p99 = np.percentile(gray, [1.0, 99.0])
+        if float(p99 - p1) < 12.0:
+            return True
+        hist, _ = np.histogram(gray, bins=32, range=(0.0, 256.0))
+        top4_ratio = float(np.sort(hist)[-4:].sum()) / max(float(gray.size), 1.0)
+        if top4_ratio >= 0.92 and int(np.sum(hist > (gray.size * 0.005))) <= 4:
+            return True
+        return False
+
     def estimate_landmarks(self, bgr_image):
         """Processes BGR image of any resolution.
         Returns:
-            np.ndarray of shape (33, 4) with normalized [x, y, z, visibility] in [0, 1].
+            np.ndarray of shape (33, 4) with normalized [x, y, z, visibility] in [0, 1],
+            or None if the frame is blank / near-uniform / synthetic without a person.
         """
+        if self._is_non_person_synthetic_frame(bgr_image):
+            return None
         self.frame_count += 1
         h, w = bgr_image.shape[:2]
 

@@ -86,7 +86,7 @@ return [
         'number' => env('MB_NUMBER'),
     ],
     'gemini' => [
-        'api_key' => env('GEMINI_API_KEY'),
+        'api_key' => env('GEMINI_API_KEY') ?: env('AI_API_KEY'),
         'model' => env('AI_MODEL', 'gemini-flash-lite-latest'),
         'fallback_models' => array_filter(
             explode(',', env('AI_FALLBACK_MODELS', ''))

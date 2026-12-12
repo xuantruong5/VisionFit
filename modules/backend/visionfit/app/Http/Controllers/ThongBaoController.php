@@ -26,7 +26,7 @@ class ThongBaoController extends Controller
             ->where('da_doc', 0)
             ->count();
         $thongBao = $query
-            ->orderBy('da_doc')
+            // ->orderBy('da_doc')
             ->orderByDesc('created_at')
             ->paginate(20);
         return response()->json([

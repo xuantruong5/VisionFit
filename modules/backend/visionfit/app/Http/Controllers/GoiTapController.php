@@ -106,6 +106,12 @@ class GoiTapController extends Controller
                 'message' => 'Không tìm thấy gói tập.'
             ], 404);
         }
+        if ($goiTap->tinh_trang != 1) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Gói tập hiện không còn hoạt động.'
+            ], 422);
+        }
         // 3. Lấy thông tin PT đã chọn
         $trainer = null;
         if ($request->filled('id_trainer')) {
@@ -151,9 +157,23 @@ class GoiTapController extends Controller
             'success' => true,
             'message' => 'Lấy thông tin đăng ký thành công.',
             'data' => [
-                'hoi_vien' => $hoiVien,
+                'hoi_vien' => [
+                    'id' => $hoiVien->id,
+                    'ho_ten' => $hoiVien->ho_ten,
+                    'email' => $hoiVien->email,
+                    'so_dien_thoai' => $hoiVien->so_dien_thoai,
+                    'ngay_sinh' => $hoiVien->ngay_sinh ? \Carbon\Carbon::parse($hoiVien->ngay_sinh)->format('d/m/Y'): null,
+                    'anh_dai_dien' => $hoiVien->anh_dai_dien,
+                ],
                 'goi_tap' => $goiTap,
-                'trainer' => $trainer,
+                'trainer' => [
+                    'id' => $trainer->id,
+                    'ho_ten' => $trainer->ho_ten,
+                    'so_dien_thoai' => $trainer->so_dien_thoai,
+                    'anh_dai_dien' => $trainer->anh_dai_dien,
+                    'chuc_danh' => $trainer->chuc_danh,
+                    'kinh_nghiem' => $trainer->kinh_nghiem,
+                ],
                 'chuong_trinh_tap' => $chuongTrinh,
                 'tong_tien' => $goiTap->gia,
             ]
@@ -184,6 +204,12 @@ class GoiTapController extends Controller
                 'success' => false,
                 'message' => 'Không tìm thấy gói tập.'
             ], 404);
+        }
+        if ($goiTap->tinh_trang != 1) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Gói tập đã ngừng hoạt động, không thể áp dụng khuyến mãi.'
+            ], 422);
         }
 
         $giaGoc = (float) $goiTap->gia;
@@ -229,6 +255,17 @@ class GoiTapController extends Controller
                     'message' => 'Mã khuyến mãi không tồn tại hoặc đã ngừng hoạt động.',
                 ], 422);
             }
+            // Kiểm tra số lượt sử dụng còn lại
+            if (
+                $khuyenMai->so_luong !== null &&
+                $khuyenMai->da_su_dung >= $khuyenMai->so_luong
+            ) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Mã khuyến mãi đã hết lượt sử dụng.',
+                ], 422);
+            }
+
 
             // Kiểm tra thời gian
             $homNay = Carbon::today();
@@ -306,9 +343,8 @@ class GoiTapController extends Controller
         // 6. Kiểm tra tiền thưởng giới thiệu của A kể cả đăng ký lần đầu 
         $tienGiamGioiThieu = 0;
         $idGioiThieu = null;
-
         $gioiThieu = GioiThieu::where('id_nguoi_gioi_thieu', $hoiVien->id)
-            ->where('tinh_trang', 0)
+            ->where('tinh_trang', 1)
             ->where('da_su_dung', 0)
             ->where('thuong_nguoi_gioi_thieu', '>', 0)
             ->orderBy('id', 'asc')
@@ -320,19 +356,10 @@ class GoiTapController extends Controller
         } else {
             $idGioiThieu = null;
         }
-
-
-
-
-
-
-
         // 7. Tổng tiền giảm
         $tongTienGiam = $tienGiamKhuyenMai + $tienGiamGioiThieu;
-
         // Không cho giảm vượt quá giá gói tập
         $tongTienGiam = min($giaGoc, $tongTienGiam);
-
         // 8. Tổng tiền phải thanh toán
         $tongTien = $giaGoc - $tongTienGiam;
 
@@ -389,20 +416,28 @@ class GoiTapController extends Controller
                 'message' => 'Không tìm thấy gói tập.'
             ], 404);
         }
-
-        // 4. Tìm người giới thiệu
-        $nguoiGioiThieu = Client::where(
-            'ma_gioi_thieu',
-            $maGioiThieu
-        )->first();
-
+        // 4. Tìm người giới thiệu và kiểm tra tài khoản bị khóa
+        $nguoiGioiThieu = Client::where( 'ma_gioi_thieu', $maGioiThieu)->first();
         if (!$nguoiGioiThieu) {
             return response()->json([
                 'success' => false,
                 'message' => 'Mã giới thiệu không tồn tại.'
             ], 422);
         }
-
+        // Kiểm tra tài khoản đã kích hoạt chưa
+        if ($nguoiGioiThieu->is_active != 1) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Tài khoản người giới thiệu chưa được kích hoạt hoặc đã ngừng hoạt động.'
+            ], 422);
+        }
+        // Kiểm tra tài khoản có bị khóa không
+        if ($nguoiGioiThieu->is_block == 1) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Tài khoản người giới thiệu đã bị khóa, không thể sử dụng mã giới thiệu này.'
+            ], 422);
+        }
         // 5. Không cho tự nhập mã của mình
         if ($nguoiGioiThieu->id == $hoiVien->id) {
             return response()->json([

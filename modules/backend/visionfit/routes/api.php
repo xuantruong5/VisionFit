@@ -22,6 +22,7 @@ use App\Http\Controllers\ThongBaoController;
 use App\Http\Controllers\LichTapController;
 use App\Http\Controllers\BangLuongController;
 use App\Http\Controllers\PhanTichAiController;
+use App\Http\Controllers\DeviceTokenController;
 
 
 
@@ -66,8 +67,8 @@ Route::get('/ke-hoach-an', [KeHoachAnController::class, 'keHoachAn']);
 
 // member
 
-Route::post('/ho-so/cap-nhat', [MembersController::class, 'updateProfile']);
-Route::post('/ho-so/avatar', [MembersController::class, 'uploadAvatar']);
+// Route::post('/ho-so/cap-nhat', [MembersController::class, 'updateProfile']);
+// Route::post('/ho-so/avatar', [MembersController::class, 'uploadAvatar']);
 
 // Route::get('/chuong-trinh-tap', [MembersController::class, 'getChuongTrinhTap']);
 // Route::get('/chuong-trinh-tap/khong-muc-tieu', [MembersController::class, 'getChuongTrinhTapKhongMucTieu']);
@@ -106,6 +107,11 @@ Route::post('client/register', [MembersController::class, 'register']);
 Route::post('client/quen-mat-khau', [MembersController::class, 'forgotPassword']);
 Route::post('client/dat-lai-mat-khau', [MembersController::class, 'resetPassword']);
 Route::group(['prefix' => 'client','middleware' => 'ClientMiddleware'], function () {
+
+    Route::post('/device-token', [DeviceTokenController::class, 'storeClient']);
+    Route::post('/device-token/test', [DeviceTokenController::class, 'sendTestClient']);
+
+
     Route::get('/user', [BaiDangController::class, 'getUser']);
     Route::get('/bai-dang', [BaiDangController::class, 'index']);
     Route::post('/bai-dang/store', [BaiDangController::class, 'store']);
@@ -256,6 +262,10 @@ Route::post('/trainer/check-ma-pt', [TrainerController::class, 'checkMaPT']);
 Route::post('trainer/login', [TrainerController::class, 'loginTrainer']);
 Route::post('/trainer/dang-ky', [TrainerController::class, 'dangKy']);
 Route::group(['prefix' => '/trainer','middleware' => 'TrainerMiddleware'], function () {
+
+
+    Route::post('/device-token', [DeviceTokenController::class, 'storeTrainer']);
+
     Route::get('/chat/contacts', [ChatController::class, 'getTrainerContacts']);
     Route::get('/chat/rooms', [ChatController::class, 'getTrainerRooms']);
     Route::get('/chat/room/{id}', [ChatController::class, 'getTrainerRoom']);
@@ -342,7 +352,8 @@ Route::post('admin/login', [AdminController::class, 'loginAdmin']);
 Route::group(['prefix' => 'admin', 'middleware' => 'AdminMiddleware'], function () {
     Route::post('logout', [AdminController::class, 'logoutAdmin']);
     Route::get('/check-token', [AdminController::class, 'checkTokenAdmin']);
-
+    
+    Route::post('/device-token', [DeviceTokenController::class, 'storeAdmin']);
     // Thống kê Bảng điều khiển (Dashboard)
     Route::get('/dashboard-stats', [AdminController::class, 'thongKeDashboard']);
 

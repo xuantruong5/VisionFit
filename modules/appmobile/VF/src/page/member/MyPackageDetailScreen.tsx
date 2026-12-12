@@ -49,8 +49,11 @@ const MyPackageDetailScreen = ({ navigation, route }: any) => {
   const pt = registration;
   const total = Number(registration?.tong_tien || 0);
   const method = registration?.phuong_thuc_thanh_toan || 'Chưa chọn';
+  const status = Number(registration?.tinh_trang);
+  const isCompleted = status === 2;
+  const isCancelled = status === 3;
   const isPaid = Number(registration?.is_thanh_toan) === 1;
-  const benefits: string[] = registration?.mo_ta ? registration.mo_ta .split(/[,.]/) .map((item: string) => item.trim()) .filter((item: string) => item.length > 0)
+  const benefits: string[] = registration?.mo_ta ? registration.mo_ta.split(/[,.]/).map((item: string) => item.trim()).filter((item: string) => item.length > 0)
     : [];
   if (loading) {
     return (
@@ -127,22 +130,26 @@ const MyPackageDetailScreen = ({ navigation, route }: any) => {
             {/* Trạng thái */}
             <View style={s.statusBox}>
               <View style={s.statusIcon}>
-                  <Ionicons  name={isPaid ? 'checkmark-circle-outline' : 'time-outline'} size={20} color={isPaid ? COLORS.accentGreen : COLORS.accentGold} />
+                <Ionicons name={isCompleted ? 'checkmark-done-circle-outline' : isCancelled ? 'close-circle-outline' : isPaid ? 'checkmark-circle-outline' : 'time-outline'}
+                  size={20} color={isCompleted ? COLORS.accentGreen : isCancelled ? '#EF4444' : isPaid ? COLORS.accentGreen : COLORS.accentGold} />
               </View>
+
               <View style={s.flex}>
-                  <Text style={s.statusTitle}>
-                      {isPaid ? 'Đã thanh toán' : 'Chưa thanh toán'}
-                  </Text>
-                  <Text style={s.subText}>
-                      {isPaid ? 'Giao dịch đã được thanh toán' : 'Đang chờ thanh toán'}
-                  </Text>
+                <Text style={[s.statusTitle, isCompleted && { color: COLORS.accentGreen }, isCancelled && { color: '#EF4444' },]} >
+                  {isCompleted ? 'Hoàn thành' : isCancelled ? 'Đã hủy' : isPaid ? 'Đã thanh toán' : 'Chưa thanh toán'}
+                </Text>
+
+                <Text style={s.subText}>
+                  {isCompleted ? 'Bạn đã hoàn thành gói tập này' : isCancelled ? 'Đơn đăng ký này đã bị hủy' : isPaid ? 'Giao dịch đã được thanh toán' : 'Đang chờ thanh toán'}
+                </Text>
               </View>
+
               <View style={s.statusBadge}>
-                  <Text style={s.statusBadgeText}>
-                      {isPaid ? 'PAID' : 'PENDING'}
-                  </Text>
+                <Text style={[s.statusBadgeText, isCompleted && { color: COLORS.accentGreen }, isCancelled && { color: '#EF4444' },]} >
+                  {isCompleted ? 'COMPLETED' : isCancelled ? 'CANCELLED' : isPaid ? 'PAID' : 'PENDING'}
+                </Text>
               </View>
-          </View>
+            </View>
 
             {/* Thông tin gói */}
             <Text style={s.sectionTitle}>Thông tin gói tập</Text>
@@ -228,59 +235,59 @@ const MyPackageDetailScreen = ({ navigation, route }: any) => {
             {/* Thông tin đăng ký */}
             <Text style={s.sectionTitle}>Thông tin đăng ký</Text>
             <View style={[s.card, s.cardList]}>
-                <View style={s.infoRow}>
-                    <Text style={s.infoLabel}>Mã đăng ký</Text>
-                    <Text style={s.infoValue}>
-                        VF-{String(registration.id).padStart(5, '0')}
-                    </Text>
-                </View>
-                <View style={s.infoRow}>
-                    <Text style={s.infoLabel}>Ngày đăng ký</Text>
-                    <Text style={s.infoValue}>
-                        {registration.ngay_dang_ky ? new Date(registration.ngay_dang_ky).toLocaleDateString('vi-VN') : '—'}
-                    </Text>
-                </View>
-                <View style={s.infoRow}>
-                    <Text style={s.infoLabel}>Phương thức</Text>
-                    <Text style={s.infoValue}>{method}</Text>
-                </View>
-                <View style={s.infoRow}>
-                    <Text style={s.infoLabel}>Trạng thái</Text>
-                    <Text style={s.infoValue}>
-                        {isPaid ? 'Đã thanh toán' : 'Chưa thanh toán'}
-                    </Text>
-                </View>
+              <View style={s.infoRow}>
+                <Text style={s.infoLabel}>Mã đăng ký</Text>
+                <Text style={s.infoValue}>
+                  VF-{String(registration.id).padStart(5, '0')}
+                </Text>
+              </View>
+              <View style={s.infoRow}>
+                <Text style={s.infoLabel}>Ngày đăng ký</Text>
+                <Text style={s.infoValue}>
+                  {registration.ngay_dang_ky ? new Date(registration.ngay_dang_ky).toLocaleDateString('vi-VN') : '—'}
+                </Text>
+              </View>
+              <View style={s.infoRow}>
+                <Text style={s.infoLabel}>Phương thức</Text>
+                <Text style={s.infoValue}>{method}</Text>
+              </View>
+              <View style={s.infoRow}>
+                <Text style={s.infoLabel}>Trạng thái</Text>
+                <Text style={[s.infoValue, isCompleted && { color: COLORS.accentGreen }, isCancelled && { color: '#EF4444' },]} >
+                  {isCompleted ? 'Hoàn thành' : isCancelled ? 'Đã hủy' : isPaid ? 'Đã thanh toán' : 'Chưa thanh toán'}
+                </Text>
+              </View>
             </View>
 
             {/* Thanh toán */}
-           <Text style={s.sectionTitle}>Chi tiết chi phí</Text>
-          <View style={[s.card, s.cardList]}>
+            <Text style={s.sectionTitle}>Chi tiết chi phí</Text>
+            <View style={[s.card, s.cardList]}>
               <View style={s.infoRow}>
-                  <Text style={s.infoLabel}>Giá gói tập</Text>
-                  <Text style={s.infoValue}>
-                      {Number(registration.don_gia || 0).toLocaleString('vi-VN')}đ
-                  </Text>
+                <Text style={s.infoLabel}>Giá gói tập</Text>
+                <Text style={s.infoValue}>
+                  {Number(registration.don_gia || 0).toLocaleString('vi-VN')}đ
+                </Text>
               </View>
               <View style={s.infoRow}>
-                  <Text style={s.infoLabel}>Giảm giá khuyến mãi</Text>
-                  <Text style={s.infoValue}>
-                      -{Number(registration.tien_giam_khuyen_mai || 0).toLocaleString('vi-VN')}đ
-                  </Text>
+                <Text style={s.infoLabel}>Giảm giá khuyến mãi</Text>
+                <Text style={s.infoValue}>
+                  -{Number(registration.tien_giam_khuyen_mai || 0).toLocaleString('vi-VN')}đ
+                </Text>
               </View>
               <View style={s.infoRow}>
-                  <Text style={s.infoLabel}>Giảm giá giới thiệu</Text>
-                  <Text style={s.infoValue}>
-                      -{Number(registration.tien_giam_gioi_thieu || 0).toLocaleString('vi-VN')}đ
-                  </Text>
+                <Text style={s.infoLabel}>Giảm giá giới thiệu</Text>
+                <Text style={s.infoValue}>
+                  -{Number(registration.tien_giam_gioi_thieu || 0).toLocaleString('vi-VN')}đ
+                </Text>
               </View>
               <View style={s.dashedDivider} />
               <View style={s.totalRow}>
-                  <Text style={s.totalLabel}>Tổng thanh toán</Text>
-                  <Text style={s.totalValue}>
-                      {total.toLocaleString('vi-VN')}đ
-                  </Text>
+                <Text style={s.totalLabel}>Tổng thanh toán</Text>
+                <Text style={s.totalValue}>
+                  {total.toLocaleString('vi-VN')}đ
+                </Text>
               </View>
-          </View>
+            </View>
 
             {/* Thông báo */}
             <View style={s.notice}>
@@ -294,7 +301,7 @@ const MyPackageDetailScreen = ({ navigation, route }: any) => {
           {/* Footer */}
           <View style={s.footer}>
             <TouchableOpacity activeOpacity={0.85}
-              onPress={() => { const routeNames = navigation.getState()?.routeNames || [];  const target = routeNames.includes('MyPackages') ? 'MyPackages' : routeNames.includes('MyPackagesScreen') ? 'MyPackagesScreen' : 'MyPackages'; navigation.navigate(target); }} >
+              onPress={() => { const routeNames = navigation.getState()?.routeNames || []; const target = routeNames.includes('MyPackages') ? 'MyPackages' : routeNames.includes('MyPackagesScreen') ? 'MyPackagesScreen' : 'MyPackages'; navigation.navigate(target); }} >
               <LinearGradient
                 colors={[COLORS.primary, COLORS.primaryDark]}
                 start={{ x: 0, y: 0 }}

@@ -18,7 +18,7 @@ return new class extends Migration
             $table->string('nguon_dang_ky', 20)->default('member');
             $table->unsignedBigInteger('id_trainer_dang_ky')->nullable();
             $table->date('ngay_dang_ky')->nullable();
-            $table->integer('tinh_trang')->default(1)->comment('0: huy, 1: dang_ky, 2: hoan_thanh');
+            $table->integer('tinh_trang')->default(1)->comment('0: dang_ky, 1: dang_hoat_dong, 2: da_hoan_thanh, 3: bi_huy');
             $table->string('phuong_thuc_thanh_toan', 30)->nullable()->comment('0: tien_mat, 1: chuyen_khoan, 2: the');
             $table->integer('is_thanh_toan')->default(0)->comment('0: chua_thanh_toan, 1: da_thanh_toan');
             $table->double('tong_tien')->default(0);
