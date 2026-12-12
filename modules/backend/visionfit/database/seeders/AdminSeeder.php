@@ -21,7 +21,7 @@ class AdminSeeder extends Seeder
             [
                 'ho_ten' => 'VisionFit Administrator',
                 'email' => 'admin@visionfit.vn',
-                'password' => Hash::make('123456'),
+                'password' => Hash::make('Admin123@'),
                 'so_dien_thoai' => '0901234567',
                 'hinh_anh' => 'admin1.jpg',
                 'tinh_trang' => 1,
@@ -35,7 +35,7 @@ class AdminSeeder extends Seeder
             [
                 'ho_ten' => 'Trần Minh Quân',
                 'email' => 'admin2@gmail.com',
-                'password' => Hash::make('123456'),
+                'password' => Hash::make('Admin123@'),
                 'so_dien_thoai' => '0912345678',
                 'hinh_anh' => 'admin2.jpg',
                 'tinh_trang' => 1,
@@ -48,7 +48,7 @@ class AdminSeeder extends Seeder
             [
                 'ho_ten' => 'Lê Hoàng Nam',
                 'email' => 'admin3@gmail.com',
-                'password' => Hash::make('123456'),
+                'password' => Hash::make('Admin123@'),
                 'so_dien_thoai' => '0987654321',
                 'hinh_anh' => null,
                 'tinh_trang' => 1,
@@ -61,7 +61,7 @@ class AdminSeeder extends Seeder
             [
                 'ho_ten' => 'Phạm Thị Hương',
                 'email' => 'admin4@gmail.com',
-                'password' => Hash::make('123456'),
+                'password' => Hash::make('Admin123@'),
                 'so_dien_thoai' => '0977123456',
                 'hinh_anh' => null,
                 'tinh_trang' => 0,

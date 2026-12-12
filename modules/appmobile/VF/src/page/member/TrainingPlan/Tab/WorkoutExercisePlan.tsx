@@ -4,6 +4,7 @@ import Ionicons from "react-native-vector-icons/Ionicons";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import apiFitlife from "../../../../general/api";
 import { PASTEL, RADIUS, SOFT_SHADOW } from "../../../../general/theme";
+import LinearGradient from "react-native-linear-gradient";
 
 const WorkoutExercisePlan = ({ navigation: propNav, route }: any) => {
   const navHook = useNavigation<any>();
@@ -335,22 +336,64 @@ const WorkoutExercisePlan = ({ navigation: propNav, route }: any) => {
                     )}
                   </View>
                 </TouchableOpacity>
-                {/* Nút đổi lịch / hoàn thành */}
-                {day.co_pt && (
-                  <TouchableOpacity style={[ styles.changeScheduleButton, Number(day.tinh_trang_pt) === 3 && styles.completedScheduleButton, ]}
-                    activeOpacity={0.8} disabled={Number(day.tinh_trang_pt) === 3}
-                    onPress={() =>
-                      navigation.navigate("ChangeWorkoutSchedule", {
-                        id_buoi_tap_pt: day.id_buoi_tap_pt,
-                        // id_lich_tap: day.id_lich_tap,
-                        ngay_tap: day.ngay_tap,
-                      }) } >
-                    <Ionicons name={ Number(day.tinh_trang_pt) === 3 ? "checkmark-circle-outline" : "calendar-outline" } size={14} color="#FFFFFF" />
-                    <Text style={styles.changeScheduleText}>
-                      {Number(day.tinh_trang_pt) === 3 ? "Hoàn thành" : "Đổi lịch"}
-                    </Text>
-                  </TouchableOpacity>
-                )}
+                {/* Nhóm nút Đổi lịch và AI */}
+                <View style={styles.dayActionGroup}>
+                  {/* Nút AI phân tích - chỉ hiện khi đã có tiến độ */}
+                  {progress > 0 && (
+                    <TouchableOpacity activeOpacity={0.8}
+                      onPress={() =>
+                        navigation.navigate("AiVideoAnalysisScreen", {
+                          id_chuong_trinh_bai_tap: day.id_chuong_trinh_bai_tap,
+                          ngay_thu: day.ngay_thu,
+                          ten_ngay_tap: day.ten_ngay_tap,
+                        })
+                      } >
+                      <LinearGradient
+                        colors={["#2563EB", "#7C3AED"]}
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 1, y: 1 }}
+                        style={styles.aiAnalysisButton}
+                      >
+                        <Ionicons name="scan-outline" size={15} color="#FFFFFF" />
+                        <Text style={styles.changeScheduleText}>AI</Text>
+                      </LinearGradient>
+                    </TouchableOpacity>
+                  )}
+
+                  {/* Nút đổi lịch */}
+                  {day.co_pt && (
+                    <TouchableOpacity
+                      style={[
+                        styles.changeScheduleButton,
+                        Number(day.tinh_trang_pt) === 3 &&
+                        styles.completedScheduleButton,
+                      ]}
+                      activeOpacity={0.8}
+                      disabled={Number(day.tinh_trang_pt) === 3}
+                      onPress={() =>
+                        navigation.navigate("ChangeWorkoutSchedule", {
+                          id_buoi_tap_pt: day.id_buoi_tap_pt,
+                          ngay_tap: day.ngay_tap,
+                        })
+                      }
+                    >
+                      <Ionicons
+                        name={
+                          Number(day.tinh_trang_pt) === 3
+                            ? "checkmark-circle-outline"
+                            : "calendar-outline"
+                        }
+                        size={14}
+                        color="#FFFFFF"
+                      />
+                      <Text style={styles.changeScheduleText}>
+                        {Number(day.tinh_trang_pt) === 3
+                          ? "Hoàn thành"
+                          : "Đổi lịch"}
+                      </Text>
+                    </TouchableOpacity>
+                  )}
+                </View>
               </View>
             );
 
@@ -560,6 +603,21 @@ const styles = StyleSheet.create({
   completedScheduleButton: {
     backgroundColor: "#16A34A",
     opacity: 1,
+  },
+  dayActionGroup: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 7,
+  },
+
+  aiAnalysisButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 4,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 10,
   },
 
 });

@@ -7,7 +7,7 @@ import apiFitlife from '../../general/api';
 import LinearGradient from "react-native-linear-gradient";
 import { COLORS, SHADOWS } from "../../general/theme";
 import { triggerAuthSessionChanged } from "../../components/mascot/mascotEvents";
-import { getMessaging, getToken, } from '@react-native-firebase/messaging';
+import { getFCMToken } from '../../general/firebaseMessaging';
 
 const AuthScreen = ({ navigation }: any) => {
     const [isRegister, setIsRegister] = useState(true);
@@ -312,10 +312,16 @@ const AuthScreen = ({ navigation }: any) => {
         }
     };
 
-    const registerFcmToken = async (authToken: string, role: 'member' | 'trainer') => {
+    const registerFcmToken = async ( authToken: string, role: 'member' | 'trainer') => {
         try {
-            const messagingInstance = getMessaging();
-            const fcmToken = await getToken(messagingInstance);
+            console.log('BẮT ĐẦU ĐĂNG KÝ FCM:', role);
+
+            const fcmToken = await getFCMToken();
+
+            if (!fcmToken) {
+                console.log('Không lấy được FCM Token, bỏ qua đăng ký.');
+                return;
+            }
 
             const endpoint = role === 'trainer'
                 ? '/trainer/device-token'
@@ -338,10 +344,9 @@ const AuthScreen = ({ navigation }: any) => {
             console.log('ĐĂNG KÝ FCM THÀNH CÔNG:', role, response.data);
 
         } catch (error: any) {
-            console.log(
-                'LỖI ĐĂNG KÝ FCM:',
-                error.response?.data || error.message
-            );
+            console.log('FCM ERROR CODE:', error?.code);
+            console.log('FCM ERROR MESSAGE:', error?.message);
+            console.log('FCM ERROR RESPONSE:', error?.response?.data);
         }
     };
 

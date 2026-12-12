@@ -19,7 +19,7 @@ class ClientSeeder extends Seeder
             [
                 'id_phong_tap' => 1,
                 'email' => 'client1@gmail.com',
-                'password' => bcrypt('123456'),
+                'password' => bcrypt('Client1@'),
                 'ho_ten' => 'Nguyễn Văn An',
                 'so_dien_thoai' => '0901234567',
                 'anh_dai_dien' => null,
@@ -50,7 +50,7 @@ class ClientSeeder extends Seeder
             [
                 'id_phong_tap' => 1,
                 'email' => 'client2@gmail.com',
-                'password' => bcrypt('123456'),
+                'password' => bcrypt('Client2@'),
                 'ho_ten' => 'Trần Thị Mai',
                 'so_dien_thoai' => '0912345678',
                 'anh_dai_dien' => null,
@@ -81,7 +81,7 @@ class ClientSeeder extends Seeder
             [
                 'id_phong_tap' => 1,
                 'email' => 'client3@gmail.com',
-                'password' => bcrypt('123456'),
+                'password' => bcrypt('Client3@'),
                 'ho_ten' => 'Lê Minh Khoa',
                 'so_dien_thoai' => '0987654321',
                 'anh_dai_dien' => null,
@@ -112,7 +112,7 @@ class ClientSeeder extends Seeder
             [
                 'id_phong_tap' => 1,
                 'email' => 'client4@gmail.com',
-                'password' => bcrypt('123456'),
+                'password' => bcrypt('Client4@'),
                 'ho_ten' => 'Phạm Gia Huy',
                 'so_dien_thoai' => '0977123456',
                 'anh_dai_dien' => null,
@@ -142,7 +142,7 @@ class ClientSeeder extends Seeder
             [
                 'id_phong_tap' => 1,
                 'email' => 'client5@gmail.com',
-                'password' => bcrypt('123456'),
+                'password' => bcrypt('Client5@'),
                 'ho_ten' => 'Nguyễn Thảo Vy',
                 'so_dien_thoai' => '0933123456',
                 'anh_dai_dien' => null,
