@@ -1194,4 +1194,45 @@ export default {
         position: static;
     }
 }
+
+/* ===== RESPONSIVE: tablet & điện thoại ===== */
+@media (max-width: 991px) {
+    .page-header {
+        flex-wrap: wrap;
+        gap: 14px;
+    }
+}
+
+@media (max-width: 640px) {
+    .page-header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+    }
+
+    .page-header h2 {
+        font-size: 23px;
+    }
+
+    .page-header > :last-child {
+        align-self: flex-start;
+    }
+
+    .page-header button {
+        white-space: nowrap;
+    }
+
+    .gymmer-list,
+    .package-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .invoice-modal {
+        max-width: calc(100vw - 24px);
+    }
+
+    .invoice-layout {
+        grid-template-columns: 1fr;
+    }
+}
 </style>

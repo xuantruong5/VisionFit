@@ -557,4 +557,88 @@ export default {
     .assignment-flow { grid-template-columns: 1fr; }
     .flow-arrow { transform: rotate(90deg); }
 }
+
+/* ===== RESPONSIVE (tablet / điện thoại) ===== */
+@media (max-width: 991px) {
+    .filter-bar {
+        flex-wrap: wrap;
+    }
+}
+
+@media (max-width: 640px) {
+    .page-header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+    }
+
+    .page-header h2 {
+        font-size: 23px;
+    }
+
+    .page-header p {
+        font-size: 14px;
+    }
+
+    .btn-add {
+        align-self: flex-start;
+    }
+
+    .stat-row {
+        gap: 10px;
+    }
+
+    .mini-card {
+        padding: 13px;
+    }
+
+    .mini-card strong {
+        font-size: 22px;
+    }
+
+    .content-card {
+        padding: 14px;
+    }
+
+    .filter-bar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .search-box {
+        flex: none;
+        width: 100%;
+    }
+
+    .filter-bar select {
+        width: 100%;
+    }
+
+    .table-responsive {
+        overflow-x: auto;
+    }
+
+    .modal-box {
+        max-width: calc(100vw - 24px);
+        padding: 18px;
+    }
+
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .form-group.full {
+        grid-column: auto;
+    }
+
+    .assignment-table {
+        min-width: 820px;
+    }
+
+    /* bảng cuộn ngang: để dòng "chưa có dữ liệu" nằm ở phần đang nhìn thấy */
+    .empty-state {
+        padding: 24px 8px;
+        text-align: left;
+    }
+}
 </style>

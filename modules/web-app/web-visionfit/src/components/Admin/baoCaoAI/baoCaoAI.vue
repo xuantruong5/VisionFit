@@ -1029,4 +1029,103 @@ export default {
         grid-template-columns: 1fr;
     }
 }
+
+/* ===== RESPONSIVE: TABLET ===== */
+@media (max-width: 991px) {
+    .page-header h2 {
+        font-size: 25px;
+    }
+
+    .modal-overlay {
+        padding: 12px;
+    }
+
+    .btn-export {
+        white-space: nowrap;
+    }
+}
+
+/* ===== RESPONSIVE: ĐIỆN THOẠI ===== */
+@media (max-width: 640px) {
+    .page-header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+        margin-bottom: 16px;
+    }
+
+    .page-header > div:first-child {
+        min-width: 0;
+    }
+
+    .page-header h2 {
+        font-size: 23px;
+        line-height: 1.25;
+    }
+
+    .page-header p {
+        font-size: 14px;
+    }
+
+    .page-header > button,
+    .page-header > a {
+        align-self: flex-start;
+    }
+
+    .stat-row {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+    }
+
+    .mini-card {
+        min-width: 0;
+        padding: 14px;
+    }
+
+    .content-card {
+        padding: 14px;
+        border-radius: 16px;
+    }
+
+    .modal-overlay {
+        padding: 10px;
+    }
+
+    .modal-actions {
+        flex-wrap: wrap;
+    }
+
+    .header-actions {
+        flex-wrap: wrap;
+    }
+
+    .header-actions select {
+        flex: 1 1 160px;
+    }
+
+    .btn-export {
+        white-space: nowrap;
+    }
+
+    .card-header {
+        flex-wrap: wrap;
+    }
+
+    .bar-chart {
+        gap: 8px;
+    }
+
+    .table-responsive {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .report-table {
+        min-width: 620px;
+    }
+
+    .report-table:has(td[colspan]) {
+        min-width: 0;
+    }
+}
 </style>
