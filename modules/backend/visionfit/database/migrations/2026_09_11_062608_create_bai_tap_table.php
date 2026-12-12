@@ -16,6 +16,7 @@ return new class extends Migration
             $table->string('ma_bai_tap', 50)->unique();
             $table->string('ten_bai_tap');
             $table->text('mo_ta')->nullable();
+            $table->decimal('met', 4, 1)->default(3.0);
             $table->integer('thoi_gian_phut')->nullable();
             $table->integer('rep_yeu_cau')->nullable();
             $table->integer('set_yeu_cau')->nullable();

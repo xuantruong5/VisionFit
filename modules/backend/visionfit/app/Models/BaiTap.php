@@ -24,6 +24,7 @@ class BaiTap extends Model
         'thiet_bi',
         'ho_tro_ai',
         'goc_camera_khuyen_nghi',
+        'met',
     ];
 
 }

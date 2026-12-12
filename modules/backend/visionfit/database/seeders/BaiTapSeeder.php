@@ -863,5 +863,86 @@ class BaiTapSeeder extends Seeder
                 'thiet_bi' => 'Máy Captain Chair',
             ],
         ]);
+        // Gán MET cho từng bài tập
+            $metBaiTap = [
+                // Chương trình 1: Ngực và tay sau
+                'BT0101' => 3.5, // Barbell Bench Press
+                'BT0102' => 3.5, // Dumbbell Floor Press
+                'BT0103' => 3.5, // Band Low Chest Fly
+                'BT0104' => 3.8, // Push-Up
+                'BT0105' => 3.5, // Dumbbell Lying on Floor Chest Press
+                'BT0106' => 3.5, // Machine Inner Chest Press
+                'BT0107' => 3.5, // Pec Deck Fly
+                'BT0108' => 3.5, // Machine Decline Chest Press
+                'BT0109' => 3.5, // Cable Pushdown
+                'BT0110' => 3.5, // Dumbbell Standing Kickback
+
+                // Chương trình 2: Chân và mông
+                'BT0201' => 3.5, // Sled Hack Squat
+                'BT0202' => 3.5, // Dumbbell Squat
+                'BT0203' => 3.8, // Lunge bước tới
+                'BT0204' => 3.5, // Seated Leg Press
+                'BT0205' => 3.5, // Cable Seated Leg Extension
+                'BT0206' => 3.5, // Seated Leg Curl
+                'BT0207' => 3.5, // Seated Hip Abduction
+                'BT0208' => 3.8, // Glute Bridge
+                'BT0209' => 3.5, // Machine Standing Calf Raise
+                'BT0210' => 3.5, // Seated Calf Raise
+
+                // Chương trình 3: Toàn thân
+                'BT0301' => 7.5, // Jumping Jack
+                'BT0302' => 3.8, // Bodyweight Squat
+                'BT0303' => 3.8, // Decline Push-Up
+                'BT0304' => 3.5, // Assisted Triceps Dip
+                'BT0305' => 8.0, // Mountain Climber Jump
+                'BT0306' => 3.5, // Cable Side Bend
+                'BT0307' => 8.0, // High Knees
+                'BT0308' => 3.8, // Alternating Lunges
+                'BT0309' => 3.5, // Machine Seated Full Crunch
+                'BT0310' => 8.0, // High Knees Running
+
+                // Chương trình 22: Lưng và tay trước
+                'BT2201' => 3.5, // Cable Bar Lateral Pulldown
+                'BT2202' => 3.5, // Cable Low Seated Row with V Bar
+                'BT2203' => 3.5, // Dumbbell Single Arm Bent Over Row
+                'BT2204' => 3.5, // Strongman Deadlift
+                'BT2205' => 3.5, // Barbell Bent Over Row
+                'BT2206' => 3.5, // Cable Standing Face Pull
+                'BT2207' => 3.5, // Dumbbell Biceps Curl
+                'BT2208' => 3.5, // Barbell Alternate Biceps Curl
+                'BT2209' => 3.5, // Dumbbell Hammer Curl
+                'BT2210' => 3.5, // Cable Close Grip Curl
+
+                // Chương trình 23: Vai
+                'BT2301' => 3.5, // Đẩy vai với tạ đơn
+                'BT2302' => 3.5, // Barbell Overhead Carry
+                'BT2303' => 3.5, // Dumbbell Lateral Raise
+                'BT2304' => 3.5, // Dumbbell Front Raise
+                'BT2305' => 3.5, // Band Reverse Fly
+                'BT2306' => 3.5, // Cable One Arm Reverse Fly
+                'BT2307' => 3.5, // Dumbbell Shrug
+                'BT2308' => 3.5, // Barbell Wide Grip Upright Row
+                'BT2309' => 3.5, // Dumbbell Arnold Press
+                'BT2310' => 5.0, // Walk Elliptical Cross Trainer
+
+                // Chương trình 24: Bụng
+                'BT2401' => 3.8, // Russian Twist
+                'BT2402' => 3.8, // Bicycle Crunch
+                'BT2403' => 3.8, // Reverse Crunch
+                'BT2404' => 3.8, // Lying Leg Raise
+                'BT2405' => 3.5, // Machine Seated Crunch
+                'BT2406' => 3.5, // Cable Twisting Standing High Row
+                'BT2407' => 3.0, // Side Plank
+                'BT2408' => 3.5, // Dead Bug
+                'BT2409' => 3.5, // Machine Trunk Rotation
+                'BT2410' => 3.8, // Captains Chair Leg Raise
+            ];
+
+            // Cập nhật MET vào bảng bài tập
+            foreach ($metBaiTap as $maBaiTap => $met) {
+                DB::table('bai_tap')
+                    ->where('ma_bai_tap', $maBaiTap)
+                    ->update(['met' => $met]);
+            }
     }
 }
