@@ -26,7 +26,7 @@ class StoreDKChuongTrinhRequest extends FormRequest
             
             'id_chuong_trinh'   => 'required|integer|min:1|exists:chuong_trinh_tap,id',
             'id_cap_do'         => 'required|integer|min:1',
-            'id_noi_tap'         => 'required|integer|min:1',
+            'id_noi_tap'         => 'required|integer|min:1|exists:noi_tap,id',
             
         ];
     }
@@ -35,6 +35,8 @@ class StoreDKChuongTrinhRequest extends FormRequest
         return [
             'id_chuong_trinh.required' => 'Vui lòng chọn chương trình.',
             'id_chuong_trinh.exists' => 'Chương trình không tồn tại.',
+            'id_noi_tap.required' => 'Vui lòng chọn nơi tập.',
+            'id_noi_tap.exists' => 'Nơi tập không tồn tại.',
         ];
     }
 }

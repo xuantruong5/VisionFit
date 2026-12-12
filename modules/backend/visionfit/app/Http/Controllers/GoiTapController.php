@@ -106,6 +106,12 @@ class GoiTapController extends Controller
                 'message' => 'Không tìm thấy gói tập.'
             ], 404);
         }
+        if ($goiTap->tinh_trang != 1) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Gói tập hiện không còn hoạt động.'
+            ], 422);
+        }
         // 3. Lấy thông tin PT đã chọn
         $trainer = null;
         if ($request->filled('id_trainer')) {
@@ -151,9 +157,23 @@ class GoiTapController extends Controller
             'success' => true,
             'message' => 'Lấy thông tin đăng ký thành công.',
             'data' => [
-                'hoi_vien' => $hoiVien,
+                'hoi_vien' => [
+                    'id' => $hoiVien->id,
+                    'ho_ten' => $hoiVien->ho_ten,
+                    'email' => $hoiVien->email,
+                    'so_dien_thoai' => $hoiVien->so_dien_thoai,
+                    'ngay_sinh' => $hoiVien->ngay_sinh ? \Carbon\Carbon::parse($hoiVien->ngay_sinh)->format('d/m/Y'): null,
+                    'anh_dai_dien' => $hoiVien->anh_dai_dien,
+                ],
                 'goi_tap' => $goiTap,
-                'trainer' => $trainer,
+                'trainer' => [
+                    'id' => $trainer->id,
+                    'ho_ten' => $trainer->ho_ten,
+                    'so_dien_thoai' => $trainer->so_dien_thoai,
+                    'anh_dai_dien' => $trainer->anh_dai_dien,
+                    'chuc_danh' => $trainer->chuc_danh,
+                    'kinh_nghiem' => $trainer->kinh_nghiem,
+                ],
                 'chuong_trinh_tap' => $chuongTrinh,
                 'tong_tien' => $goiTap->gia,
             ]
