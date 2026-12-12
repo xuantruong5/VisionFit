@@ -4,13 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import LinearGradient from "react-native-linear-gradient";
 import Ionicons from "react-native-vector-icons/Ionicons";
 import Animated, { useSharedValue, useAnimatedStyle } from "react-native-reanimated";
-import {
-    Gesture,
-    GestureDetector,
-    GestureUpdateEvent,
-    PinchGestureHandlerEventPayload,
-    RotationGestureHandlerEventPayload,
-} from "react-native-gesture-handler";
+import { Gesture, GestureDetector, GestureUpdateEvent, PinchGestureHandlerEventPayload, RotationGestureHandlerEventPayload, } from "react-native-gesture-handler";
 import { PieChart } from "react-native-gifted-charts";
 
 import { widthPercentageToDP as wp, heightPercentageToDP as hp, } from "react-native-responsive-screen";
@@ -21,10 +15,8 @@ import Svg, { Circle } from "react-native-svg";
 
 const ResultPage = ({ navigation, route }: any) => {
     const idBuoiTap = route?.params?.id_buoi_tap ?? route?.params?.id;
-
     const [report, setReport] = useState<any>(null);
     const [loadingReport, setLoadingReport] = useState(true);
-
     useEffect(() => {
         triggerWorkoutComplete();
     }, []);
@@ -32,7 +24,6 @@ const ResultPage = ({ navigation, route }: any) => {
     useEffect(() => {
         layBaoCaoBuoiTap();
     }, [idBuoiTap]);
-
     const layBaoCaoBuoiTap = async () => {
         try {
             if (!idBuoiTap) {
@@ -40,13 +31,9 @@ const ResultPage = ({ navigation, route }: any) => {
                 setLoadingReport(false);
                 return;
             }
-
             setLoadingReport(true);
 
-            const response = await apiFitlife.get(
-                `/client/bao-cao/${idBuoiTap}`
-            );
-
+            const response = await apiFitlife.get(`/client/bao-cao/${idBuoiTap}`);
             if (response.data.success) {
                 setReport(response.data.data);
             }
@@ -202,7 +189,7 @@ const ResultPage = ({ navigation, route }: any) => {
                                 const strokeWidth = 6;
                                 const radius = (size - strokeWidth) / 2;
                                 const circumference = 2 * Math.PI * radius;
-                                const percent = Math.min( 100, Math.max(0, Number(report?.phan_tram_hoan_thanh) || 0));
+                                const percent = Math.min(100, Math.max(0, Number(report?.phan_tram_hoan_thanh) || 0));
                                 const offset = circumference - (percent / 100) * circumference;
 
                                 return (
@@ -221,7 +208,7 @@ const ResultPage = ({ navigation, route }: any) => {
                                         </Svg>
                                         {/* PHẦN TRĂM Ở GIỮA */}
                                         <View style={styles.progressTextContainer}>
-                                            <Text style={[ styles.progressText, { color: percent >= 50 ? "#18BEC3" : "#FF674F" } ]}>
+                                            <Text style={[styles.progressText, { color: percent >= 50 ? "#18BEC3" : "#FF674F" }]}>
                                                 {percent}%
                                             </Text>
                                         </View>
@@ -271,11 +258,19 @@ const ResultPage = ({ navigation, route }: any) => {
                         {/* CALORIES */}
                         <View style={styles.statItem}>
                             <View style={[styles.statIconTile, styles.tileOrange]}>
-                                <Ionicons name="flame-outline" size={22} color={COLORS.accentOrange} />
+                                <Ionicons
+                                    name="flame-outline"
+                                    size={22}
+                                    color={COLORS.accentOrange}
+                                />
                             </View>
-                            <Text style={styles.questionMark}>?</Text>
+
+                            <Text style={styles.statValue}>
+                                {dinhDangSo(report?.calo_tieu_thu)}
+                            </Text>
+
                             <Text style={styles.statLabel}>
-                                Calo
+                                Calo tiêu thụ
                             </Text>
                         </View>
                         {/* STEPS */}
@@ -1474,6 +1469,12 @@ const styles = StyleSheet.create({
         fontSize: 18,
         fontWeight: "bold",
         color: "#FF674F",
+    },
+    statValue: {
+        fontSize: wp("4%"),
+        fontWeight: "bold",
+        color: "#222222",
+        marginTop: hp("1%"),
     },
 });
 

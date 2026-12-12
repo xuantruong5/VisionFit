@@ -25,6 +25,7 @@ return new class extends Migration
             $table->text('ly_do_bo_qua')->nullable();
             $table->integer('tinh_trang')->nullable();
             $table->decimal('phan_tram_hoan_thanh', 5, 2)->default(0);
+            $table->decimal('kcal_tieu_hao', 8, 2)->default(0);
             $table->timestamps();
         });
     }
