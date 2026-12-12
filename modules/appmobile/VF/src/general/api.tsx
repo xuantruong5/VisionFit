@@ -4,28 +4,10 @@ import { notify } from './notification';
 
 
 
-// export const BASE_URL = "https://visionfit.ethiodeploy.app";
+export const BASE_URL = "https://visionfit.ethiodeploy.app";
 
-export const BASE_URL = "http://172.29.192.1:8000";
-
-// export const BASE_URL = "https://levitra-heather-reporters-tricks.trycloudflare.com";
-
-// export const BASE_URL = "http://localhost:8000";
-// export const BASE_URL = "http://172.16.57.58:8000"; // IP của quán cf
 // export const BASE_URL = "http://172.29.192.1:8000";
-
-
-// cái ni của Ngọc đừng xóa :)) comment nó lại giùm đi. 
-// export const BASE_URL = "http://192.168.1.8:8000"; 
-
-// export const BASE_URL = "http://192.168.1.171:8000"; 
-
-
-// export const BASE_URL = "http://192.168.1.171:8000"; 
-
-
-// Cái này của Hùng xóa là t chém.
-// export const BASE_URL = "http://localhost:8000";
+// export const BASE_URL = "https://levitra-heather-reporters-tricks.trycloudflare.com";
 
 export const API_URL = `${BASE_URL}/api`;
 var is_auth_alert_shown = false;

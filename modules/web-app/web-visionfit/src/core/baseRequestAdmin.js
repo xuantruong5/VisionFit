@@ -1,22 +1,7 @@
 import axios from "axios";
-
-
-// const apiUrl = "http://192.168.1.8:8000/api/";
-
-
-// const apiUrl = "http://172.29.192.1:8000/api/";
 // const apiUrl = "https://levitra-heather-reporters-tricks.trycloudflare.com/api/";
-const apiUrl = "http://172.29.192.1:8000/api/";
-// const apiUrl = "https://visionfit.ethiodeploy.app/api/";
-
-
-
-// const apiUrl = "http://127.0.0.1:8000/api/";
-
-// 
-// của Ngọc
-// const apiUrl = "http://192.168.1.171:8000/api/";
-
+// const apiUrl = "http://172.29.192.1:8000/api/";
+const apiUrl = "https://visionfit.ethiodeploy.app/api/";
 
 export default {
     getHeader() {
