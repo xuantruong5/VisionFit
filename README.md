@@ -90,7 +90,7 @@ Các sơ đồ dưới đây lấy nguyên từ tài liệu thiết kế của d
 
 **System Architecture** — các thành phần chính và điểm tích hợp
 
-<img src="docs/readme/diagrams/01-system-architecture.png" width="100%" alt="VisionFit System Architecture: Users, Laravel Backend API, AI Pose Analysis, MySQL, Object Storage, dịch vụ ngoài" />
+<img src="docs/readme/diagrams/01-system-architecture.jpg" width="100%" alt="VisionFit System Architecture: Member, Trainer, Gym Admin → Mobile App và Admin Web → Laravel Backend API → MySQL, MinIO, AI Pose Analysis Service, AI Mascot Assistant; dịch vụ ngoài MB Bank/VNPay, Email, Firebase FCM, Gemini" />
 
 **System Context Diagram** — dữ liệu vào/ra giữa VisionFit, ba nhóm người dùng và bốn hệ thống ngoài
 
@@ -105,15 +105,15 @@ Các sơ đồ dưới đây lấy nguyên từ tài liệu thiết kế của d
 
 **Component and Connector View**
 
-<img src="docs/readme/diagrams/03-component-connector.png" width="100%" alt="VisionFit Component and Connector View" />
+<img src="docs/readme/diagrams/03-component-connector.jpg" width="100%" alt="VisionFit Component and Connector View" />
 
 **Module View (Layered Architecture)**
 
-<img src="docs/readme/diagrams/04-module-view.png" width="100%" alt="VisionFit Module View: Presentation, Controller, Business Logic, Data Access, Database Backup" />
+<img src="docs/readme/diagrams/04-module-view.jpg" width="100%" alt="VisionFit Module View: Presentation, Controller, Business Logic, Data Access, Database Backup" />
 
 **Allocation View (Deployment Architecture)**
 
-<img src="docs/readme/diagrams/05-allocation-view.jpg" width="100%" alt="VisionFit Allocation View: Mobile Apps, Web, Laravel Backend, MySQL, Backup, AI Services, MinIO, dịch vụ ngoài" />
+<img src="docs/readme/diagrams/05-allocation-view.jpg" width="100%" alt="VisionFit Allocation View: Mobile Apps Android, Web Vue 3 trên Render, Laravel Backend trên EthioDeploy, MySQL 8, Backup Database, AI Services, MinIO; dịch vụ ngoài" />
 
 </details>
 
