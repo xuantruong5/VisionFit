@@ -170,9 +170,9 @@ def hero():
         '<g class="up" style="animation-delay:.55s">'
         + t(48, 372, "Phân tích kỹ thuật tập luyện qua một camera duy nhất —", 22, SUB, SERIF, italic=True)
         + t(48, 402, "và vận hành cả phòng gym trên một hệ sinh thái.", 22, SUB, SERIF, italic=True)
-        + t(48, 440, f'No sensors. No cloud lock-in. Just movement, understood<tspan class="caret" fill="{PINK}"> ▍</tspan>', 16, MUTED)
+        + t(48, 440, f'One camera. Squat &amp; Push-up. Trainer in the loop<tspan class="caret" fill="{PINK}"> ▍</tspan>', 16, MUTED)
         + "</g>",
-        '<g class="up" style="animation-delay:.75s">' + chips(48, 470, ["POSE 33", "ACTIONNET", "REP COUNTER", "VIF ASSISTANT"]) + "</g>",
+        '<g class="up" style="animation-delay:.75s">' + chips(48, 470, ["POSE MODEL V4B", "ACTIONNET", "NASM FSM", "VIF ASSISTANT"]) + "</g>",
         # camera panel
         '<g class="up" style="animation-delay:.3s">',
         f'<rect x="700" y="110" width="452" height="400" rx="18" fill="{MINT_BG}" stroke="{LINE}"/>',
@@ -202,8 +202,8 @@ def hero():
         # marquee
         f'<line x1="0" y1="540" x2="{W}" y2="540" stroke="{LINE}"/>',
     ]
-    words = ["POSENET 33 LANDMARKS", "TEMPORAL CNN", "BIOMECHANICS", "FINITE STATE MACHINE", "GEMINI FUNCTION CALLING",
-             "LARAVEL 12", "REACT NATIVE", "VUE 3", "OFFLINE-CAPABLE"]
+    words = ["VISIONFIT POSE MODEL V4B", "ACTIONNET 1D-CNN", "BIOMECHANICAL FSM / NASM", "FORMNET (EXPERIMENTAL)",
+             "GEMINI FUNCTION CALLING", "RAG · EMBEDDINGS", "LARAVEL 12", "REACT NATIVE", "VUE 3"]
     line = "   ✦   ".join(words) + "   ✦   "
     width = round(len(line) * 13 * 0.62, 1)
     b.append(
@@ -218,7 +218,7 @@ def hero():
 CHAPTERS = [
     ("01", "about", "VÌ SAO CÓ VISIONFIT", "Từ một khung hình, đến một buổi tập đúng."),
     ("02", "numbers", "NHỮNG CON SỐ", "Hệ sinh thái, đo bằng thứ đã chạy được."),
-    ("03", "architecture", "KIẾN TRÚC HỆ THỐNG", "Năm phân hệ, một luồng dữ liệu."),
+    ("03", "architecture", "KIẾN TRÚC HỆ THỐNG", "Client–Server, hai phân hệ AI."),
     ("04", "modules", "CÁC PHÂN HỆ", "Mỗi mô-đun một vai, cùng một mục tiêu."),
     ("05", "pipeline", "HUẤN LUYỆN MÔ HÌNH", "Dữ liệu thật, mô hình của riêng mình."),
     ("06", "stack", "CÔNG NGHỆ", "Chọn công cụ theo bài toán."),
@@ -253,11 +253,11 @@ def about():
     W, H = 1200, 300
     cols = [
         (CYAN, "VẤN ĐỀ", "Tập sai tư thế, không ai sửa.",
-         ["Người tập tự học thiếu phản hồi kỹ thuật;", "cảm biến đeo người thì đắt và bất tiện;", "phòng gym vẫn quản lý bằng sổ và Excel."]),
-        (PINK, "GIẢI PHÁP", "Một camera, một hệ sinh thái.",
-         ["Ước lượng 33 khớp, nhận diện động tác,", "đếm rep và chấm góc sinh cơ học —", "nối liền Hội viên, PT và Ban quản lý."]),
-        (MINT, "KẾT QUẢ", "Tập đúng hơn, vận hành nhẹ hơn.",
-         ["Cảnh báo sai tư thế kể cả khi bị che khuất;", "trợ lý VIF trả lời bằng dữ liệu thật;", "lịch, gói tập, doanh thu trên một nền tảng."]),
+         ["Hội viên tập sai mà không nhận ra lỗi;", "PT không thể theo dõi từng rep lúc đông;", "người tự tập khó tự đánh giá tư thế."]),
+        (PINK, "GIẢI PHÁP", "Hai phân hệ AI bổ trợ nhau.",
+         ["AI Pose Analysis chấm kỹ thuật từ video;", "trợ lý AI Mascot (LLM) trả lời theo ngữ cảnh;", "nối liền Hội viên, PT và Gym Admin."]),
+        (MINT, "KẾT QUẢ", "Kết quả ngay, PT rà soát.",
+         ["Hội viên xem kết quả AI ngay khi xong;", "PT được báo tự động để rà soát, góp ý;", "không thay thế PT, không chẩn đoán y khoa."]),
     ]
     b, x, cw = [], 0, 388
     for i, (c, k, head, lines) in enumerate(cols):
@@ -281,10 +281,10 @@ def about():
 # ── 4. numbers ──────────────────────────────────────────────────────────────
 def numbers():
     items = [
-        ("33", CYAN, "Điểm khớp mỗi khung", ["PoseNet hồi quy heatmap,", "chuẩn hóa tâm hông & thân."]),
-        ("05", PINK, "Phân hệ", ["AI core, trợ lý VIF, backend,", "app di động, web quản trị."]),
-        ("09", SUB, "Công cụ AI thật", ["Gemini Function Calling gọi", "thẳng dữ liệu phòng tập."]),
-        ("03", MINT, "Vai trò người dùng", ["Hội viên, Huấn luyện viên", "và Ban quản lý."]),
+        ("02", CYAN, "Phân hệ AI", ["AI Pose Analysis &", "AI Mascot Assistant (LLM)."]),
+        ("02", PINK, "Bài tập được chấm", ["Squat và Push-up: đếm rep", "và đánh giá kỹ thuật."]),
+        ("30", SUB, "Ngày lưu video mặc định", ["Hết hạn thì xóa file,", "giữ metadata trong MySQL."]),
+        ("03", MINT, "Vai trò người dùng", ["Hội viên, Huấn luyện viên", "và Gym Admin."]),
     ]
     b = []
     for i, (n, c, title, lines) in enumerate(items):
@@ -298,7 +298,7 @@ def numbers():
             + t(x + 28, 212, lines[1], 14.5, MUTED)
             + "</g>"
         )
-    write("numbers.svg", svg(1200, 250, "33 điểm khớp · 5 phân hệ · 9 công cụ AI · 3 vai trò người dùng", "".join(b)))
+    write("numbers.svg", svg(1200, 250, "2 phân hệ AI · 2 bài tập được chấm (Squat, Push-up) · 30 ngày lưu video · 3 vai trò người dùng", "".join(b)))
 
 
 # ── 5. architecture ─────────────────────────────────────────────────────────
@@ -322,38 +322,85 @@ def arrow(d, color, label=None, lx=0, ly=0, anchor="middle"):
 
 
 def architecture():
-    W, H = 1200, 700
+    """Theo tài liệu: Figure 1 System Architecture, System Context Diagram, Allocation View."""
+    W, H = 1200, 690
     b = [f'<rect width="{W}" height="{H}" rx="28" fill="{CARD}"/><rect x=".5" y=".5" width="{W - 1}" height="{H - 1}" rx="28" fill="none" stroke="{LINE}"/>',
-         t(40, 50, "CLIENTS", 12, MUTED, MONO, ls=3), t(40, 278, "CORE", 12, MUTED, MONO, ls=3), t(40, 506, "INTELLIGENCE & DATA", 12, MUTED, MONO, ls=3)]
-    for y in (262, 490):
-        b.append(f'<line x1="40" y1="{y}" x2="1160" y2="{y}" stroke="{LINE}" stroke-dasharray="2 6"/>')
-    # clients
-    b.append(node(40, 70, 350, 160, CYAN, "MOBILE · REACT NATIVE", "📱 VisionFit App", ["Hội viên & Huấn luyện viên", "Lịch tập, streak, chat PT, QR", "Gửi video để AI phân tích"], .05))
-    b.append(node(425, 70, 350, 160, PINK, "WEB · VUE 3 + VITE", "📊 Admin Dashboard", ["Doanh thu, hội viên, gói tập", "Quản trị PT & lớp học", "Báo cáo chất lượng AI"], .15))
-    b.append(node(810, 70, 350, 160, MINT, "WEB STUDIO · HTML5 CANVAS", "💻 AI Studio", ["Soi skeleton từ webcam / video", "Gán nhãn & cắt clip dữ liệu", "Chạy cục bộ, không cần cloud"], .25))
-    # core
-    b.append(node(40, 298, 735, 170, PINK, "BACKEND · LARAVEL 12 · PHP 8.2", "⚙️ VisionFit API Gateway", [
-        "Sanctum token đa vai trò  ·  Reverb chat & thông báo realtime",
-        "Hội viên / PT / gói tập / buổi tập / thanh toán / mạng xã hội gym",
-        "VIF Orchestrator: Gemini Function Calling + 9 tool nội bộ"], .35))
-    b.append(node(810, 298, 350, 170, CYAN, "ASSISTANT · NODE.JS 24", "🤖 Chatbox_AI", ["Trợ lý VIF chạy độc lập", "/assistant/me · /assistant/context", "Lịch sử SQLite theo gym·role·user"], .45))
-    # data
-    b.append(node(40, 526, 350, 140, SUB, "DATABASE", "🗄️ MySQL", ["Migrations & seeders", "Eloquent ORM cho toàn hệ thống"], .55))
-    b.append(node(425, 526, 350, 140, PINK, "LLM · GOOGLE GEMINI", "✨ Gemini API", ["Function Calling (flash-lite)", "gemini-embedding-001 · tri thức"], .65))
-    b.append(node(810, 526, 350, 140, MINT, "AI CORE · PYTORCH", "🎯 visionfit-ai-pro", ["PoseNet 33 khớp · ActionNet", "Biomechanics & bộ đếm rep FSM"], .75))
-    # arrows
-    b += [
-        arrow("M215,230 V298", CYAN, "REST · WS", 225, 270, "start"),
-        arrow("M600,230 V298", PINK, "REST", 610, 270, "start"),
-        arrow("M1160,150 H1180 V596 H1160", MINT, "LOCAL", 1176, 420, "end"),
-        arrow("M775,383 H810", CYAN),
-        arrow("M215,468 V526", SUB, "SQL", 225, 484, "start"),
-        arrow("M600,468 V526", PINK, "TOOLS", 610, 484, "start"),
-        arrow("M700,468 C700,500 900,490 900,526", MINT, "BRIDGE", 790, 506, "start"),
-    ]
-    for cx, cy, c in [(215, 298, CYAN), (600, 298, PINK), (1160, 596, MINT), (810, 383, CYAN), (215, 526, SUB), (600, 526, PINK), (900, 526, MINT)]:
+         t(40, 50, "NGƯỜI DÙNG", 12, MUTED, MONO, ls=3), t(310, 50, "HỆ THỐNG VISIONFIT", 12, MUTED, MONO, ls=3),
+         t(930, 50, "DỊCH VỤ BÊN NGOÀI", 12, MUTED, MONO, ls=3)]
+    # users
+    b.append(node(40, 70, 230, 112, CYAN, "MOBILE · REACT NATIVE", "👤 Member", ["Tập luyện, gửi video AI", "Chat với AI Mascot"], .05))
+    b.append(node(40, 200, 230, 112, CYAN, "MOBILE · REACT NATIVE", "🏋️ Trainer", ["Học viên được giao", "Rà soát kết quả AI"], .1))
+    b.append(node(40, 330, 230, 112, PINK, "WEB · VUE 3 + VITE", "📊 Gym Admin", ["Gói tập, lịch, thanh toán", "Tuyển PT, bảng lương"], .15))
+    # system core
+    b.append(node(310, 70, 580, 150, PINK, "LARAVEL BACKEND API", "⚙️ Core Business Modules", [
+        "REST endpoints · Sanctum token · phân quyền theo vai trò",
+        "Tài khoản, gói tập & thanh toán, lịch tập, thông báo in-app",
+        "Phân tích video & Trainer Review · dọn video hết hạn 30 ngày"], .2))
+    b.append(node(310, 240, 580, 130, MINT, "LLM ORCHESTRATION + RAG", "🤖 AI Mascot Assistant (VIF)", [
+        "Gemini Function Calling & công cụ backend có phân quyền",
+        "Embeddings / cosine similarity · tính BMI, BMR, TDEE"], .25))
+    b.append(node(310, 420, 180, 150, MINT, "PYTHON HTTP", "🎯 AI Pose", ["Pose Model v4b", "ActionNet", "Squat & Push-up"], .3))
+    b.append(node(510, 420, 180, 150, SUB, "RELATIONAL DATA", "🗄️ MySQL", ["Nghiệp vụ & tri thức", "Kết quả AI", "Trainer Review"], .35))
+    b.append(node(710, 420, 180, 150, CYAN, "OBJECT STORAGE", "📦 MinIO / S3", ["Video đã xử lý", "Avatar, media, CV", "Local fallback"], .4))
+    # external services
+    ext = [(PINK, "PAYMENT", "💳 MB Bank / VietQR", ["Thanh toán, đối soát", "VNPay dự phòng"]),
+           (MINT, "LLM SERVICE", "✨ Gemini API", ["Phản hồi AI", "LLM thay thế"]),
+           (CYAN, "EMAIL", "✉️ Email SMTP", ["OTP, mời phỏng vấn", "xác nhận thanh toán"]),
+           (SUB, "PUSH", "🔔 Firebase FCM", ["Thông báo đẩy", "device token"])]
+    for i, (c, k, ti, ln) in enumerate(ext):
+        b.append(node(930, 70 + i * 125, 230, 112, c, k, ti, ln, .45 + i * .05))
+    # arrows: users → backend (HTTPS / JSON)
+    for y in (126, 256, 386):
+        b.append(arrow(f"M270,{y} H290", CYAN))
+    b += [arrow("M290,126 V386", CYAN), arrow("M290,145 H310", CYAN, "HTTPS / JSON", 270, 466, "end")]
+    # backend ↔ mascot (tools)
+    b.append(arrow("M600,220 V240", MINT, "TOOLS", 612, 234, "start"))
+    # system → data / AI
+    b += [arrow("M400,370 V420", MINT, "HTTP ĐỒNG BỘ", 410, 398, "start"),
+          arrow("M600,370 V420", SUB, "SQL", 610, 398, "start"),
+          arrow("M800,370 V420", CYAN, "S3 API", 810, 398, "start")]
+    # external ↔ system
+    for i in range(4):
+        y = 126 + i * 125
+        b.append(arrow(f"M930,{y} H910", PINK))
+    b += [arrow("M910,126 V501", PINK), arrow("M910,145 H890", PINK), arrow("M910,305 H890", PINK, "API TÍCH HỢP", 1160, 584, "end")]
+    for cx, cy, c in [(310, 145, CYAN), (600, 240, MINT), (400, 420, MINT), (600, 420, SUB), (800, 420, CYAN), (890, 145, PINK), (890, 305, PINK)]:
         b.append(f'<circle cx="{cx}" cy="{cy}" r="4.5" fill="{CARD}" stroke="{c}" stroke-width="2"/>')
-    write("architecture.svg", svg(W, H, "Kiến trúc VisionFit: App di động, Admin Dashboard và AI Studio → Laravel API Gateway và Chatbox_AI → MySQL, Gemini API và lõi visionfit-ai-pro.", "".join(b)))
+    b.append(f'<line x1="40" y1="600" x2="1160" y2="600" stroke="{LINE}" stroke-dasharray="2 6"/>')
+    b.append(t(40, 636, "Kết quả AI hiển thị ngay cho Hội viên, độc lập với Trainer Review.", 15, SUB, SERIF, italic=True))
+    b.append(t(1160, 636, "Nguồn: tài liệu thiết kế VisionFit · Figure 1 & System Context", 11, MUTED, MONO, anchor="end"))
+    write("architecture.svg", svg(W, H, "Kiến trúc VisionFit: Member, Trainer (React Native) và Gym Admin (Vue 3) → Laravel Backend API với Core Business Modules và AI Mascot Assistant → AI Pose Analysis (Python), MySQL, Object Storage MinIO/S3; dịch vụ ngoài MB Bank/VietQR, Gemini API, Email SMTP, Firebase FCM.", "".join(b)))
+
+
+# ── 5b. AI analysis pipeline (Table 11 của tài liệu) ─────────────────────────
+def ai_pipeline():
+    W, H = 1200, 430
+    steps = [("Kiểm tra đầu vào", "định dạng, thời lượng, FPS, độ hiện diện"),
+             ("Ước lượng tư thế", "landmark + độ tin cậy mỗi khung"),
+             ("Xử lý keypoint", "chuẩn hóa, lọc, nội suy, làm mượt"),
+             ("Nhận diện bài tập", "ActionNet: squat · push_up · general"),
+             ("Phân đoạn rep", "bắt đầu, kết thúc, các pha mỗi rep"),
+             ("Trích đặc trưng", "góc khớp, biên độ, tốc độ, ổn định"),
+             ("Phân loại lỗi form", "FSM / NASM + FormNet (thử nghiệm)"),
+             ("Đánh giá độ tin cậy", "không chắc → insufficient_data"),
+             ("Tổng kết phiên", "số rep, lỗi AI, báo Trainer rà soát")]
+    colors = [CYAN, PINK, MINT]
+    b = [f'<rect width="{W}" height="{H}" rx="28" fill="{CARD}"/><rect x=".5" y=".5" width="{W - 1}" height="{H - 1}" rx="28" fill="none" stroke="{LINE}"/>',
+         t(40, 50, "AI POSE ANALYSIS PIPELINE · 9 BƯỚC", 12, MUTED, MONO, ls=3)]
+    for i, (title, sub) in enumerate(steps):
+        r, c = divmod(i, 3)
+        x, y = 40 + c * 380, 72 + r * 112
+        col = colors[r]
+        b.append(f'<g class="up" style="animation-delay:{i * .08:.2f}s">'
+                 f'<rect x="{x}" y="{y}" width="360" height="96" rx="16" fill="{INNER}" stroke="{col}" stroke-opacity=".45"/>'
+                 + t(x + 22, y + 58, f"{i + 1:02d}", 34, col, SANS, 800, ls=-1)
+                 + t(x + 90, y + 42, title, 18, TXT, SANS, 800)
+                 + t(x + 90, y + 68, sub, 13.5, MUTED)
+                 + "</g>")
+        if c < 2:
+            b.append(f'<path d="M{x + 364},{y + 48} l12,0 m-5,-5 l5,5 l-5,5" stroke="{SUB}" stroke-opacity=".5" fill="none" stroke-width="2"/>')
+    b.append(t(40, 408, "Dự đoán không đủ tin cậy được báo là thiếu dữ liệu, không kết luận là lỗi kỹ thuật.", 14, SUB, SERIF, italic=True))
+    write("ai-pipeline.svg", svg(W, H, "Pipeline AI Pose Analysis 9 bước: kiểm tra đầu vào, ước lượng tư thế, xử lý keypoint, nhận diện bài tập, phân đoạn rep, trích đặc trưng, phân loại lỗi form, đánh giá độ tin cậy, tổng kết phiên.", "".join(b)))
 
 
 # ── 6. module cards ─────────────────────────────────────────────────────────
@@ -379,27 +426,27 @@ def card_shell(H, visual, idx, color, path, title, tagline, bullets, tech, label
 
 def card_ai():
     # temporal strip: 32 frames → class probabilities
-    v = [t(48, 64, "ACTIONNET · 32 × 33 × 4", 12, MINT, MONO, 700, ls=2)]
+    v = [t(48, 64, "ACTIONNET · 1D-CNN", 12, MINT, MONO, 700, ls=2)]
     for i in range(32):
         x = 48 + i * 12.4
         h = 30 + 38 * (0.5 + 0.5 * math.sin(i / 32 * math.tau * 2))
         v.append(f'<rect class="grow" style="animation-delay:{i * .03:.2f}s" x="{x:.1f}" y="{170 - h:.1f}" width="8" height="{h:.1f}" rx="2" fill="{MINT}" fill-opacity="{.35 + .5 * (i % 8 == 0):.2f}"/>')
     v.append(f'<path d="M48,190 H440" stroke="{MINT}" stroke-opacity=".2"/>')
-    v.append(t(48, 212, "TEMPORAL CNN →", 11, MINT, MONO, ls=1, extra='fill-opacity=".7"'))
-    for j, (lb, p) in enumerate([("squat", .92), ("lunge", .05), ("push_up", .02), ("standing", .01)]):
+    v.append(t(48, 212, "NHÃN BÀI TẬP →", 11, MINT, MONO, ls=1, extra='fill-opacity=".7"'))
+    for j, (lb, p) in enumerate([("squat", .92), ("push_up", .06), ("general", .02)]):
         y = 236 + j * 30
         v.append(t(48, y + 12, lb, 13, MINT, MONO, 600))
         v.append(f'<rect x="140" y="{y}" width="290" height="14" rx="7" fill="{MINT_PANEL}"/>')
         v.append(f'<rect class="bar" style="animation-delay:{.5 + j * .12:.2f}s" x="140" y="{y}" width="{max(6, 290 * p):.0f}" height="14" rx="7" fill="{MINT}" fill-opacity="{1 if j == 0 else .45}"/>')
     write("module-ai.svg", card_shell(
-        404, "".join(v), "01", MINT, "modules/model_AI/visionfit-ai-pro", "Lõi Thị Giác Máy Tính",
-        "Hiểu chuyển động — ngay trên máy của bạn.",
-        ["PoseNet: ảnh RGB 128×128 → 33 điểm khớp (x, y, visibility)",
-         "ActionNet Temporal CNN: squat · push_up · lunge · standing",
-         "Góc gối, khuỷu, hông thời gian thực + đếm rep bằng FSM",
-         "Web Studio, gán nhãn, cắt clip & đo chỉ số — chạy offline"],
-        ["Python 3.10", "PyTorch", "OpenCV", "NumPy"],
-        "Module 01 — Lõi thị giác máy tính visionfit-ai-pro: PoseNet 33 khớp, ActionNet, đếm rep."))
+        404, "".join(v), "01", MINT, "modules/model_AI/build/visionfit-ai-pro", "AI Pose Analysis",
+        "Chấm kỹ thuật Squat & Push-up từ một camera.",
+        ["VisionFit Pose Model v4b (tinh chỉnh) ước lượng landmark",
+         "ActionNet 1D-CNN: squat · push_up · general, đếm rep",
+         "Biomechanical FSM / NASM + FormNet (thử nghiệm) bắt lỗi form",
+         "Thiếu tin cậy → insufficient_data, kèm hướng dẫn quay lại"],
+        ["Python", "PyTorch", "OpenCV", "MediaPipe Pose"],
+        "Module 01 — AI Pose Analysis: VisionFit Pose Model v4b, ActionNet (squat, push_up, general), FSM/NASM, FormNet."))
 
 
 def card_vif():
@@ -426,10 +473,10 @@ def card_vif():
 
 
 def card_backend():
-    routes = [("POST", "/api/login", PINK), ("GET", "/api/members", CYAN), ("GET", "/api/lich-tap", CYAN),
-              ("POST", "/api/buoi-tap", PINK), ("GET", "/api/goi-tap", CYAN), ("POST", "/api/assistant/chat", MINT),
-              ("WS", "reverb · room.client", SUB)]
-    v = [t(48, 64, "ROUTES · SANCTUM · REVERB", 12, PINK, MONO, 700, ls=2)]
+    routes = [("POST", "/api/client/login", PINK), ("GET", "/api/client/goi-tap", CYAN), ("POST", "/api/client/buoi-tap/bat-dau", PINK),
+              ("POST", "/api/ai-phan-tich/phan-tich-video", MINT), ("POST", "/api/assistant/chat", MINT), ("GET", "/api/admin/goi-tap", CYAN),
+              ("WS", "reverb · chat-room.{uuid}", SUB)]
+    v = [t(48, 64, "ROUTES THẬT · SANCTUM · REVERB", 12, PINK, MONO, 700, ls=2)]
     for i, (m, p, c) in enumerate(routes):
         y = 86 + i * 38
         v.append(f'<g class="up" style="animation-delay:{.1 + i * .1:.2f}s"><rect x="48" y="{y}" width="392" height="30" rx="8" fill="{BG}" stroke="{LINE}"/>'
@@ -438,12 +485,12 @@ def card_backend():
     write("module-backend.svg", card_shell(
         404, "".join(v), "03", PINK, "modules/backend/visionfit", "Backend Trung Tâm",
         "Một nguồn sự thật cho cả phòng gym.",
-        ["Laravel 12 · PHP 8.2 · Sanctum token đa vai trò",
-         "Reverb realtime: chat Hội viên ↔ PT, thông báo đẩy",
-         "Gói tập, buổi tập, lịch, thanh toán, mạng xã hội gym",
-         "Bách khoa dinh dưỡng & thư viện bài tập dùng chung"],
-        ["Laravel 12", "PHP 8.2", "Sanctum", "Reverb", "MySQL"],
-        "Module 03 — Backend trung tâm Laravel 12: Sanctum, Reverb, quản lý gym, thanh toán."))
+        ["Laravel 12 · Sanctum · phân quyền Member / Trainer / Admin",
+         "Thanh toán MB Bank / VietQR, đối soát & kích hoạt gói tập",
+         "Gọi AI Pose qua HTTP, lưu video trên MinIO / S3 (fallback local)",
+         "Email qua hàng đợi, thông báo in-app & đẩy Firebase FCM"],
+        ["Laravel 12", "PHP 8.2", "Sanctum", "MySQL", "MinIO"],
+        "Module 03 — Backend trung tâm Laravel 12: Sanctum, thanh toán MB Bank/VietQR, AI Pose bridge, MinIO, email, FCM."))
 
 
 def card_mobile():
@@ -463,7 +510,7 @@ def card_mobile():
         on = i < 5
         v.append(f'<circle cx="{x:.1f}" cy="220" r="6.5" fill="{CYAN if on else INNER}" fill-opacity="{1 if on else 1}"/>')
         v.append(t(x, 240, d, 8, MUTED, MONO, anchor="middle"))
-    for i, (lb, c) in enumerate([("Leg day · 19:00", PINK), ("Chat với PT", CYAN), ("Quét QR điểm danh", MINT)]):
+    for i, (lb, c) in enumerate([("Leg day · 19:00", PINK), ("Chat với PT", CYAN), ("Thanh toán VietQR", MINT)]):
         y = 256 + i * 26
         v.append(f'<rect x="182" y="{y}" width="124" height="20" rx="6" fill="{INNER}"/><circle cx="192" cy="{y + 10}" r="3" fill="{c}"/>' + t(200, y + 14, lb, 10, SUB))
     v.append(f'<g class="float"><rect x="56" y="110" width="96" height="40" rx="12" fill="{INNER}" stroke="{LINE}"/>' + t(104, 128, "ROLE", 9, MUTED, MONO, anchor="middle", ls=1) + t(104, 143, "MEMBER", 11, CYAN, MONO, 700, "middle") + "</g>")
@@ -471,10 +518,10 @@ def card_mobile():
     write("module-mobile.svg", card_shell(
         404, "".join(v), "04", CYAN, "modules/appmobile/VF", "Ứng Dụng Di Động",
         "Phòng gym nằm gọn trong túi.",
-        ["Hội viên: khảo sát thể trạng, giáo án cá nhân, streak, calo",
-         "Gửi video bài tập → nhận phản hồi kỹ thuật từ AI",
-         "PT: học viên, lịch dạy, chấm điểm buổi tập, doanh thu",
-         "Chat realtime, trợ lý VIF, gói tập, QR, thanh toán"],
+        ["Một app chung cho Member và Trainer (Email / Google)",
+         "Member: giáo án, streak, thực đơn, gửi video AI, VietQR",
+         "Trainer: học viên được giao, lịch dạy, rà soát video AI",
+         "Chat với AI Mascot VIF, chat PT & cộng đồng"],
         ["React Native 0.87", "React 19", "TypeScript"],
         "Module 04 — Ứng dụng di động React Native cho Hội viên và Huấn luyện viên."))
 
@@ -488,16 +535,16 @@ def card_web():
     pts = " ".join(f"{68 + i * 38},{262 - 170 * p - 16:.0f}" for i, p in enumerate(vals))
     v.append(f'<polyline points="{pts}" fill="none" stroke="{CYAN}" stroke-width="2.5" stroke-linejoin="round" class="flow"/>')
     v.append(f'<line x1="48" y1="262" x2="440" y2="262" stroke="{LINE}"/>')
-    for i, (k, val, c) in enumerate([("HỘI VIÊN MỚI", "↑", CYAN), ("GIA HẠN", "↑", MINT), ("PT", "★", PINK)]):
+    for i, (k, val, c) in enumerate([("HỘI VIÊN", "↑", CYAN), ("DOANH THU", "↑", MINT), ("PT", "★", PINK)]):
         x = 48 + i * 132
         v.append(f'<rect x="{x}" y="282" width="122" height="52" rx="12" fill="{BG}" stroke="{LINE}"/>' + t(x + 14, 302, k, 10, MUTED, MONO, ls=1) + t(x + 14, 324, val, 16, c, SANS, 800))
     write("module-web.svg", card_shell(
         404, "".join(v), "05", PINK, "modules/web-app/web-visionfit", "Bảng Quản Trị Web",
         "Nhìn toàn cảnh, quyết định nhanh.",
-        ["Doanh thu theo ngày/tháng, hội viên mới, tỷ lệ gia hạn",
-         "Bán gói tập, hóa đơn, giao dịch, lịch lớp",
-         "Quản lý & đánh giá PT, phân công học viên",
-         "Giám sát dữ liệu phân tích AI và lỗi kỹ thuật theo thời gian"],
+        ["Dashboard, quản lý Hội viên, Trainer & tuyển dụng PT",
+         "Gói tập, lịch & phân công, bán gói tại quầy",
+         "Hóa đơn, doanh thu, bảng lương Trainer",
+         "Giám sát video AI & kiểm tra Trainer Review"],
         ["Vue 3", "Vite", "Bootstrap 5", "Chart.js"],
         "Module 05 — Bảng quản trị web Vue 3: doanh thu, gói tập, PT, báo cáo AI."))
 
@@ -527,11 +574,12 @@ def pipeline():
 
 # ── 8. stack ────────────────────────────────────────────────────────────────
 def stack():
-    groups = [("AI & VISION", MINT, ["Python 3.10", "PyTorch", "OpenCV", "NumPy", "Gemini API", "Embeddings"]),
-              ("BACKEND", PINK, ["Laravel 12", "PHP 8.2", "Sanctum", "Reverb", "MySQL", "SQLite"]),
-              ("MOBILE", CYAN, ["React Native 0.87", "React 19", "TypeScript", "Axios", "AsyncStorage"]),
-              ("WEB ADMIN", PINK, ["Vue 3", "Vite", "Bootstrap 5", "Chart.js", "Vue Router"]),
-              ("ASSISTANT", CYAN, ["Node.js 24", "ES Modules", "node:test", "HTTP-only cookie"])]
+    groups = [("AI POSE", MINT, ["Python", "PyTorch", "OpenCV", "MediaPipe Pose", "Scikit-learn", "NumPy"]),
+              ("AI MASCOT", CYAN, ["Gemini Function Calling", "Embeddings", "Cosine similarity", "React Native SVG"]),
+              ("BACKEND", PINK, ["Laravel 12", "PHP 8.2", "Sanctum", "MySQL", "MinIO / S3"]),
+              ("MOBILE", CYAN, ["React Native 0.87", "React 19", "TypeScript", "Firebase FCM"]),
+              ("WEB ADMIN", PINK, ["Vue 3", "Vite", "Bootstrap 5", "Chart.js"]),
+              ("TÍCH HỢP", MINT, ["MB Bank / VietQR", "Email SMTP", "Docker", "GitHub"])]
     H = 40 + len(groups) * 62
     b = [f'<rect width="1200" height="{H}" rx="28" fill="{CARD}"/><rect x=".5" y=".5" width="1199" height="{H - 1}" rx="28" fill="none" stroke="{LINE}"/>']
     for i, (g, c, items) in enumerate(groups):
@@ -542,7 +590,7 @@ def stack():
                  + "</g>")
         if i < len(groups) - 1:
             b.append(f'<line x1="40" y1="{y + 49}" x2="1160" y2="{y + 49}" stroke="{LINE}" stroke-dasharray="2 6"/>')
-    write("stack.svg", svg(1200, H, "Stack: Python, PyTorch, OpenCV, Gemini · Laravel 12, Sanctum, Reverb, MySQL · React Native, TypeScript · Vue 3, Vite, Chart.js · Node.js 24", "".join(b)))
+    write("stack.svg", svg(1200, H, "Stack: Python, PyTorch, OpenCV, MediaPipe Pose · Gemini Function Calling, Embeddings · Laravel 12, Sanctum, MySQL, MinIO · React Native, TypeScript, Firebase FCM · Vue 3, Vite, Chart.js · MB Bank/VietQR, Email SMTP, Docker", "".join(b)))
 
 
 # ── 9. footer ───────────────────────────────────────────────────────────────
@@ -557,7 +605,7 @@ def footer(light=False):
 
 if __name__ == "__main__":
     print(f"Building into {OUT}")
-    hero(); chapters(); about(); numbers(); architecture()
+    hero(); chapters(); about(); numbers(); architecture(); ai_pipeline()
     card_ai(); card_vif(); card_backend(); card_mobile(); card_web()
     pipeline(); stack()
     write("footer.svg", footer()); write("footer-light.svg", footer(light=True))
