@@ -83,3 +83,5 @@ replay_pid*.log
 # Android crash logs
 **/hs_err_pid*.log
 **/replay_pid*.log
+
+*.keystore
