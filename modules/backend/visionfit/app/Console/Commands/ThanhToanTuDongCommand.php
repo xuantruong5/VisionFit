@@ -31,7 +31,8 @@ class ThanhToanTuDongCommand extends Command
 
                 // Không có đơn chờ thanh toán thì không cần gọi MB
                 if ($listDangKy->isEmpty()) {
-                    sleep(5);
+                    // sleep(5);
+                    sleep(60);
                     continue;
                 }
 
@@ -41,8 +42,8 @@ class ThanhToanTuDongCommand extends Command
                 // 3. Gọi MB Bank một lần cho tất cả đơn
                 $client = new HttpClient();
                 // $res = $client->request( 'POST', 'https://api-mb.onrender.com/api/transactions',
-                $res = $client->request( 'POST', 'http://localhost:2603/api/transactions',
-                
+                // $res = $client->request( 'POST', 'http://localhost:2603/api/transactions',
+                $res = $client->request('POST', env('MB_API_URL'),
                     [
                         'json' => [
                             'USERNAME' => env('MB_USERNAME'),
@@ -201,7 +202,8 @@ class ThanhToanTuDongCommand extends Command
             }
 
             // Chờ 5 giây rồi kiểm tra lại
-            sleep(5);
+            // sleep(5);
+            sleep(60);
         }
         return Command::SUCCESS;
     }
