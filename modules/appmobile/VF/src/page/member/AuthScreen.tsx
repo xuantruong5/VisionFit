@@ -121,6 +121,7 @@ const AuthScreen = ({ navigation }: any) => {
             await AsyncStorage.setItem('role', 'member');
             const savedToken = await AsyncStorage.getItem('token');
             console.log('TOKEN SAU ĐĂNG KÝ:', savedToken);
+            await registerFcmToken(client.token, 'member');
             const checkProfile = await apiFitlife.get('/client/check-cap-nhat-lan-dau',
                 {
                     headers: {
@@ -349,11 +350,6 @@ const AuthScreen = ({ navigation }: any) => {
             console.log('FCM ERROR RESPONSE:', error?.response?.data);
         }
     };
-
-
-
-
-
     const handleLogin = async () => {
         const trimmedEmail = email.trim();
         if (!trimmedEmail || !password) {
@@ -367,35 +363,8 @@ const AuthScreen = ({ navigation }: any) => {
                 password: password,
             });
             console.log('Kết quả đăng nhập Client:', response.data);
-
-            // 2. Nếu đăng nhập Client không thành công, thử đăng nhập với tài khoản Huấn luyện viên (Trainer)
+            // 2. Nếu đăng nhập Hội viên không thành công
             if (!response.data?.status || !response.data?.token) {
-                try {
-                    const trainerRes = await apiFitlife.post('/trainer/login', {
-                        email: trimmedEmail,
-                        password: password,
-                    });
-                    console.log('Kết quả đăng nhập Trainer:', trainerRes.data);
-
-                    if (trainerRes.data?.status && trainerRes.data?.token) {
-                        const trainerToken = trainerRes.data.token;
-                        await AsyncStorage.setItem('token', trainerToken);
-                        await AsyncStorage.setItem('role', 'trainer');
-                        await registerFcmToken(trainerToken, 'trainer');
-                        triggerAuthSessionChanged();
-
-                        Alert.alert('Thành công', 'Đăng nhập thành công với vai trò Huấn luyện viên');
-                        navigation.reset({
-                            index: 0,
-                            routes: [{ name: 'MainTabs' }],
-                        });
-                        return;
-                    }
-                } catch (trainerErr) {
-                    console.log('Lỗi thử đăng nhập Trainer:', trainerErr);
-                }
-
-                // Cả hai đều không thành công -> Thông báo lỗi từ server
                 Alert.alert(
                     'Đăng nhập thất bại',
                     response.data?.message || 'Tài khoản hoặc mật khẩu không chính xác'

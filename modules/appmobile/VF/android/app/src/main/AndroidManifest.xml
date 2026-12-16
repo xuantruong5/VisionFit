@@ -21,8 +21,8 @@
     <application
       android:name=".MainApplication"
       android:label="@string/app_name"
-      android:icon="@mipmap/ic_launcher"
-      android:roundIcon="@mipmap/ic_launcher_round"
+      android:icon="@mipmap/logo_visionfit"
+      android:roundIcon="@mipmap/logo_visionfit"
       android:allowBackup="false"
       android:theme="@style/AppTheme"
       android:usesCleartextTraffic="${usesCleartextTraffic}"
@@ -41,3 +41,7 @@
       </activity>
     </application>
 </manifest>
+
+
+<!-- android:icon="@mipmap/ic_launcher" -->
+<!-- android:roundIcon="@mipmap/ic_launcher_round" -->

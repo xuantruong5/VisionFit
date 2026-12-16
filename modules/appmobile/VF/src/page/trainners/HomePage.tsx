@@ -104,7 +104,7 @@ const HomePage = ({ navigation }: any) => {
               </View>
             )}
           </TouchableOpacity>
-          <TouchableOpacity style={styles.roundBtn} activeOpacity={0.7} onPress={() => navigation?.navigate('TrainerChat')}>
+          <TouchableOpacity style={styles.roundBtn} activeOpacity={0.7}>
             <Ionicons name="chatbubble-outline" size={19} color={PASTEL.ink} />
           </TouchableOpacity>
           <TouchableOpacity style={styles.roundBtn} activeOpacity={0.7} onPress={() => navigation?.navigate('TrainerNotifications')} >
